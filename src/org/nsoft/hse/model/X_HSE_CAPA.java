@@ -1,0 +1,436 @@
+/** Model PO untuk HSE_CAPA (iDempiere 13) */
+package org.nsoft.hse.model;
+
+import java.sql.ResultSet;
+import java.sql.Timestamp;
+import java.util.Properties;
+import org.compiere.model.I_Persistent;
+import org.compiere.model.MTable;
+import org.compiere.model.PO;
+import org.compiere.model.POInfo;
+
+@SuppressWarnings("all")
+public class X_HSE_CAPA extends PO implements I_HSE_CAPA, I_Persistent
+{
+	private static final long serialVersionUID = 20261222L;
+
+	public X_HSE_CAPA (Properties ctx, int HSE_CAPA_ID, String trxName)
+	{
+		super (ctx, HSE_CAPA_ID, trxName);
+	}
+
+	public X_HSE_CAPA (Properties ctx, String HSE_CAPA_UU, String trxName)
+	{
+		super (ctx, HSE_CAPA_UU, trxName);
+	}
+
+	public X_HSE_CAPA (Properties ctx, ResultSet rs, String trxName)
+	{
+		super (ctx, rs, trxName);
+	}
+
+	@Override
+	protected int get_AccessLevel()
+	{
+		return accessLevel.intValue();
+	}
+
+	@Override
+	protected POInfo initPO (Properties ctx)
+	{
+		return POInfo.getPOInfo (ctx, Table_ID, get_TrxName());
+	}
+
+	@Override
+	public String toString()
+	{
+		return "X_HSE_CAPA[" + get_ID() + "]";
+	}
+
+	@Override
+	public void setHSE_CAPA_ID (int HSE_CAPA_ID)
+	{
+		if (HSE_CAPA_ID < 1)
+			set_ValueNoCheck (COLUMNNAME_HSE_CAPA_ID, null);
+		else
+			set_ValueNoCheck (COLUMNNAME_HSE_CAPA_ID, Integer.valueOf(HSE_CAPA_ID));
+	}
+
+	@Override
+	public int getHSE_CAPA_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_HSE_CAPA_ID);
+	}
+
+	@Override
+	public void setHSE_CAPA_UU (String HSE_CAPA_UU)
+	{
+		set_Value (COLUMNNAME_HSE_CAPA_UU, HSE_CAPA_UU);
+	}
+
+	@Override
+	public String getHSE_CAPA_UU()
+	{
+		return (String)get_Value(COLUMNNAME_HSE_CAPA_UU);
+	}
+
+	@Override
+	public void setDocumentNo (String DocumentNo)
+	{
+		set_Value (COLUMNNAME_DocumentNo, DocumentNo);
+	}
+
+	@Override
+	public String getDocumentNo()
+	{
+		return (String)get_Value(COLUMNNAME_DocumentNo);
+	}
+
+	@Override
+	public void setDateDoc (Timestamp DateDoc)
+	{
+		set_Value (COLUMNNAME_DateDoc, DateDoc);
+	}
+
+	@Override
+	public Timestamp getDateDoc()
+	{
+		return (Timestamp)get_Value(COLUMNNAME_DateDoc);
+	}
+
+	// Reference list HSE_CapaStatus
+	/** Open = OP */
+	public static final String HSESTATUS_Open = "OP";
+	/** Assigned = AS */
+	public static final String HSESTATUS_Assigned = "AS";
+	/** In Progress = IP */
+	public static final String HSESTATUS_InProgress = "IP";
+	/** Pending Verification = PV */
+	public static final String HSESTATUS_PendingVerification = "PV";
+	/** Closed = CL */
+	public static final String HSESTATUS_Closed = "CL";
+	/** Reopened = RO */
+	public static final String HSESTATUS_Reopened = "RO";
+
+	@Override
+	public void setHSEStatus (String HSEStatus)
+	{
+		set_Value (COLUMNNAME_HSEStatus, HSEStatus);
+	}
+
+	@Override
+	public String getHSEStatus()
+	{
+		return (String)get_Value(COLUMNNAME_HSEStatus);
+	}
+
+	// Reference list HSE_CapaSource
+	/** SEO = SEO */
+	public static final String SOURCETYPE_SEO = "SEO";
+	/** HIRA = HIR */
+	public static final String SOURCETYPE_HIRA = "HIR";
+	/** Permit = PTW */
+	public static final String SOURCETYPE_Permit = "PTW";
+	/** Incident = INC */
+	public static final String SOURCETYPE_Incident = "INC";
+	/** Audit / Inspeksi = AUD */
+	public static final String SOURCETYPE_AuditInspeksi = "AUD";
+
+	@Override
+	public void setSourceType (String SourceType)
+	{
+		set_Value (COLUMNNAME_SourceType, SourceType);
+	}
+
+	@Override
+	public String getSourceType()
+	{
+		return (String)get_Value(COLUMNNAME_SourceType);
+	}
+
+	@Override
+	public void setHSE_SEO_ID (int HSE_SEO_ID)
+	{
+		if (HSE_SEO_ID < 1)
+			set_Value (COLUMNNAME_HSE_SEO_ID, null);
+		else
+			set_Value (COLUMNNAME_HSE_SEO_ID, Integer.valueOf(HSE_SEO_ID));
+	}
+
+	@Override
+	public int getHSE_SEO_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_HSE_SEO_ID);
+	}
+
+	@Override
+	public PO getHSE_SEO() throws RuntimeException
+	{
+		if (getHSE_SEO_ID() <= 0)
+			return null;
+		return MTable.get(getCtx(), "HSE_SEO")
+			.getPO(getHSE_SEO_ID(), get_TrxName());
+	}
+
+	@Override
+	public void setHSE_Incident_ID (int HSE_Incident_ID)
+	{
+		if (HSE_Incident_ID < 1)
+			set_Value (COLUMNNAME_HSE_Incident_ID, null);
+		else
+			set_Value (COLUMNNAME_HSE_Incident_ID, Integer.valueOf(HSE_Incident_ID));
+	}
+
+	@Override
+	public int getHSE_Incident_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_HSE_Incident_ID);
+	}
+
+	@Override
+	public PO getHSE_Incident() throws RuntimeException
+	{
+		if (getHSE_Incident_ID() <= 0)
+			return null;
+		return MTable.get(getCtx(), "HSE_Incident")
+			.getPO(getHSE_Incident_ID(), get_TrxName());
+	}
+
+	@Override
+	public void setHSE_HIRA_ID (int HSE_HIRA_ID)
+	{
+		if (HSE_HIRA_ID < 1)
+			set_Value (COLUMNNAME_HSE_HIRA_ID, null);
+		else
+			set_Value (COLUMNNAME_HSE_HIRA_ID, Integer.valueOf(HSE_HIRA_ID));
+	}
+
+	@Override
+	public int getHSE_HIRA_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_HSE_HIRA_ID);
+	}
+
+	@Override
+	public PO getHSE_HIRA() throws RuntimeException
+	{
+		if (getHSE_HIRA_ID() <= 0)
+			return null;
+		return MTable.get(getCtx(), "HSE_HIRA")
+			.getPO(getHSE_HIRA_ID(), get_TrxName());
+	}
+
+	@Override
+	public void setHSE_Permit_ID (int HSE_Permit_ID)
+	{
+		if (HSE_Permit_ID < 1)
+			set_Value (COLUMNNAME_HSE_Permit_ID, null);
+		else
+			set_Value (COLUMNNAME_HSE_Permit_ID, Integer.valueOf(HSE_Permit_ID));
+	}
+
+	@Override
+	public int getHSE_Permit_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_HSE_Permit_ID);
+	}
+
+	@Override
+	public PO getHSE_Permit() throws RuntimeException
+	{
+		if (getHSE_Permit_ID() <= 0)
+			return null;
+		return MTable.get(getCtx(), "HSE_Permit")
+			.getPO(getHSE_Permit_ID(), get_TrxName());
+	}
+
+	// Reference list HSE_ActionType
+	/** Corrective = C */
+	public static final String ACTIONTYPE_Corrective = "C";
+	/** Preventive = P */
+	public static final String ACTIONTYPE_Preventive = "P";
+
+	@Override
+	public void setActionType (String ActionType)
+	{
+		set_Value (COLUMNNAME_ActionType, ActionType);
+	}
+
+	@Override
+	public String getActionType()
+	{
+		return (String)get_Value(COLUMNNAME_ActionType);
+	}
+
+	@Override
+	public void setFinding (String Finding)
+	{
+		set_Value (COLUMNNAME_Finding, Finding);
+	}
+
+	@Override
+	public String getFinding()
+	{
+		return (String)get_Value(COLUMNNAME_Finding);
+	}
+
+	@Override
+	public void setRootCause (String RootCause)
+	{
+		set_Value (COLUMNNAME_RootCause, RootCause);
+	}
+
+	@Override
+	public String getRootCause()
+	{
+		return (String)get_Value(COLUMNNAME_RootCause);
+	}
+
+	@Override
+	public void setActionPlan (String ActionPlan)
+	{
+		set_Value (COLUMNNAME_ActionPlan, ActionPlan);
+	}
+
+	@Override
+	public String getActionPlan()
+	{
+		return (String)get_Value(COLUMNNAME_ActionPlan);
+	}
+
+	@Override
+	public void setPIC_ID (int PIC_ID)
+	{
+		if (PIC_ID < 1)
+			set_Value (COLUMNNAME_PIC_ID, null);
+		else
+			set_Value (COLUMNNAME_PIC_ID, Integer.valueOf(PIC_ID));
+	}
+
+	@Override
+	public int getPIC_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_PIC_ID);
+	}
+
+	@Override
+	public org.compiere.model.I_AD_User getPIC() throws RuntimeException
+	{
+		return (org.compiere.model.I_AD_User)MTable.get(getCtx(), org.compiere.model.I_AD_User.Table_ID)
+			.getPO(getPIC_ID(), get_TrxName());
+	}
+
+	@Override
+	public void setDueDate (Timestamp DueDate)
+	{
+		set_Value (COLUMNNAME_DueDate, DueDate);
+	}
+
+	@Override
+	public Timestamp getDueDate()
+	{
+		return (Timestamp)get_Value(COLUMNNAME_DueDate);
+	}
+
+	@Override
+	public void setEvidenceNote (String EvidenceNote)
+	{
+		set_Value (COLUMNNAME_EvidenceNote, EvidenceNote);
+	}
+
+	@Override
+	public String getEvidenceNote()
+	{
+		return (String)get_Value(COLUMNNAME_EvidenceNote);
+	}
+
+	@Override
+	public void setVerificationResult (String VerificationResult)
+	{
+		set_Value (COLUMNNAME_VerificationResult, VerificationResult);
+	}
+
+	@Override
+	public String getVerificationResult()
+	{
+		return (String)get_Value(COLUMNNAME_VerificationResult);
+	}
+
+	// Reference list HSE_Effectiveness
+	/** Efektif = EF */
+	public static final String EFFECTIVENESS_Efektif = "EF";
+	/** Sebagian = PA */
+	public static final String EFFECTIVENESS_Sebagian = "PA";
+	/** Tidak Efektif = NE */
+	public static final String EFFECTIVENESS_TidakEfektif = "NE";
+
+	@Override
+	public void setEffectiveness (String Effectiveness)
+	{
+		set_Value (COLUMNNAME_Effectiveness, Effectiveness);
+	}
+
+	@Override
+	public String getEffectiveness()
+	{
+		return (String)get_Value(COLUMNNAME_Effectiveness);
+	}
+
+	@Override
+	public void setClosedBy_ID (int ClosedBy_ID)
+	{
+		if (ClosedBy_ID < 1)
+			set_Value (COLUMNNAME_ClosedBy_ID, null);
+		else
+			set_Value (COLUMNNAME_ClosedBy_ID, Integer.valueOf(ClosedBy_ID));
+	}
+
+	@Override
+	public int getClosedBy_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_ClosedBy_ID);
+	}
+
+	@Override
+	public org.compiere.model.I_AD_User getClosedBy() throws RuntimeException
+	{
+		return (org.compiere.model.I_AD_User)MTable.get(getCtx(), org.compiere.model.I_AD_User.Table_ID)
+			.getPO(getClosedBy_ID(), get_TrxName());
+	}
+
+	@Override
+	public void setDateClosed (Timestamp DateClosed)
+	{
+		set_Value (COLUMNNAME_DateClosed, DateClosed);
+	}
+
+	@Override
+	public Timestamp getDateClosed()
+	{
+		return (Timestamp)get_Value(COLUMNNAME_DateClosed);
+	}
+
+	@Override
+	public void setStatusNote (String StatusNote)
+	{
+		set_Value (COLUMNNAME_StatusNote, StatusNote);
+	}
+
+	@Override
+	public String getStatusNote()
+	{
+		return (String)get_Value(COLUMNNAME_StatusNote);
+	}
+
+	@Override
+	public void setProcessing (String Processing)
+	{
+		set_Value (COLUMNNAME_Processing, Processing);
+	}
+
+	@Override
+	public String getProcessing()
+	{
+		return (String)get_Value(COLUMNNAME_Processing);
+	}
+}

@@ -1,0 +1,121 @@
+/** Model interface untuk HSE_WorkReference (iDempiere 13) */
+package org.nsoft.hse.model;
+
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import org.compiere.model.MTable;
+import org.compiere.util.KeyNamePair;
+
+@SuppressWarnings("all")
+public interface I_HSE_WorkReference
+{
+    /** TableName=HSE_WorkReference */
+    public static final String Table_Name = "HSE_WorkReference";
+
+    /** AD_Table_ID */
+    public static final int Table_ID = MTable.getTable_ID(Table_Name);
+
+    KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);
+
+    /** AccessLevel = 3 - Client - Org */
+    BigDecimal accessLevel = BigDecimal.valueOf(3);
+
+    /** Column name AD_Client_ID */
+    public static final String COLUMNNAME_AD_Client_ID = "AD_Client_ID";
+	public int getAD_Client_ID();
+
+    /** Column name AD_Org_ID */
+    public static final String COLUMNNAME_AD_Org_ID = "AD_Org_ID";
+	public int getAD_Org_ID();
+	public void setAD_Org_ID(int AD_Org_ID);
+
+    /** Column name IsActive */
+    public static final String COLUMNNAME_IsActive = "IsActive";
+	public boolean isActive();
+	public void setIsActive(boolean IsActive);
+
+    /** Column name Created */
+    public static final String COLUMNNAME_Created = "Created";
+	public Timestamp getCreated();
+
+    /** Column name CreatedBy */
+    public static final String COLUMNNAME_CreatedBy = "CreatedBy";
+	public int getCreatedBy();
+
+    /** Column name Updated */
+    public static final String COLUMNNAME_Updated = "Updated";
+	public Timestamp getUpdated();
+
+    /** Column name UpdatedBy */
+    public static final String COLUMNNAME_UpdatedBy = "UpdatedBy";
+	public int getUpdatedBy();
+
+    /** Column name HSE_WorkReference_ID */
+    public static final String COLUMNNAME_HSE_WorkReference_ID = "HSE_WorkReference_ID";
+	public void setHSE_WorkReference_ID (int HSE_WorkReference_ID);
+	public int getHSE_WorkReference_ID();
+
+    /** Column name HSE_WorkReference_UU */
+    public static final String COLUMNNAME_HSE_WorkReference_UU = "HSE_WorkReference_UU";
+	public void setHSE_WorkReference_UU (String HSE_WorkReference_UU);
+	public String getHSE_WorkReference_UU();
+
+    /** Column name DocumentNo */
+    public static final String COLUMNNAME_DocumentNo = "DocumentNo";
+	public void setDocumentNo (String DocumentNo);
+	public String getDocumentNo();
+
+    /** Column name DateDoc */
+    public static final String COLUMNNAME_DateDoc = "DateDoc";
+	public void setDateDoc (Timestamp DateDoc);
+	public Timestamp getDateDoc();
+
+    /** Column name SourceType */
+    public static final String COLUMNNAME_SourceType = "SourceType";
+	public void setSourceType (String SourceType);
+	public String getSourceType();
+
+    /** Column name C_Order_ID */
+    public static final String COLUMNNAME_C_Order_ID = "C_Order_ID";
+	public void setC_Order_ID (int C_Order_ID);
+	public int getC_Order_ID();
+	public org.compiere.model.I_C_Order getC_Order() throws RuntimeException;
+
+    /** Column name C_Project_ID */
+    public static final String COLUMNNAME_C_Project_ID = "C_Project_ID";
+	public void setC_Project_ID (int C_Project_ID);
+	public int getC_Project_ID();
+	public org.compiere.model.I_C_Project getC_Project() throws RuntimeException;
+
+    /** Column name R_Request_ID */
+    public static final String COLUMNNAME_R_Request_ID = "R_Request_ID";
+	public void setR_Request_ID (int R_Request_ID);
+	public int getR_Request_ID();
+	public org.compiere.model.I_R_Request getR_Request() throws RuntimeException;
+
+    /** Column name C_BPartner_ID */
+    public static final String COLUMNNAME_C_BPartner_ID = "C_BPartner_ID";
+	public void setC_BPartner_ID (int C_BPartner_ID);
+	public int getC_BPartner_ID();
+	public org.compiere.model.I_C_BPartner getC_BPartner() throws RuntimeException;
+
+    /** Column name WorkLocation */
+    public static final String COLUMNNAME_WorkLocation = "WorkLocation";
+	public void setWorkLocation (String WorkLocation);
+	public String getWorkLocation();
+
+    /** Column name Description */
+    public static final String COLUMNNAME_Description = "Description";
+	public void setDescription (String Description);
+	public String getDescription();
+
+    /** Column name StartDate */
+    public static final String COLUMNNAME_StartDate = "StartDate";
+	public void setStartDate (Timestamp StartDate);
+	public Timestamp getStartDate();
+
+    /** Column name EndDate */
+    public static final String COLUMNNAME_EndDate = "EndDate";
+	public void setEndDate (Timestamp EndDate);
+	public Timestamp getEndDate();
+}
