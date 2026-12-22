@@ -1,0 +1,487 @@
+package org.nsoft.hse.setup;
+
+import java.sql.DatabaseMetaData;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.adempiere.exceptions.AdempiereException;
+import org.compiere.model.*;
+import org.compiere.process.SvrProcess;
+import org.compiere.util.CacheMgt;
+import org.compiere.util.DB;
+import org.compiere.util.DisplayType;
+import org.compiere.util.Trx;
+
+/** Membuat kamus data HSE. Aman dijalankan ulang; jalankan sebagai System Administrator. */
+public class HSESetup extends SvrProcess {
+	private static final String ENTITY = "U";
+
+	private final Map<String, Integer> references = new HashMap<>();
+	private final Map<String, Integer> processes = new HashMap<>();
+
+	@Override
+	protected void prepare() {}
+
+	@Override
+	protected String doIt() throws Exception {
+		if (getAD_Client_ID() != 0)
+			throw new AdempiereException("Jalankan setup dengan login System Administrator");
+		createLists();
+		createProcesses();
+		Map<String, MTable> tables = new HashMap<>();
+		for (Dictionary.Table def : Dictionary.TABLES)
+			tables.put(def.name(), createTable(def));
+		createLookups();
+		List<MColumn> added = new ArrayList<>();
+		for (Dictionary.Table def : Dictionary.TABLES)
+			createColumns(def, tables.get(def.name()));
+		for (Dictionary.Table def : Dictionary.TABLES)
+			if (!def.view())
+				added.addAll(syncDatabase(tables.get(def.name())));
+		for (MColumn column : added)
+			addForeignKey(column);
+		for (String sql : Dictionary.VIEWS)
+			executeRaw(sql);
+		createWindows(tables);
+		createNumbering();
+		createMessage();
+		CacheMgt.get().reset();
+		return "Setup HSE selesai: " + tables.size() + " tabel, " + Dictionary.WINDOWS.size() + " window."
+				+ " Logout lalu login kembali.";
+	}
+
+	private int find(String table, String where, Object... params) {
+		return DB.getSQLValueEx(get_TrxName(), "SELECT MAX(" + table + "_ID) FROM " + table + " WHERE " + where, params);
+	}
+
+	// ---------- references
+
+	private MReference reference(String name, String validationType) {
+		MReference ref = new MReference(getCtx(), 0, get_TrxName());
+		ref.setName(name);
+		ref.setValidationType(validationType);
+		ref.setEntityType(ENTITY);
+		ref.saveEx();
+		references.put(name, ref.getAD_Reference_ID());
+		return ref;
+	}
+
+	private void createLists() {
+		for (String[] list : Dictionary.LISTS) {
+			int id = find("AD_Reference", "Name=?", list[0]);
+			MReference ref = id > 0 ? new MReference(getCtx(), id, get_TrxName()) : reference(list[0], "L");
+			references.put(list[0], ref.getAD_Reference_ID());
+			for (int i = 1; i < list.length; i++) {
+				String[] item = list[i].split("=", 2);
+				if (DB.getSQLValueEx(get_TrxName(), "SELECT COUNT(*) FROM AD_Ref_List WHERE AD_Reference_ID=? AND Value=?",
+						ref.getAD_Reference_ID(), item[0]) > 0)
+					continue;
+				MRefList entry = new MRefList(getCtx(), 0, get_TrxName());
+				entry.setAD_Reference_ID(ref.getAD_Reference_ID());
+				entry.setValue(item[0]);
+				entry.setName(item[1]);
+				entry.setEntityType(ENTITY);
+				entry.saveEx();
+			}
+		}
+	}
+
+	private void createLookups() {
+		for (String[] def : Dictionary.LOOKUPS) {
+			int id = find("AD_Reference", "Name=?", def[0]);
+			if (id > 0) {
+				references.put(def[0], id);
+				continue;
+			}
+			MReference ref = reference(def[0], "T");
+			MTable table = MTable.get(getCtx(), def[1], get_TrxName());
+			// HSE_HIRA.DocumentNo dibuat sebelum lookup karena kolom inti didahulukan
+			int key = columnId(table, def[2]);
+			int display = columnId(table, def[3]);
+			if (key <= 0 || display <= 0)
+				throw new AdempiereException("Kolom lookup tidak ditemukan: " + def[0]);
+			MRefTable rt = new MRefTable(getCtx(), 0, get_TrxName());
+			rt.setAD_Reference_ID(ref.getAD_Reference_ID());
+			rt.setAD_Table_ID(table.getAD_Table_ID());
+			rt.setAD_Key(key);
+			rt.setAD_Display(display);
+			rt.setEntityType(ENTITY);
+			rt.saveEx();
+		}
+	}
+
+	private int columnId(MTable table, String columnName) {
+		return find("AD_Column", "AD_Table_ID=? AND ColumnName=?", table.getAD_Table_ID(), columnName);
+	}
+
+	// ---------- processes
+
+	private MProcess process(String value, String name, Class<?> clazz) {
+		int id = find("AD_Process", "Value=?", value);
+		MProcess p = new MProcess(getCtx(), Math.max(id, 0), get_TrxName());
+		if (id <= 0) {
+			p.setValue(value);
+			p.setName(name);
+			p.setClassname(clazz.getName());
+			p.setEntityType(ENTITY);
+			p.setAccessLevel(MProcess.ACCESSLEVEL_All);
+			p.saveEx();
+		}
+		processes.put(value, p.getAD_Process_ID());
+		return p;
+	}
+
+	private void parameter(MProcess process, int seqNo, String column, String label, int type, int referenceValue,
+			boolean mandatory) {
+		if (find("AD_Process_Para", "AD_Process_ID=? AND ColumnName=?", process.getAD_Process_ID(), column) > 0)
+			return;
+		MProcessPara para = new MProcessPara(process);
+		para.setSeqNo(seqNo);
+		para.setColumnName(column);
+		para.setName(label);
+		para.setAD_Reference_ID(type);
+		if (referenceValue > 0)
+			para.setAD_Reference_Value_ID(referenceValue);
+		para.setFieldLength(type == DisplayType.Text ? 2000 : 10);
+		para.setIsMandatory(mandatory);
+		para.setEntityType(ENTITY);
+		para.saveEx();
+	}
+
+	private void createProcesses() {
+		String[][] statusProcesses = { { "HSE_HIRA", "HSE_HiraStatus" }, { "HSE_Permit", "HSE_PermitStatus" },
+				{ "HSE_Incident", "HSE_IncidentStatus" }, { "HSE_SEO", "HSE_SeoStatus" }, { "HSE_CAPA", "HSE_CapaStatus" } };
+		for (String[] s : statusProcesses) {
+			MProcess p = process(s[0] + "_Status", "Ubah Status " + s[0].substring(4), org.nsoft.hse.process.ChangeStatus.class);
+			parameter(p, 10, "ToStatus", "Status Tujuan", DisplayType.List, references.get(s[1]), true);
+			parameter(p, 20, "StatusNote", "Catatan", DisplayType.Text, 0, false);
+		}
+		process("HSE_ReviseHIRA", "Buat Revisi HIRA", org.nsoft.hse.process.ReviseHira.class);
+		process("HSE_CreateCAPA", "Buat CAPA", org.nsoft.hse.process.CreateCapa.class);
+		process("HSE_SeoToIncident", "Jadikan Incident", org.nsoft.hse.process.SeoToIncident.class);
+		process("HSE_InitRiskMatrix", "HSE - Isi Risk Matrix Awal", org.nsoft.hse.process.InitRiskMatrix.class);
+		process("HSE_CheckExpiry", "HSE - Cek Permit Expired dan CAPA Overdue", org.nsoft.hse.process.CheckExpiry.class);
+		MProcess wr = process("HSE_CreateWorkReference", "HSE - Buat Work Reference dari Order",
+				org.nsoft.hse.process.CreateWorkReference.class);
+		parameter(wr, 10, "C_Order_ID", "Order", DisplayType.Search, 0, true);
+		parameter(wr, 20, "Description", "Uraian Pekerjaan", DisplayType.Text, 0, true);
+	}
+
+	// ---------- tables & columns
+
+	private MTable createTable(Dictionary.Table def) {
+		int id = find("AD_Table", "TableName=?", def.name());
+		MTable table = new MTable(getCtx(), Math.max(id, 0), get_TrxName());
+		if (id <= 0) {
+			table.setTableName(def.name());
+			table.setName(def.label());
+			table.setEntityType(ENTITY);
+			table.setAccessLevel(MTable.ACCESSLEVEL_ClientPlusOrganization);
+			table.setIsView(def.view());
+			table.saveEx();
+		}
+		// kolom kunci & nomor dibuat lebih dulu agar lookup bisa merujuknya
+		column(table, def.name() + "_ID|" + def.label() + "|id|MR", true);
+		column(table, "AD_Client_ID|Client|fk|MR D=@#AD_Client_ID@", false);
+		column(table, "AD_Org_ID|Organization|fk|M D=@#AD_Org_ID@", false);
+		column(table, "IsActive|Active|y| D=Y", false);
+		if (def.name().equals("HSE_HIRA"))
+			column(table, "DocumentNo|Document No|s30|IR", false);
+		return table;
+	}
+
+	private void createColumns(Dictionary.Table def, MTable table) {
+		for (String spec : def.columns())
+			column(table, spec, false);
+		if (def.view())
+			return;
+		column(table, def.name() + "_UU|" + def.name() + "_UU|s36|R", false);
+		for (String std : new String[] { "Created|Created|dt|MR", "Updated|Updated|dt|MR",
+				"CreatedBy|Created By|ref:HSE_User|MR", "UpdatedBy|Updated By|ref:HSE_User|MR" })
+			column(table, std, false);
+	}
+
+	private void column(MTable table, String spec, boolean isKey) {
+		String[] part = spec.split("\\|", 4);
+		String name = part[0];
+		if (columnId(table, name) > 0)
+			return;
+		String type = part[2];
+		String flags = part.length > 3 ? part[3] : "";
+		String defaultValue = null;
+		int d = flags.indexOf("D=");
+		if (d >= 0) {
+			defaultValue = flags.substring(d + 2);
+			flags = flags.substring(0, d);
+		}
+
+		M_Element element = M_Element.get(getCtx(), name, get_TrxName());
+		if (element == null) {
+			element = new M_Element(getCtx(), name, ENTITY, get_TrxName());
+			element.setName(part[1]);
+			element.setPrintName(part[1]);
+			element.saveEx();
+		}
+		MColumn column = new MColumn(table);
+		column.setColumnName(element.getColumnName());
+		column.setAD_Element_ID(element.getAD_Element_ID());
+		column.setName(element.getName());
+		column.setEntityType(ENTITY);
+		column.setIsKey(isKey);
+		column.setIsMandatory(flags.contains("M"));
+		column.setIsIdentifier(flags.contains("I"));
+		column.setIsParent(flags.contains("P"));
+		column.setIsUpdateable(!isKey && !flags.contains("P") && !name.startsWith("Created") && !name.equals("AD_Client_ID"));
+		column.setIsSelectionColumn(name.equals("DocumentNo") || name.equals("HSEStatus") || name.equals("Name"));
+		column.setDefaultValue(defaultValue);
+
+		int length = 10;
+		int reference;
+		if (type.equals("id")) reference = DisplayType.ID;
+		else if (type.equals("t")) { reference = DisplayType.Text; length = 2000; }
+		else if (type.equals("i")) reference = DisplayType.Integer;
+		else if (type.equals("n")) reference = DisplayType.Number;
+		else if (type.equals("d")) { reference = DisplayType.Date; length = 7; }
+		else if (type.equals("dt")) { reference = DisplayType.DateTime; length = 7; }
+		else if (type.equals("y")) { reference = DisplayType.YesNo; length = 1; }
+		else if (type.equals("fk")) reference = name.equals("C_Order_ID") || name.equals("C_BPartner_ID")
+				|| name.equals("R_Request_ID") || name.equals("AD_User_ID") ? DisplayType.Search : DisplayType.TableDir;
+		else if (type.startsWith("l:")) {
+			reference = DisplayType.List;
+			column.setAD_Reference_Value_ID(references.get(type.substring(2)));
+			length = name.equals("HSETable") ? 30 : 3;
+		} else if (type.startsWith("ref:")) {
+			reference = DisplayType.Search;
+			String key = type.substring(4);
+			Integer id = references.get(key);
+			if (id == null) {
+				int found = find("AD_Reference", "Name=?", key);
+				if (found <= 0)
+					throw new AdempiereException("Referensi belum ada: " + key);
+				id = found;
+			}
+			column.setAD_Reference_Value_ID(id);
+		} else if (type.startsWith("btn:")) {
+			reference = DisplayType.Button;
+			column.setAD_Process_ID(processes.get(type.substring(4)));
+			length = 1;
+		} else if (type.startsWith("s")) {
+			reference = DisplayType.String;
+			length = Integer.parseInt(type.substring(1));
+		} else
+			throw new AdempiereException("Tipe tidak dikenal: " + type);
+		column.setAD_Reference_ID(reference);
+		column.setFieldLength(length);
+		column.saveEx();
+	}
+
+	// ---------- database
+
+	private List<MColumn> syncDatabase(MTable table) throws SQLException {
+		List<String> existing = new ArrayList<>();
+		DatabaseMetaData md = Trx.get(get_TrxName(), false).getConnection().getMetaData();
+		try (ResultSet rs = md.getColumns(DB.getDatabase().getCatalog(), DB.getDatabase().getSchema(),
+				table.getTableName().toLowerCase(), null)) {
+			while (rs.next())
+				existing.add(rs.getString("COLUMN_NAME").toLowerCase());
+		}
+		List<MColumn> added = new ArrayList<>();
+		MColumn[] columns = table.getColumns(true);
+		if (existing.isEmpty()) {
+			run(table.getSQLCreate());
+			executeRaw("CREATE UNIQUE INDEX " + table.getTableName() + "_uuidx ON " + table.getTableName()
+					+ " (" + table.getTableName() + "_UU)");
+			added.addAll(List.of(columns));
+		} else {
+			for (MColumn column : columns) {
+				if (existing.contains(column.getColumnName().toLowerCase()))
+					continue;
+				run(column.getSQLAdd(table));
+				added.add(column);
+			}
+		}
+		return added;
+	}
+
+	private void addForeignKey(MColumn column) throws Exception {
+		MTable table = MTable.get(getCtx(), column.getAD_Table_ID(), get_TrxName());
+		DatabaseMetaData md = Trx.get(get_TrxName(), false).getConnection().getMetaData();
+		String sql = MColumn.getForeignKeyConstraintSql(md, DB.getDatabase().getCatalog(), DB.getDatabase().getSchema(),
+				table.getTableName().toLowerCase(), table, column, false);
+		if (sql != null && !sql.isEmpty())
+			run(sql);
+	}
+
+	private void run(String sql) {
+		for (String statement : sql.split(DB.SQLSTATEMENT_SEPARATOR))
+			if (!statement.isBlank())
+				DB.executeUpdateEx(statement, get_TrxName());
+	}
+
+	/** SQL PostgreSQL apa adanya (tanpa konversi sintaks Oracle), dalam transaksi proses. */
+	private void executeRaw(String sql) throws SQLException {
+		try (Statement statement = Trx.get(get_TrxName(), false).getConnection().createStatement()) {
+			statement.execute(sql);
+		}
+	}
+
+	// ---------- windows & menu
+
+	private void createWindows(Map<String, MTable> tables) {
+		int folder = find("AD_Menu", "Name='HSE' AND IsSummary='Y'");
+		if (folder <= 0) {
+			MMenu menu = new MMenu(getCtx(), 0, get_TrxName());
+			menu.setName("HSE");
+			menu.setIsSummary(true);
+			menu.setEntityType(ENTITY);
+			menu.saveEx();
+			folder = menu.getAD_Menu_ID();
+		}
+		int seq = 10;
+		for (Dictionary.Window def : Dictionary.WINDOWS) {
+			int id = find("AD_Window", "Name=?", def.name());
+			MWindow window = new MWindow(getCtx(), Math.max(id, 0), get_TrxName());
+			if (id <= 0) {
+				window.setName(def.name());
+				window.setWindowType(MWindow.WINDOWTYPE_Maintain);
+				window.setEntityType(ENTITY);
+				window.setIsSOTrx(true);
+				window.saveEx();
+			}
+			int tabSeq = 10;
+			for (Dictionary.Tab t : def.tabs()) {
+				createTab(window, t, tables.get(t.table()), tabSeq, def.readOnly());
+				tabSeq += 10;
+			}
+			for (Dictionary.Tab t : def.tabs()) {
+				if (t.level() == 0) {
+					MTable table = tables.get(t.table());
+					if (table.getAD_Window_ID() <= 0) {
+						table.setAD_Window_ID(window.getAD_Window_ID());
+						table.saveEx();
+					}
+				}
+			}
+			menuItem("W", def.name(), window.getAD_Window_ID(), folder, seq);
+			seq += 10;
+		}
+		for (String value : new String[] { "HSE_CreateWorkReference", "HSE_InitRiskMatrix", "HSE_CheckExpiry" }) {
+			MProcess p = new MProcess(getCtx(), processes.get(value), get_TrxName());
+			menuItem("P", p.getName(), p.getAD_Process_ID(), folder, seq);
+			seq += 10;
+		}
+	}
+
+	private void createTab(MWindow window, Dictionary.Tab def, MTable table, int seqNo, boolean readOnly) {
+		int id = find("AD_Tab", "AD_Window_ID=? AND AD_Table_ID=?", window.getAD_Window_ID(), table.getAD_Table_ID());
+		MTab tab = id > 0 ? new MTab(getCtx(), id, get_TrxName()) : new MTab(window);
+		if (id <= 0) {
+			tab.setName(def.name());
+			tab.setAD_Table_ID(table.getAD_Table_ID());
+			tab.setSeqNo(seqNo);
+			tab.setTabLevel(def.level());
+			tab.setIsSingleRow(def.level() == 0);
+			tab.setIsReadOnly(readOnly);
+			tab.setEntityType(ENTITY);
+			tab.saveEx();
+		}
+		int seq = DB.getSQLValueEx(get_TrxName(), "SELECT COALESCE(MAX(SeqNo),0) FROM AD_Field WHERE AD_Tab_ID=?",
+				tab.getAD_Tab_ID());
+		for (MColumn column : table.getColumns(true)) {
+			String name = column.getColumnName();
+			if (name.startsWith("Created") || name.startsWith("Updated")) {
+				if (!table.getTableName().equals("HSE_StatusHistory") || name.startsWith("Updated"))
+					continue;
+			}
+			if (find("AD_Field", "AD_Tab_ID=? AND AD_Column_ID=?", tab.getAD_Tab_ID(), column.getAD_Column_ID()) > 0)
+				continue;
+			boolean hidden = column.isKey() || name.endsWith("_UU");
+			MField field = new MField(tab);
+			field.setColumn(column);
+			field.setEntityType(ENTITY);
+			field.setIsDisplayed(!hidden);
+			field.setIsDisplayedGrid(!hidden && column.getAD_Reference_ID() != DisplayType.Button);
+			field.setIsReadOnly(readOnly || isSystemField(table.getTableName(), name));
+			field.setColumnSpan(column.getFieldLength() >= 60 ? 5 : 2);
+			if (name.equals("Processing")) {
+				// elemen bawaan berlabel "Process Now"
+				field.setIsCentrallyMaintained(false);
+				field.setName("Ubah Status");
+			}
+			if (column.getAD_Reference_ID() == DisplayType.Text)
+				field.setNumLines(3);
+			if (!hidden) {
+				seq += 10;
+				field.setSeqNo(seq);
+				field.setSeqNoGrid(seq);
+			}
+			field.saveEx();
+		}
+	}
+
+	private boolean isSystemField(String table, String column) {
+		for (Dictionary.Table def : Dictionary.TABLES) {
+			if (!def.name().equals(table))
+				continue;
+			for (String spec : def.columns()) {
+				String[] part = spec.split("\\|", 4);
+				if (part[0].equals(column))
+					return part.length > 3 && part[3].split("D=")[0].contains("R");
+			}
+		}
+		return false;
+	}
+
+	private void menuItem(String action, String name, int targetId, int parentId, int seqNo) {
+		String target = action.equals("W") ? "AD_Window_ID" : "AD_Process_ID";
+		if (find("AD_Menu", target + "=?", targetId) > 0)
+			return;
+		MMenu menu = new MMenu(getCtx(), 0, get_TrxName());
+		menu.setName(name);
+		menu.setAction(action);
+		if (action.equals("W"))
+			menu.setAD_Window_ID(targetId);
+		else
+			menu.setAD_Process_ID(targetId);
+		menu.setEntityType(ENTITY);
+		menu.saveEx();
+		DB.executeUpdateEx("UPDATE AD_TreeNodeMM SET Parent_ID=?, SeqNo=? WHERE Node_ID=? AND AD_Tree_ID IN"
+				+ " (SELECT AD_Tree_ID FROM AD_Tree WHERE TreeType='MM' AND AD_Client_ID=0)",
+				new Object[] { parentId, seqNo, menu.getAD_Menu_ID() }, get_TrxName());
+	}
+
+	// ---------- numbering & message
+
+	private void createNumbering() {
+		for (int clientId : DB.getIDsEx(get_TrxName(), "SELECT AD_Client_ID FROM AD_Client WHERE AD_Client_ID>0 AND IsActive='Y'")) {
+			for (String[] n : Dictionary.NUMBERING) {
+				if (DB.getSQLValueEx(get_TrxName(), "SELECT COUNT(*) FROM AD_Sequence WHERE AD_Client_ID=? AND Name=?",
+						clientId, "DocumentNo_" + n[0]) > 0)
+					continue;
+				MSequence seq = new MSequence(getCtx(), clientId, "DocumentNo_" + n[0], 1, get_TrxName());
+				seq.setPrefix(n[1] + "-@DateDoc<yyyy>@-");
+				seq.setDecimalPattern("000000");
+				seq.setIsAutoSequence(true);
+				seq.setStartNewYear(true);
+				seq.setDateColumn("DateDoc");
+				seq.saveEx();
+			}
+		}
+	}
+
+	private void createMessage() {
+		if (find("AD_Message", "Value=?", "HSE_Reminder") > 0)
+			return;
+		MMessage message = new MMessage(getCtx(), 0, get_TrxName());
+		message.setValue("HSE_Reminder");
+		message.setMsgText("Pengingat HSE");
+		message.setMsgType(MMessage.MSGTYPE_Information);
+		message.setEntityType(ENTITY);
+		message.saveEx();
+	}
+}
