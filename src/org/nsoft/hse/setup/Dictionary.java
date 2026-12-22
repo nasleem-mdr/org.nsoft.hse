@@ -1,0 +1,231 @@
+package org.nsoft.hse.setup;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Definisi data HSE. Format kolom: Nama|Label|tipe[|flag]
+ * tipe: sN string, t teks, i integer, n angka, d tanggal, dt tanggal-jam, y ya/tidak,
+ *       l:Ref list, fk (TableDir, nama = <Tabel>_ID), ref:Ref (lookup dengan nama bebas), btn:ProcessValue
+ * flag: M wajib, I identifier, R read-only, P parent link, D default (D=nilai)
+ */
+final class Dictionary {
+	private Dictionary() {}
+
+	record Table(String name, String label, boolean view, List<String> columns) {}
+	record Tab(String table, String name, int level) {}
+	record Window(String name, boolean readOnly, List<Tab> tabs) {}
+
+	/** Ref list: nama, lalu pasangan kode=label. */
+	static final String[][] LISTS = {
+		{ "HSE_SourceType", "PO=Purchase Order", "SO=Sales Order", "PJ=Project", "RQ=Request / Work Order", "IN=Internal", "MN=Manual" },
+		{ "HSE_RiskLevel", "L=Low", "M=Medium", "H=High", "E=Extreme" },
+		{ "HSE_ControlType", "EL=Elimination", "SU=Substitution", "EN=Engineering", "AD=Administrative", "PP=PPE" },
+		{ "HSE_PermitType", "HW=Hot Work", "CW=Cold Work", "WH=Work at Height", "CS=Confined Space", "EL=Electrical / LOTO",
+				"EX=Excavation", "LF=Lifting Operation", "GW=General Work" },
+		{ "HSE_Classification", "IJ=Injury / Illness", "NM=Near Miss", "PD=Property Damage", "EN=Environmental", "UA=Unsafe Act / Condition" },
+		{ "HSE_PersonRole", "VI=Korban", "WT=Saksi", "IV=Terlibat" },
+		{ "HSE_ObservationType", "UA=Unsafe Act", "UC=Unsafe Condition", "PO=Positive Observation", "IM=Improvement", "NM=Near Miss" },
+		{ "HSE_Category", "PP=PPE", "HK=Housekeeping", "EL=Electrical", "WH=Work at Height", "FR=Fire", "MC=Machine", "EV=Environment", "OT=Other" },
+		{ "HSE_CapaSource", "SEO=SEO", "HIR=HIRA", "PTW=Permit", "INC=Incident", "AUD=Audit / Inspeksi" },
+		{ "HSE_ActionType", "C=Corrective", "P=Preventive" },
+		{ "HSE_Effectiveness", "EF=Efektif", "PA=Sebagian", "NE=Tidak Efektif" },
+		{ "HSE_HiraStatus", "DR=Draft", "IR=In Review", "AP=Approved / Active", "OB=Obsolete" },
+		{ "HSE_PermitStatus", "DR=Draft", "SB=Submitted", "RV=HSE Reviewed", "AC=Active", "SP=Suspended", "EX=Expired",
+				"CR=Closure Review", "CL=Closed", "VO=Void" },
+		{ "HSE_IncidentStatus", "RP=Reported", "AS=Initial Assessment", "IN=Investigation", "AO=Action Open", "VF=Verification", "CL=Closed" },
+		{ "HSE_SeoStatus", "SB=Submitted", "RV=HSE Review", "AS=Assigned", "IP=In Progress", "VF=Verification", "CL=Closed" },
+		{ "HSE_CapaStatus", "OP=Open", "AS=Assigned", "IP=In Progress", "PV=Pending Verification", "CL=Closed", "RO=Reopened" },
+		{ "HSE_TableList", "HSE_HIRA=HIRA", "HSE_Permit=Permit to Work", "HSE_Incident=Incident", "HSE_SEO=SEO", "HSE_CAPA=CAPA" },
+		{ "HSE_AllStatus", "DR=Draft", "IR=In Review", "AP=Approved", "OB=Obsolete", "SB=Submitted", "RV=Reviewed", "AC=Active",
+				"SP=Suspended", "EX=Expired", "CR=Closure Review", "CL=Closed", "VO=Void", "RP=Reported", "AS=Assigned / Assessment",
+				"IN=Investigation", "AO=Action Open", "VF=Verification", "IP=In Progress", "PV=Pending Verification", "OP=Open", "RO=Reopened" },
+	};
+
+	/** Referensi lookup: nama, tabel, kolom key, kolom tampil. */
+	static final String[][] LOOKUPS = {
+		{ "HSE_User", "AD_User", "AD_User_ID", "Name" },
+		{ "HSE_Role", "AD_Role", "AD_Role_ID", "Name" },
+		{ "HSE_HIRA_Ref", "HSE_HIRA", "HSE_HIRA_ID", "DocumentNo" },
+	};
+
+	private static Table table(String name, String label, String... columns) {
+		return new Table(name, label, false, List.of(columns));
+	}
+
+	private static Table view(String name, String label, String... columns) {
+		return new Table(name, label, true, List.of(columns));
+	}
+
+	/** Header dokumen: nomor, tanggal, status. */
+	private static Table doc(String name, String label, String statusList, String initial, String... columns) {
+		List<String> all = new ArrayList<>();
+		all.add("DocumentNo|Document No|s30|IR");
+		all.add("DateDoc|Document Date|d|M D=@#Date@");
+		all.add("HSEStatus|HSE Status|l:" + statusList + "|MR D=" + initial);
+		all.addAll(List.of(columns));
+		all.add("StatusNote|Status Note|t|R");
+		all.add("Processing|Ubah Status|btn:" + name + "_Status");
+		return new Table(name, label, false, all);
+	}
+
+	private static final String APPROVED = "ApprovedBy_ID|Approved By|ref:HSE_User|R";
+	private static final String APPROVED_AT = "DateApproved|Date Approved|dt|R";
+	private static final String CLOSED = "ClosedBy_ID|Closed By|ref:HSE_User|R";
+	private static final String CLOSED_AT = "DateClosed|Date Closed|dt|R";
+
+	static final List<Table> TABLES = List.of(
+		table("HSE_WorkReference", "HSE Work Reference",
+			"DocumentNo|Document No|s30|IR", "DateDoc|Document Date|d|M D=@#Date@", "SourceType|Source Type|l:HSE_SourceType|M",
+			"C_Order_ID|Order|fk", "C_Project_ID|Project|fk", "R_Request_ID|Request|fk", "C_BPartner_ID|Business Partner|fk",
+			"WorkLocation|Work Location|s255", "Description|Description|t|MI", "StartDate|Start Date|d", "EndDate|End Date|d"),
+		table("HSE_RiskMatrix", "HSE Risk Matrix",
+			"Likelihood|Likelihood|i|MI", "Severity|Severity|i|MI", "RiskLevel|Risk Level|l:HSE_RiskLevel|M",
+			"IsAcceptable|Acceptable|y"),
+		table("HSE_ApprovalMatrix", "HSE Approval Matrix",
+			"HSETable|HSE Document|l:HSE_TableList|MI", "ToStatus|To Status|l:HSE_AllStatus|MI",
+			"PermitType|Permit Type|l:HSE_PermitType", "AD_Role_ID|Role|ref:HSE_Role|MI"),
+		table("HSE_ChecklistTemplate", "HSE Checklist Template",
+			"PermitType|Permit Type|l:HSE_PermitType|M", "SeqNo|Sequence|i|M", "Name|Name|s255|MI", "IsMandatory|Mandatory|y| D=Y"),
+		table("HSE_ManHours", "HSE Man Hours",
+			"DateDoc|Document Date|d|MI", "ManHours|Man Hours|n|M", "Description|Description|s255"),
+		doc("HSE_HIRA", "HIRA", "HSE_HiraStatus", "DR",
+			"Name|Name|s255|MI", "Activity|Activity|t", "WorkLocation|Work Location|s255", "HSE_WorkReference_ID|Work Reference|fk",
+			"Owner_ID|Owner|ref:HSE_User", "RevisionNo|Revision|i|R D=0", "PreviousHIRA_ID|Previous HIRA|ref:HSE_HIRA_Ref|R",
+			APPROVED, APPROVED_AT, "ReviseHIRA|Buat Revisi|btn:HSE_ReviseHIRA"),
+		table("HSE_HIRALine", "HIRA Line",
+			"HSE_HIRA_ID|HIRA|fk|MP", "SeqNo|Sequence|i|M", "WorkStep|Work Step|s255|MI", "Hazard|Hazard|t|M",
+			"Consequence|Consequence|t", "ExistingControl|Existing Control|t", "Likelihood|Likelihood|i|M",
+			"Severity|Severity|i|M", "InitialRisk|Initial Risk|l:HSE_RiskLevel|R", "ControlMeasure|Control Measure|t",
+			"ControlType|Hierarchy of Control|l:HSE_ControlType", "PIC_ID|PIC|ref:HSE_User", "DueDate|Due Date|d",
+			"ResidualLikelihood|Residual Likelihood|i|M", "ResidualSeverity|Residual Severity|i|M",
+			"ResidualRisk|Residual Risk|l:HSE_RiskLevel|R", "IsResidualAcceptable|Residual Acceptable|y|R"),
+		doc("HSE_Permit", "Permit to Work", "HSE_PermitStatus", "DR",
+			"PermitType|Permit Type|l:HSE_PermitType|M", "HSE_WorkReference_ID|Work Reference|fk|M", "HSE_HIRA_ID|HIRA|fk",
+			"HIRAExceptionReason|HIRA Exception Reason|t", "Description|Description|t|MI", "WorkLocation|Work Location|s255|M",
+			"Requester_ID|Requester|ref:HSE_User|M D=@#AD_User_ID@", "WorkSupervisor_ID|Work Supervisor|ref:HSE_User|M",
+			"HSEOfficer_ID|HSE Officer|ref:HSE_User", "C_BPartner_ID|Contractor|fk", "StartTime|Start Time|dt|M",
+			"EndTime|End Time|dt|M", "Equipment|Equipment|t", "Personnel|Personnel|t", "SimultaneousOps|Simultaneous Operations|t",
+			"PPE|PPE|t", "Isolation|Isolation / LOTO|t", "GasTest|Gas Test|t", "EmergencyPlan|Emergency Plan|t",
+			APPROVED, APPROVED_AT, "IsWorkAreaChecked|Work Area Checked|y", "ClosureNote|Closure Note|t", CLOSED, CLOSED_AT),
+		table("HSE_PermitLine", "Permit Checklist",
+			"HSE_Permit_ID|Permit|fk|MP", "SeqNo|Sequence|i|M", "Name|Name|s255|MI", "IsMandatory|Mandatory|y",
+			"IsChecked|Checked|y", "Note|Note|t"),
+		table("HSE_PermitMonitor", "Permit Monitoring",
+			"HSE_Permit_ID|Permit|fk|MP", "DateTrx|Transaction Date|dt|MI D=@#Date@", "Note|Note|t|M"),
+		doc("HSE_Incident", "Incident", "HSE_IncidentStatus", "RP",
+			"EventDate|Event Date|dt|M", "Classification|Classification|l:HSE_Classification", "IsRecordable|Recordable Case|y",
+			"IsLostTime|Lost Time Injury|y", "WorkLocation|Work Location|s255|M", "HSE_WorkReference_ID|Work Reference|fk",
+			"HSE_SEO_ID|SEO|fk|R", "Description|Description|t|MI", "ImmediateAction|Immediate Action|t",
+			"ActualImpact|Actual Impact|t", "PotentialImpact|Potential Impact|t", CLOSED, CLOSED_AT,
+			"CreateCAPA|Buat CAPA|btn:HSE_CreateCAPA"),
+		table("HSE_IncidentPerson", "Incident Person",
+			"HSE_Incident_ID|Incident|fk|MP", "Name|Name|s255|MI", "AD_User_ID|User|fk", "PersonRole|Person Role|l:HSE_PersonRole|M",
+			"Note|Note|t"),
+		table("HSE_IncidentInvestigation", "Incident Investigation",
+			"HSE_Incident_ID|Incident|fk|MP", "Chronology|Chronology|t|M", "DirectCause|Direct Cause|t",
+			"ContributingFactor|Contributing Factor|t", "RootCause|Root Cause|t", "Method|Analysis Method|s255",
+			"Investigator_ID|Investigator|ref:HSE_User|I"),
+		doc("HSE_SEO", "SEO", "HSE_SeoStatus", "SB",
+			"Reporter_ID|Reporter|ref:HSE_User|R", "EventDate|Event Date|dt|M D=@#Date@", "ObservationType|Observation Type|l:HSE_ObservationType|M",
+			"Category|Category|l:HSE_Category|M", "WorkLocation|Work Location|s255|M", "Description|Description|t|MI",
+			"ImmediateAction|Immediate Action|t", "PIC_ID|PIC|ref:HSE_User", "DueDate|Due Date|d", "ActionTaken|Action Taken|t",
+			CLOSED, CLOSED_AT, "CreateCAPA|Buat CAPA|btn:HSE_CreateCAPA", "CreateIncident|Jadikan Incident|btn:HSE_SeoToIncident"),
+		doc("HSE_CAPA", "CAPA", "HSE_CapaStatus", "OP",
+			"SourceType|CAPA Source|l:HSE_CapaSource|M", "HSE_SEO_ID|SEO|fk", "HSE_Incident_ID|Incident|fk", "HSE_HIRA_ID|HIRA|fk",
+			"HSE_Permit_ID|Permit|fk", "ActionType|Action Type|l:HSE_ActionType|M", "Finding|Problem / Finding|t|MI",
+			"RootCause|Root Cause|t", "ActionPlan|Action Plan|t", "PIC_ID|PIC|ref:HSE_User", "DueDate|Due Date|d",
+			"EvidenceNote|Evidence Note|t", "VerificationResult|Verification Result|t", "Effectiveness|Effectiveness|l:HSE_Effectiveness",
+			CLOSED, CLOSED_AT),
+		table("HSE_CAPAAction", "CAPA Action",
+			"HSE_CAPA_ID|CAPA|fk|MP", "SeqNo|Sequence|i|M", "Name|Name|s255|MI", "DueDate|Due Date|d", "IsDone|Done|y"),
+		table("HSE_StatusHistory", "HSE Status History",
+			"AD_Table_ID|Table|fk|MR", "Record_ID|Record ID|i|MR", "DocumentNo|Document No|s30|IR",
+			"FromStatus|From Status|l:HSE_AllStatus|R", "ToStatus|To Status|l:HSE_AllStatus|MR", "StatusNote|Status Note|t|R",
+			"Created|Created|dt|R", "CreatedBy|Created By|ref:HSE_User|R"),
+		view("HSE_KPI_V", "HSE KPI Bulanan",
+			"DateDoc|Document Date|d|I", "IncidentCount|Incidents|n", "RecordableCount|Recordable|n", "LostTimeCount|LTI|n",
+			"NearMissCount|Near Miss|n", "SeoCount|SEO|n", "SeoReporterCount|SEO Reporters|n", "SeoClosedCount|SEO Closed|n",
+			"CapaCount|CAPA|n", "CapaClosedCount|CAPA Closed|n", "ManHours|Man Hours|n", "TRIR|TRIR|n", "LTIFR|LTIFR|n",
+			"SeoClosureRate|SEO Closure %|n", "CapaClosureRate|CAPA Closure %|n"),
+		view("HSE_Overdue_V", "HSE CAPA Overdue",
+			"DocumentNo|Document No|s30|I", "Finding|Problem / Finding|t", "PIC_ID|PIC|ref:HSE_User", "DueDate|Due Date|d",
+			"DaysOverdue|Days Overdue|i", "HSEStatus|HSE Status|l:HSE_CapaStatus"),
+		view("HSE_ActivePermit_V", "HSE Permit Aktif",
+			"DocumentNo|Document No|s30|I", "PermitType|Permit Type|l:HSE_PermitType", "WorkLocation|Work Location|s255",
+			"WorkSupervisor_ID|Work Supervisor|ref:HSE_User", "StartTime|Start Time|dt", "EndTime|End Time|dt"));
+
+	private static Window w(String name, boolean readOnly, Object... tableAndName) {
+		List<Tab> tabs = new ArrayList<>();
+		for (int i = 0; i < tableAndName.length; i += 2)
+			tabs.add(new Tab((String) tableAndName[i], (String) tableAndName[i + 1], i == 0 ? 0 : 1));
+		return new Window(name, readOnly, tabs);
+	}
+
+	static final List<Window> WINDOWS = List.of(
+		w("HSE Work Reference", false, "HSE_WorkReference", "Work Reference"),
+		w("HSE HIRA", false, "HSE_HIRA", "HIRA", "HSE_HIRALine", "Detail Bahaya"),
+		w("HSE Permit to Work", false, "HSE_Permit", "Permit", "HSE_PermitLine", "Checklist", "HSE_PermitMonitor", "Monitoring"),
+		w("HSE Incident", false, "HSE_Incident", "Incident", "HSE_IncidentPerson", "Personel", "HSE_IncidentInvestigation", "Investigasi"),
+		w("HSE SEO", false, "HSE_SEO", "SEO"),
+		w("HSE CAPA", false, "HSE_CAPA", "CAPA", "HSE_CAPAAction", "Aktivitas"),
+		w("HSE KPI", true, "HSE_KPI_V", "KPI"),
+		w("HSE CAPA Overdue", true, "HSE_Overdue_V", "Overdue"),
+		w("HSE Permit Aktif", true, "HSE_ActivePermit_V", "Permit Aktif"),
+		w("HSE Status History", true, "HSE_StatusHistory", "History"),
+		w("HSE Risk Matrix", false, "HSE_RiskMatrix", "Risk Matrix"),
+		w("HSE Approval Matrix", false, "HSE_ApprovalMatrix", "Approval Matrix"),
+		w("HSE Checklist Template", false, "HSE_ChecklistTemplate", "Template"),
+		w("HSE Man Hours", false, "HSE_ManHours", "Man Hours"));
+
+	/** Tabel bernomor dokumen -> prefix. */
+	static final String[][] NUMBERING = {
+		{ "HSE_WorkReference", "WR" }, { "HSE_HIRA", "HIRA" }, { "HSE_Permit", "PTW" },
+		{ "HSE_Incident", "INC" }, { "HSE_SEO", "SEO" }, { "HSE_CAPA", "CAPA" } };
+
+	static final String[] VIEWS = {
+		"""
+		CREATE OR REPLACE VIEW HSE_KPI_V AS
+		WITH e AS (
+		  SELECT AD_Client_ID, AD_Org_ID, date_trunc('month', EventDate) AS m, 1 AS inc,
+		    CASE WHEN IsRecordable='Y' THEN 1 ELSE 0 END AS rec, CASE WHEN IsLostTime='Y' THEN 1 ELSE 0 END AS lti,
+		    CASE WHEN Classification='NM' THEN 1 ELSE 0 END AS nm, 0 AS seo, NULL::numeric AS rep, 0 AS seocl,
+		    0 AS capa, 0 AS capacl, 0::numeric AS mh
+		  FROM HSE_Incident WHERE IsActive='Y'
+		  UNION ALL
+		  SELECT AD_Client_ID, AD_Org_ID, date_trunc('month', EventDate), 0, 0, 0,
+		    CASE WHEN ObservationType='NM' THEN 1 ELSE 0 END, 1, Reporter_ID, CASE WHEN HSEStatus='CL' THEN 1 ELSE 0 END, 0, 0, 0
+		  FROM HSE_SEO WHERE IsActive='Y'
+		  UNION ALL
+		  SELECT AD_Client_ID, AD_Org_ID, date_trunc('month', DateDoc), 0, 0, 0, 0, 0, NULL, 0, 1,
+		    CASE WHEN HSEStatus='CL' THEN 1 ELSE 0 END, 0
+		  FROM HSE_CAPA WHERE IsActive='Y'
+		  UNION ALL
+		  SELECT AD_Client_ID, AD_Org_ID, date_trunc('month', DateDoc), 0, 0, 0, 0, 0, NULL, 0, 0, 0, ManHours
+		  FROM HSE_ManHours WHERE IsActive='Y'
+		), s AS (
+		  SELECT AD_Client_ID, AD_Org_ID, m, SUM(inc) inc, SUM(rec) rec, SUM(lti) lti, SUM(nm) nm, SUM(seo) seo,
+		    COUNT(DISTINCT rep) rep, SUM(seocl) seocl, SUM(capa) capa, SUM(capacl) capacl, SUM(mh) mh
+		  FROM e GROUP BY AD_Client_ID, AD_Org_ID, m
+		)
+		SELECT (row_number() OVER (ORDER BY AD_Client_ID, AD_Org_ID, m))::numeric(10) AS HSE_KPI_V_ID,
+		  AD_Client_ID, AD_Org_ID, 'Y'::char(1) AS IsActive, m::timestamp AS DateDoc,
+		  inc AS IncidentCount, rec AS RecordableCount, lti AS LostTimeCount, nm AS NearMissCount,
+		  seo AS SeoCount, rep AS SeoReporterCount, seocl AS SeoClosedCount, capa AS CapaCount, capacl AS CapaClosedCount,
+		  mh AS ManHours, ROUND(rec * 200000.0 / NULLIF(mh, 0), 2) AS TRIR, ROUND(lti * 1000000.0 / NULLIF(mh, 0), 2) AS LTIFR,
+		  ROUND(seocl * 100.0 / NULLIF(seo, 0), 1) AS SeoClosureRate, ROUND(capacl * 100.0 / NULLIF(capa, 0), 1) AS CapaClosureRate
+		FROM s
+		""",
+		"""
+		CREATE OR REPLACE VIEW HSE_Overdue_V AS
+		SELECT HSE_CAPA_ID AS HSE_Overdue_V_ID, AD_Client_ID, AD_Org_ID, IsActive, DocumentNo, Finding, PIC_ID, DueDate,
+		  (current_date - DueDate::date)::numeric(10) AS DaysOverdue, HSEStatus
+		FROM HSE_CAPA WHERE IsActive='Y' AND HSEStatus<>'CL' AND DueDate::date < current_date
+		""",
+		"""
+		CREATE OR REPLACE VIEW HSE_ActivePermit_V AS
+		SELECT HSE_Permit_ID AS HSE_ActivePermit_V_ID, AD_Client_ID, AD_Org_ID, IsActive, DocumentNo, PermitType,
+		  WorkLocation, WorkSupervisor_ID, StartTime, EndTime
+		FROM HSE_Permit WHERE IsActive='Y' AND HSEStatus='AC' AND localtimestamp BETWEEN StartTime AND EndTime
+		""" };
+}
