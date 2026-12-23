@@ -1,12 +1,11 @@
--- Data contoh HSE: Work Reference, HIRA + Line, Permit + Line, SEO.
--- Prasyarat: tabel HSE sudah ada DAN proses HSE_Setup sudah dijalankan (untuk sequence ID).
--- Jalankan: psql -U adempiere -d idempiere -v ON_ERROR_STOP=1 -f HSE_sample_data.sql
--- HANYA untuk database development/UAT. SQL langsung tidak melewati validasi model.
+-- Konfigurasi awal HSE: Risk Matrix 5x5, Approval Matrix, Checklist Template.
+-- Prasyarat: HSE_Setup sudah dijalankan. Aman diulang (baris yang sudah ada dilewati).
+-- Jalankan: psql -U adempiere -d idempiere -v ON_ERROR_STOP=1 -f HSE_sample_config.sql
+-- Nilai di bawah hanya CONTOH: tinjau bersama tim HSE.
 
 BEGIN;
 SET LOCAL search_path TO adempiere;
 
--- ID diambil dari sequence tabel iDempiere supaya tidak bentrok dengan input dari UI
 CREATE OR REPLACE FUNCTION pg_temp.hse_id(p_table text) RETURNS numeric AS $f$
 DECLARE v_seq integer;
 BEGIN
@@ -19,96 +18,56 @@ END $f$ LANGUAGE plpgsql;
 
 DO $$
 DECLARE
-    -- SESUAIKAN (default: GardenWorld)
-    v_client   numeric := 11;
-    v_org      numeric := 11;
-    v_user     numeric := 101;  -- pembuat / pengaju
-    v_approver numeric := 100;  -- approver (harus beda dengan pembuat)
+    -- SESUAIKAN
+    v_client  numeric := 11;
+    v_user    numeric := 100;
+    v_role    text    := 'GardenWorld Admin';  -- nama role approver
 
-    v_wr1 numeric; v_wr2 numeric; v_hira numeric; v_permit numeric;
+    v_org     numeric := 0;  -- * (berlaku untuk semua organisasi)
+    v_role_id numeric;
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM AD_Org WHERE AD_Org_ID = v_org) THEN
-        RAISE EXCEPTION 'Organisasi % tidak ditemukan', v_org;
-    END IF;
-    IF EXISTS (SELECT 1 FROM HSE_WorkReference WHERE DocumentNo = 'WR-SAMPLE-001' AND AD_Client_ID = v_client) THEN
-        RAISE NOTICE 'Data contoh sudah ada, dilewati';
-        RETURN;
+    SELECT AD_Role_ID INTO v_role_id FROM AD_Role WHERE Name = v_role AND AD_Client_ID = v_client;
+    IF v_role_id IS NULL THEN
+        RAISE EXCEPTION 'Role "%" tidak ditemukan pada client %', v_role, v_client;
     END IF;
 
-    -- 1. Work Reference
-    v_wr1 := pg_temp.hse_id('HSE_WorkReference');
-    v_wr2 := pg_temp.hse_id('HSE_WorkReference');
-    INSERT INTO HSE_WorkReference (HSE_WorkReference_ID, HSE_WorkReference_UU, AD_Client_ID, AD_Org_ID,
-        CreatedBy, UpdatedBy, DocumentNo, DateDoc, SourceType, WorkLocation, Description, StartDate, EndDate)
-    VALUES
-        (v_wr1, generate_uuid(), v_client, v_org, v_user, v_user, 'WR-SAMPLE-001', current_date, 'MN',
-         'Workshop A', 'Perbaikan struktur rangka atap (pengelasan)', current_date, current_date + 7),
-        (v_wr2, generate_uuid(), v_client, v_org, v_user, v_user, 'WR-SAMPLE-002', current_date, 'IN',
-         'Gudang B', 'Penggantian lampu gudang di ketinggian', current_date, current_date + 3);
+    -- 1. Risk Matrix 5x5: skor = likelihood x severity
+    --    <=4 Low, <=9 Medium, <=16 High, >16 Extreme; acceptable jika skor <=9
+    INSERT INTO HSE_RiskMatrix (HSE_RiskMatrix_ID, HSE_RiskMatrix_UU, AD_Client_ID, AD_Org_ID, CreatedBy, UpdatedBy,
+        Likelihood, Severity, RiskLevel, IsAcceptable)
+    SELECT pg_temp.hse_id('HSE_RiskMatrix'), generate_uuid(), v_client, v_org, v_user, v_user, l, s,
+        CASE WHEN l * s <= 4 THEN 'L' WHEN l * s <= 9 THEN 'M' WHEN l * s <= 16 THEN 'H' ELSE 'E' END,
+        CASE WHEN l * s <= 9 THEN 'Y' ELSE 'N' END
+    FROM generate_series(1, 5) l CROSS JOIN generate_series(1, 5) s
+    WHERE NOT EXISTS (SELECT 1 FROM HSE_RiskMatrix m WHERE m.AD_Client_ID = v_client AND m.AD_Org_ID = v_org
+        AND m.Likelihood = l AND m.Severity = s);
 
-    -- 2. HIRA (Approved) + detail bahaya
-    v_hira := pg_temp.hse_id('HSE_HIRA');
-    INSERT INTO HSE_HIRA (HSE_HIRA_ID, HSE_HIRA_UU, AD_Client_ID, AD_Org_ID, CreatedBy, UpdatedBy,
-        DocumentNo, DateDoc, HSEStatus, Name, Activity, WorkLocation, HSE_WorkReference_ID, Owner_ID,
-        RevisionNo, ApprovedBy_ID, DateApproved)
-    VALUES (v_hira, generate_uuid(), v_client, v_org, v_user, v_user, 'HIRA-SAMPLE-001', current_date, 'AP',
-        'Pengelasan rangka atap', 'Pekerjaan panas di ketinggian', 'Workshop A', v_wr1, v_user,
-        0, v_approver, now());
+    -- 2. Approval Matrix (PermitType kosong = semua jenis permit)
+    INSERT INTO HSE_ApprovalMatrix (HSE_ApprovalMatrix_ID, HSE_ApprovalMatrix_UU, AD_Client_ID, AD_Org_ID,
+        CreatedBy, UpdatedBy, HSETable, ToStatus, AD_Role_ID)
+    SELECT pg_temp.hse_id('HSE_ApprovalMatrix'), generate_uuid(), v_client, v_org, v_user, v_user,
+        x.tbl, x.st, v_role_id
+    FROM (VALUES ('HSE_HIRA', 'AP'), ('HSE_Permit', 'AC'), ('HSE_Incident', 'CL'), ('HSE_CAPA', 'CL')) AS x(tbl, st)
+    WHERE NOT EXISTS (SELECT 1 FROM HSE_ApprovalMatrix m WHERE m.AD_Client_ID = v_client AND m.AD_Org_ID = v_org
+        AND m.HSETable = x.tbl AND m.ToStatus = x.st AND m.PermitType IS NULL AND m.AD_Role_ID = v_role_id);
 
-    INSERT INTO HSE_HIRALine (HSE_HIRALine_ID, HSE_HIRALine_UU, AD_Client_ID, AD_Org_ID, CreatedBy, UpdatedBy,
-        HSE_HIRA_ID, SeqNo, WorkStep, Hazard, Consequence, ExistingControl, Likelihood, Severity, InitialRisk,
-        ControlMeasure, ControlType, PIC_ID, DueDate, ResidualLikelihood, ResidualSeverity, ResidualRisk,
-        IsResidualAcceptable)
-    SELECT pg_temp.hse_id('HSE_HIRALine'), generate_uuid(), v_client, v_org, v_user, v_user,
-        v_hira, x.seqno, x.step, x.hazard, x.effect, x.existing, x.l, x.s, x.risk,
-        x.control, x.ctype, v_user, current_date, x.rl, x.rs, x.rrisk, 'Y'
+    -- 3. Checklist Template per Permit Type
+    INSERT INTO HSE_ChecklistTemplate (HSE_ChecklistTemplate_ID, HSE_ChecklistTemplate_UU, AD_Client_ID, AD_Org_ID,
+        CreatedBy, UpdatedBy, PermitType, SeqNo, Name, IsMandatory)
+    SELECT pg_temp.hse_id('HSE_ChecklistTemplate'), generate_uuid(), v_client, v_org, v_user, v_user,
+        x.ptype, x.seqno, x.name, 'Y'
     FROM (VALUES
-        (10, 'Persiapan area', 'Material mudah terbakar di sekitar', 'Kebakaran', 'APAR tersedia', 4, 4, 'H',
-             'Bersihkan radius 11 m, fire watch', 'AD', 2, 4, 'M'),
-        (20, 'Naik ke rangka atap', 'Jatuh dari ketinggian', 'Cedera berat / fatal', 'Tangga', 4, 5, 'E',
-             'Scaffolding, full body harness, lifeline', 'EN', 2, 4, 'M'),
-        (30, 'Proses pengelasan', 'Percikan dan asap las', 'Luka bakar, gangguan napas', 'Masker las', 3, 3, 'M',
-             'APD las lengkap dan ventilasi', 'PP', 1, 3, 'L')
-    ) AS x(seqno, step, hazard, effect, existing, l, s, risk, control, ctype, rl, rs, rrisk);
-
-    -- 3. Permit (Draft, supaya alur approval bisa diuji) + checklist
-    v_permit := pg_temp.hse_id('HSE_Permit');
-    INSERT INTO HSE_Permit (HSE_Permit_ID, HSE_Permit_UU, AD_Client_ID, AD_Org_ID, CreatedBy, UpdatedBy,
-        DocumentNo, DateDoc, HSEStatus, PermitType, HSE_WorkReference_ID, HSE_HIRA_ID, Description, WorkLocation,
-        Requester_ID, WorkSupervisor_ID, StartTime, EndTime, PPE, EmergencyPlan, IsWorkAreaChecked)
-    VALUES (v_permit, generate_uuid(), v_client, v_org, v_user, v_user, 'PTW-SAMPLE-001', current_date, 'DR',
-        'HW', v_wr1, v_hira, 'Pengelasan rangka atap Workshop A', 'Workshop A', v_user, v_user,
-        localtimestamp, localtimestamp + interval '7 days',
-        'Helm, kedok las, sarung tangan kulit, harness', 'Titik kumpul di halaman depan; APAR CO2', 'N');
-
-    INSERT INTO HSE_PermitLine (HSE_PermitLine_ID, HSE_PermitLine_UU, AD_Client_ID, AD_Org_ID, CreatedBy, UpdatedBy,
-        HSE_Permit_ID, SeqNo, Name, IsMandatory, IsChecked)
-    SELECT pg_temp.hse_id('HSE_PermitLine'), generate_uuid(), v_client, v_org, v_user, v_user,
-        v_permit, x.seqno, x.name, x.mandatory, 'N'
-    FROM (VALUES
-        (10, 'Area bebas material mudah terbakar', 'Y'),
-        (20, 'APAR siap di lokasi', 'Y'),
-        (30, 'Fire watch ditunjuk', 'Y'),
-        (40, 'Harness dan lifeline diperiksa', 'Y'),
-        (50, 'Rambu peringatan dipasang', 'N')
-    ) AS x(seqno, name, mandatory);
-
-    -- 4. SEO
-    INSERT INTO HSE_SEO (HSE_SEO_ID, HSE_SEO_UU, AD_Client_ID, AD_Org_ID, CreatedBy, UpdatedBy,
-        DocumentNo, DateDoc, HSEStatus, Reporter_ID, EventDate, ObservationType, Category, WorkLocation,
-        Description, ImmediateAction)
-    VALUES
-        (pg_temp.hse_id('HSE_SEO'), generate_uuid(), v_client, v_org, v_user, v_user, 'SEO-SAMPLE-001',
-         current_date, 'SB', v_user, localtimestamp, 'UC', 'EL', 'Gudang B',
-         'Kabel panel terkelupas dekat jalur forklift', 'Area diberi barikade'),
-        (pg_temp.hse_id('HSE_SEO'), generate_uuid(), v_client, v_org, v_user, v_user, 'SEO-SAMPLE-002',
-         current_date, 'SB', v_user, localtimestamp, 'UA', 'PP', 'Workshop A',
-         'Pekerja menggerinda tanpa face shield', 'Ditegur dan diberi face shield'),
-        (pg_temp.hse_id('HSE_SEO'), generate_uuid(), v_client, v_org, v_user, v_user, 'SEO-SAMPLE-003',
-         current_date, 'SB', v_user, localtimestamp, 'PO', 'HK', 'Workshop A',
-         'Tim membersihkan area sebelum pekerjaan panas', NULL);
-
-    RAISE NOTICE 'Data contoh HSE berhasil dibuat';
+        ('HW', 10, 'Area bebas material mudah terbakar'), ('HW', 20, 'APAR siap di lokasi'), ('HW', 30, 'Fire watch ditunjuk'),
+        ('CW', 10, 'JSA / briefing sudah dilakukan'), ('CW', 20, 'APD sesuai pekerjaan'), ('CW', 30, 'Area kerja diberi rambu'),
+        ('WH', 10, 'Full body harness diperiksa'), ('WH', 20, 'Anchor point / lifeline aman'), ('WH', 30, 'Scaffolding / tangga layak pakai'),
+        ('CS', 10, 'Gas test dilakukan dan aman'), ('CS', 20, 'Ventilasi memadai'), ('CS', 30, 'Attendant dan rencana rescue siap'),
+        ('EL', 10, 'Sumber energi diisolasi'), ('EL', 20, 'LOTO terpasang'), ('EL', 30, 'Uji nol tegangan dilakukan'),
+        ('EX', 10, 'Utilitas bawah tanah diperiksa'), ('EX', 20, 'Dinding galian diamankan'), ('EX', 30, 'Barikade dan akses keluar tersedia'),
+        ('LF', 10, 'Sertifikat alat angkat dan operator berlaku'), ('LF', 20, 'Sling dan shackle diperiksa'), ('LF', 30, 'Area angkat disterilkan'),
+        ('GW', 10, 'JSA / briefing sudah dilakukan'), ('GW', 20, 'APD sesuai pekerjaan'), ('GW', 30, 'Kontak darurat diketahui tim')
+    ) AS x(ptype, seqno, name)
+    WHERE NOT EXISTS (SELECT 1 FROM HSE_ChecklistTemplate t WHERE t.AD_Client_ID = v_client AND t.AD_Org_ID = v_org
+        AND t.PermitType = x.ptype AND t.SeqNo = x.seqno);
 END $$;
 
 COMMIT;
