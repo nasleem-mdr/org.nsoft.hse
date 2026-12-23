@@ -14,6 +14,7 @@ public class HSEProcessFactory implements IProcessFactory {
 		if (SeoToIncident.class.getName().equals(className)) return new SeoToIncident();
 		if (ReviseHira.class.getName().equals(className)) return new ReviseHira();
 		if (CreateWorkReference.class.getName().equals(className)) return new CreateWorkReference();
+		if (SetWorkflowRole.class.getName().equals(className)) return new SetWorkflowRole();
 		if (InitRiskMatrix.class.getName().equals(className)) return new InitRiskMatrix();
 		if (CheckExpiry.class.getName().equals(className)) return new CheckExpiry();
 		return null;

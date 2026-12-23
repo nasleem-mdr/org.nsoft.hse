@@ -14,6 +14,18 @@ public class MStatusHistory extends MHSE {
 	public MStatusHistory(Properties ctx, ResultSet rs, String trxName) { super(ctx, rs, trxName); }
 	@Override protected String tableName() { return "HSE_StatusHistory"; }
 
+	static void record(MHSE doc, String from, String to, String note) {
+		MStatusHistory h = new MStatusHistory(doc.getCtx(), 0, doc.get_TrxName());
+		h.setAD_Org_ID(doc.getAD_Org_ID());
+		h.set("AD_Table_ID", doc.get_Table_ID());
+		h.set("Record_ID", doc.get_ID());
+		h.set("DocumentNo", doc.str("DocumentNo"));
+		h.set("FromStatus", from);
+		h.set("ToStatus", to);
+		h.set("StatusNote", note);
+		h.saveEx();
+	}
+
 	@Override
 	protected boolean beforeSave(boolean newRecord) {
 		check(newRecord, "Riwayat status tidak boleh diubah");

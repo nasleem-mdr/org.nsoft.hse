@@ -48,6 +48,7 @@ public class HSESetup extends SvrProcess {
 		for (String sql : Dictionary.VIEWS)
 			executeRaw(sql);
 		createWindows(tables);
+		upgradeSeo(tables.get("HSE_SEO"));
 		createNumbering();
 		createMessage();
 		CacheMgt.get().reset();
@@ -79,8 +80,11 @@ public class HSESetup extends SvrProcess {
 			for (int i = 1; i < list.length; i++) {
 				String[] item = list[i].split("=", 2);
 				if (DB.getSQLValueEx(get_TrxName(), "SELECT COUNT(*) FROM AD_Ref_List WHERE AD_Reference_ID=? AND Value=?",
-						ref.getAD_Reference_ID(), item[0]) > 0)
+						ref.getAD_Reference_ID(), item[0]) > 0) {
+					DB.executeUpdateEx("UPDATE AD_Ref_List SET Name=? WHERE AD_Reference_ID=? AND Value=?",
+							new Object[] { item[1], ref.getAD_Reference_ID(), item[0] }, get_TrxName());
 					continue;
+				}
 				MRefList entry = new MRefList(getCtx(), 0, get_TrxName());
 				entry.setAD_Reference_ID(ref.getAD_Reference_ID());
 				entry.setValue(item[0]);
@@ -155,7 +159,7 @@ public class HSESetup extends SvrProcess {
 
 	private void createProcesses() {
 		String[][] statusProcesses = { { "HSE_HIRA", "HSE_HiraStatus" }, { "HSE_Permit", "HSE_PermitStatus" },
-				{ "HSE_Incident", "HSE_IncidentStatus" }, { "HSE_SEO", "HSE_SeoStatus" }, { "HSE_CAPA", "HSE_CapaStatus" } };
+				{ "HSE_Incident", "HSE_IncidentStatus" }, { "HSE_CAPA", "HSE_CapaStatus" } };
 		for (String[] s : statusProcesses) {
 			MProcess p = process(s[0] + "_Status", "Ubah Status " + s[0].substring(4), org.nsoft.hse.process.ChangeStatus.class);
 			parameter(p, 10, "ToStatus", "Status Tujuan", DisplayType.List, references.get(s[1]), true);
@@ -166,10 +170,44 @@ public class HSESetup extends SvrProcess {
 		process("HSE_SeoToIncident", "Jadikan Incident", org.nsoft.hse.process.SeoToIncident.class);
 		process("HSE_InitRiskMatrix", "HSE - Isi Risk Matrix Awal", org.nsoft.hse.process.InitRiskMatrix.class);
 		process("HSE_CheckExpiry", "HSE - Cek Permit Expired dan CAPA Overdue", org.nsoft.hse.process.CheckExpiry.class);
+		createSeoWorkflowProcess();
+		MProcess role = process("HSE_SetWorkflowRole", "HSE - Set Role QC Reviewer SEO",
+				org.nsoft.hse.process.SetWorkflowRole.class);
+		parameter(role, 10, "AD_Role_ID", "Role QC", DisplayType.TableDir, 0, true);
 		MProcess wr = process("HSE_CreateWorkReference", "HSE - Buat Work Reference dari Order",
 				org.nsoft.hse.process.CreateWorkReference.class);
 		parameter(wr, 10, "C_Order_ID", "Order", DisplayType.Search, 0, true);
 		parameter(wr, 20, "Description", "Uraian Pekerjaan", DisplayType.Text, 0, true);
+	}
+
+	// ---------- workflow SEO
+
+	private void createSeoWorkflowProcess() {
+		int id = find("AD_Process", "Value=?", "HSE_SEO_Workflow");
+		MProcess p = new MProcess(getCtx(), Math.max(id, 0), get_TrxName());
+		if (id <= 0) {
+			p.setValue("HSE_SEO_Workflow");
+			p.setName("Proses SEO");
+			p.setEntityType(ENTITY);
+			p.setAccessLevel(MProcess.ACCESSLEVEL_All);
+			p.saveEx();
+		}
+		processes.put("HSE_SEO_Workflow", p.getAD_Process_ID());
+	}
+
+	/** Dibuat setelah tabel ada; juga merapikan instalasi SEO versi sebelumnya. */
+	private void upgradeSeo(MTable table) {
+		int workflowId = new SeoWorkflow(getCtx(), get_TrxName()).create(table, columnId(table, "IsApproved"),
+				columnId(table, "ObservationType"));
+		MProcess p = new MProcess(getCtx(), processes.get("HSE_SEO_Workflow"), get_TrxName());
+		p.setAD_Workflow_ID(workflowId);
+		p.saveEx();
+		// tombol Ubah Status lama tidak dipakai lagi untuk SEO
+		DB.executeUpdateEx("UPDATE AD_Field SET IsActive='N' WHERE AD_Column_ID IN (SELECT AD_Column_ID FROM AD_Column"
+				+ " WHERE AD_Table_ID=? AND ColumnName='Processing')", new Object[] { table.getAD_Table_ID() }, get_TrxName());
+		DB.executeUpdateEx("UPDATE HSE_SEO SET DocStatus='CL', DocAction='--', Processed='Y'"
+				+ " WHERE HSEStatus='CL' AND DocStatus='DR'", get_TrxName());
+		DB.executeUpdateEx("UPDATE HSE_SEO SET HSEStatus='SB' WHERE DocStatus='DR' AND HSEStatus<>'SB'", get_TrxName());
 	}
 
 	// ---------- tables & columns
@@ -253,8 +291,10 @@ public class HSESetup extends SvrProcess {
 				|| name.equals("R_Request_ID") || name.equals("AD_User_ID") ? DisplayType.Search : DisplayType.TableDir;
 		else if (type.startsWith("l:")) {
 			reference = DisplayType.List;
-			column.setAD_Reference_Value_ID(references.get(type.substring(2)));
-			length = name.equals("HSETable") ? 30 : 3;
+			String key = type.substring(2);
+			// "#131" = referensi bawaan iDempiere
+			column.setAD_Reference_Value_ID(key.startsWith("#") ? Integer.parseInt(key.substring(1)) : references.get(key));
+			length = name.equals("HSETable") ? 30 : name.equals("DocStatus") ? 2 : 3;
 		} else if (type.startsWith("ref:")) {
 			reference = DisplayType.Search;
 			String key = type.substring(4);
@@ -270,6 +310,11 @@ public class HSESetup extends SvrProcess {
 			reference = DisplayType.Button;
 			column.setAD_Process_ID(processes.get(type.substring(4)));
 			length = 1;
+			column.setIsAlwaysUpdateable(true);
+			if (name.equals("DocAction")) {
+				column.setAD_Reference_Value_ID(135);
+				length = 2;
+			}
 		} else if (type.startsWith("s")) {
 			reference = DisplayType.String;
 			length = Integer.parseInt(type.substring(1));
@@ -370,7 +415,8 @@ public class HSESetup extends SvrProcess {
 			menuItem("W", def.name(), window.getAD_Window_ID(), folder, seq);
 			seq += 10;
 		}
-		for (String value : new String[] { "HSE_CreateWorkReference", "HSE_InitRiskMatrix", "HSE_CheckExpiry" }) {
+		for (String value : new String[] { "HSE_CreateWorkReference", "HSE_InitRiskMatrix", "HSE_CheckExpiry",
+				"HSE_SetWorkflowRole" }) {
 			MProcess p = new MProcess(getCtx(), processes.get(value), get_TrxName());
 			menuItem("P", p.getName(), p.getAD_Process_ID(), folder, seq);
 			seq += 10;

@@ -109,15 +109,7 @@ public abstract class MHSEDoc extends MHSE {
 	@Override
 	protected boolean afterSave(boolean newRecord, boolean success) {
 		if (success && (newRecord || is_ValueChanged(STATUS))) {
-			MStatusHistory h = new MStatusHistory(getCtx(), 0, get_TrxName());
-			h.setAD_Org_ID(getAD_Org_ID());
-			h.set("AD_Table_ID", get_Table_ID());
-			h.set("Record_ID", get_ID());
-			h.set("DocumentNo", str("DocumentNo"));
-			h.set("FromStatus", newRecord ? null : oldStatus());
-			h.set("ToStatus", status());
-			h.set("StatusNote", str("StatusNote"));
-			h.saveEx();
+			MStatusHistory.record(this, newRecord ? null : oldStatus(), status(), str("StatusNote"));
 		}
 		return success;
 	}
