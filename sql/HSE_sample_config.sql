@@ -1,5 +1,5 @@
 -- Konfigurasi awal HSE: Risk Matrix 5x5, Approval Matrix, Checklist Template.
--- Prasyarat: HSE_Setup sudah dijalankan. Aman diulang (baris yang sudah ada dilewati).
+-- Prasyarat: HSE_Setup sudah dijalankan. !! Menghapus dulu Risk Matrix, Approval Matrix, dan Checklist Template client ini.
 -- Jalankan: psql -U adempiere -d idempiere -v ON_ERROR_STOP=1 -f HSE_sample_config.sql
 -- Nilai di bawah hanya CONTOH: tinjau bersama tim HSE.
 
@@ -30,6 +30,11 @@ BEGIN
     IF v_role_id IS NULL THEN
         RAISE EXCEPTION 'Role "%" tidak ditemukan pada client %', v_role, v_client;
     END IF;
+
+    -- RESET konfigurasi HSE milik client ini
+    DELETE FROM HSE_ChecklistTemplate WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_ApprovalMatrix WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_RiskMatrix WHERE AD_Client_ID = v_client;
 
     -- 1. Risk Matrix 5x5: skor = likelihood x severity
     --    <=4 Low, <=9 Medium, <=16 High, >16 Extreme; acceptable jika skor <=9

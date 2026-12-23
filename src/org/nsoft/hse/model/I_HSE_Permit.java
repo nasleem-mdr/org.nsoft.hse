@@ -220,4 +220,29 @@ public interface I_HSE_Permit
     public static final String COLUMNNAME_Processing = "Processing";
 	public void setProcessing (String Processing);
 	public String getProcessing();
+
+    /** Column name DocStatus */
+    public static final String COLUMNNAME_DocStatus = "DocStatus";
+	public void setDocStatus (String DocStatus);
+	public String getDocStatus();
+
+    /** Column name ApprovalStep */
+    public static final String COLUMNNAME_ApprovalStep = "ApprovalStep";
+	public void setApprovalStep (int ApprovalStep);
+	public int getApprovalStep();
+
+    /** Column name IsApproved */
+    public static final String COLUMNNAME_IsApproved = "IsApproved";
+	public void setIsApproved (boolean IsApproved);
+	public boolean isApproved();
+
+    /** Column name Processed */
+    public static final String COLUMNNAME_Processed = "Processed";
+	public void setProcessed (boolean Processed);
+	public boolean isProcessed();
+
+    /** Column name DocAction */
+    public static final String COLUMNNAME_DocAction = "DocAction";
+	public void setDocAction (String DocAction);
+	public String getDocAction();
 }

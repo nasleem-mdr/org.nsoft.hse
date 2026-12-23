@@ -1,7 +1,7 @@
 -- Data contoh HSE: Work Reference, HIRA + Line, Permit + Line, SEO.
 -- Prasyarat: tabel HSE sudah ada DAN proses HSE_Setup sudah dijalankan (untuk sequence ID).
 -- Jalankan: psql -U adempiere -d idempiere -v ON_ERROR_STOP=1 -f HSE_sample_data.sql
--- HANYA untuk database development/UAT. SQL langsung tidak melewati validasi model.
+-- !! Menghapus dulu SEMUA transaksi HSE client ini. HANYA untuk database development/UAT. SQL langsung tidak melewati validasi model.
 
 BEGIN;
 SET LOCAL search_path TO adempiere;
@@ -30,10 +30,25 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM AD_Org WHERE AD_Org_ID = v_org) THEN
         RAISE EXCEPTION 'Organisasi % tidak ditemukan', v_org;
     END IF;
-    IF EXISTS (SELECT 1 FROM HSE_WorkReference WHERE DocumentNo = 'WR-SAMPLE-001' AND AD_Client_ID = v_client) THEN
-        RAISE NOTICE 'Data contoh sudah ada, dilewati';
-        RETURN;
-    END IF;
+    -- RESET: hapus SEMUA transaksi HSE milik client ini
+    DELETE FROM AD_WF_EventAudit WHERE AD_Table_ID IN (SELECT AD_Table_ID FROM AD_Table WHERE upper(TableName) LIKE 'HSE\_%') AND AD_Client_ID = v_client;
+    DELETE FROM AD_WF_ActivityResult WHERE AD_WF_Activity_ID IN (SELECT AD_WF_Activity_ID FROM AD_WF_Activity WHERE AD_Table_ID IN (SELECT AD_Table_ID FROM AD_Table WHERE upper(TableName) LIKE 'HSE\_%') AND AD_Client_ID = v_client);
+    DELETE FROM AD_WF_Activity WHERE AD_Table_ID IN (SELECT AD_Table_ID FROM AD_Table WHERE upper(TableName) LIKE 'HSE\_%') AND AD_Client_ID = v_client;
+    DELETE FROM AD_WF_Process WHERE AD_Table_ID IN (SELECT AD_Table_ID FROM AD_Table WHERE upper(TableName) LIKE 'HSE\_%') AND AD_Client_ID = v_client;
+    DELETE FROM HSE_StatusHistory WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_CAPAAction WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_CAPA WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_IncidentInvestigation WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_IncidentPerson WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_Incident WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_SEO WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_PermitMonitor WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_PermitLine WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_Permit WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_HIRALine WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_HIRA WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_ManHours WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_WorkReference WHERE AD_Client_ID = v_client;
 
     -- 1. Work Reference
     v_wr1 := pg_temp.hse_id('HSE_WorkReference');

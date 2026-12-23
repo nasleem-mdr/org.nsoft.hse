@@ -259,4 +259,192 @@ public class X_HSE_WorkReference extends PO implements I_HSE_WorkReference, I_Pe
 	{
 		return (Timestamp)get_Value(COLUMNNAME_EndDate);
 	}
+
+	@Override
+	public void setStatusNote (String StatusNote)
+	{
+		set_Value (COLUMNNAME_StatusNote, StatusNote);
+	}
+
+	@Override
+	public String getStatusNote()
+	{
+		return (String)get_Value(COLUMNNAME_StatusNote);
+	}
+
+	// Reference list HSE_WrStatus
+	/** Draft = DR */
+	public static final String HSESTATUS_Draft = "DR";
+	/** Menunggu Review HSE = RV */
+	public static final String HSESTATUS_MenungguReviewHse = "RV";
+	/** Approved = AP */
+	public static final String HSESTATUS_Approved = "AP";
+	/** Closed = CL */
+	public static final String HSESTATUS_Closed = "CL";
+
+	@Override
+	public void setHSEStatus (String HSEStatus)
+	{
+		set_Value (COLUMNNAME_HSEStatus, HSEStatus);
+	}
+
+	@Override
+	public String getHSEStatus()
+	{
+		return (String)get_Value(COLUMNNAME_HSEStatus);
+	}
+
+	/** Drafted = DR */
+	public static final String DOCSTATUS_Drafted = "DR";
+	/** InProgress = IP */
+	public static final String DOCSTATUS_Inprogress = "IP";
+	/** Completed = CO */
+	public static final String DOCSTATUS_Completed = "CO";
+	/** NotApproved = NA */
+	public static final String DOCSTATUS_Notapproved = "NA";
+	/** Invalid = IN */
+	public static final String DOCSTATUS_Invalid = "IN";
+	/** Voided = VO */
+	public static final String DOCSTATUS_Voided = "VO";
+	/** Closed = CL */
+	public static final String DOCSTATUS_Closed = "CL";
+
+	@Override
+	public void setDocStatus (String DocStatus)
+	{
+		set_Value (COLUMNNAME_DocStatus, DocStatus);
+	}
+
+	@Override
+	public String getDocStatus()
+	{
+		return (String)get_Value(COLUMNNAME_DocStatus);
+	}
+
+	@Override
+	public void setApprovalStep (int ApprovalStep)
+	{
+		set_Value (COLUMNNAME_ApprovalStep, Integer.valueOf(ApprovalStep));
+	}
+
+	@Override
+	public int getApprovalStep()
+	{
+		return get_ValueAsInt(COLUMNNAME_ApprovalStep);
+	}
+
+	@Override
+	public void setIsApproved (boolean IsApproved)
+	{
+		set_Value (COLUMNNAME_IsApproved, Boolean.valueOf(IsApproved));
+	}
+
+	@Override
+	public boolean isApproved()
+	{
+		return get_ValueAsBoolean(COLUMNNAME_IsApproved);
+	}
+
+	@Override
+	public void setProcessed (boolean Processed)
+	{
+		set_Value (COLUMNNAME_Processed, Boolean.valueOf(Processed));
+	}
+
+	@Override
+	public boolean isProcessed()
+	{
+		return get_ValueAsBoolean(COLUMNNAME_Processed);
+	}
+
+	@Override
+	public void setApprovedBy_ID (int ApprovedBy_ID)
+	{
+		if (ApprovedBy_ID < 1)
+			set_Value (COLUMNNAME_ApprovedBy_ID, null);
+		else
+			set_Value (COLUMNNAME_ApprovedBy_ID, Integer.valueOf(ApprovedBy_ID));
+	}
+
+	@Override
+	public int getApprovedBy_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_ApprovedBy_ID);
+	}
+
+	@Override
+	public org.compiere.model.I_AD_User getApprovedBy() throws RuntimeException
+	{
+		return (org.compiere.model.I_AD_User)MTable.get(getCtx(), org.compiere.model.I_AD_User.Table_ID)
+			.getPO(getApprovedBy_ID(), get_TrxName());
+	}
+
+	@Override
+	public void setDateApproved (Timestamp DateApproved)
+	{
+		set_Value (COLUMNNAME_DateApproved, DateApproved);
+	}
+
+	@Override
+	public Timestamp getDateApproved()
+	{
+		return (Timestamp)get_Value(COLUMNNAME_DateApproved);
+	}
+
+	@Override
+	public void setClosedBy_ID (int ClosedBy_ID)
+	{
+		if (ClosedBy_ID < 1)
+			set_Value (COLUMNNAME_ClosedBy_ID, null);
+		else
+			set_Value (COLUMNNAME_ClosedBy_ID, Integer.valueOf(ClosedBy_ID));
+	}
+
+	@Override
+	public int getClosedBy_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_ClosedBy_ID);
+	}
+
+	@Override
+	public org.compiere.model.I_AD_User getClosedBy() throws RuntimeException
+	{
+		return (org.compiere.model.I_AD_User)MTable.get(getCtx(), org.compiere.model.I_AD_User.Table_ID)
+			.getPO(getClosedBy_ID(), get_TrxName());
+	}
+
+	@Override
+	public void setDateClosed (Timestamp DateClosed)
+	{
+		set_Value (COLUMNNAME_DateClosed, DateClosed);
+	}
+
+	@Override
+	public Timestamp getDateClosed()
+	{
+		return (Timestamp)get_Value(COLUMNNAME_DateClosed);
+	}
+
+	/** Complete = CO */
+	public static final String DOCACTION_Complete = "CO";
+	/** Prepare = PR */
+	public static final String DOCACTION_Prepare = "PR";
+	/** Close = CL */
+	public static final String DOCACTION_Close = "CL";
+	/** Void = VO */
+	public static final String DOCACTION_Void = "VO";
+	/** None = -- */
+	public static final String DOCACTION_None = "--";
+
+	@Override
+	public void setDocAction (String DocAction)
+	{
+		set_Value (COLUMNNAME_DocAction, DocAction);
+	}
+
+	@Override
+	public String getDocAction()
+	{
+		return (String)get_Value(COLUMNNAME_DocAction);
+	}
 }

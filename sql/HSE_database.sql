@@ -5,7 +5,38 @@
 BEGIN;
 SET LOCAL search_path TO adempiere;
 
-CREATE TABLE IF NOT EXISTS HSE_WorkReference (
+-- !! RESET: semua tabel HSE_ beserta ISINYA dihapus, lalu dibuat ulang. Hanya untuk development/UAT.
+-- Approval workflow HSE yang berjalan dan nomor dokumen HSE ikut direset.
+
+DELETE FROM AD_WF_EventAudit WHERE AD_Table_ID IN (SELECT AD_Table_ID FROM AD_Table WHERE upper(TableName) LIKE 'HSE\_%');
+DELETE FROM AD_WF_ActivityResult WHERE AD_WF_Activity_ID IN (SELECT AD_WF_Activity_ID FROM AD_WF_Activity WHERE AD_Table_ID IN (SELECT AD_Table_ID FROM AD_Table WHERE upper(TableName) LIKE 'HSE\_%'));
+DELETE FROM AD_WF_Activity WHERE AD_Table_ID IN (SELECT AD_Table_ID FROM AD_Table WHERE upper(TableName) LIKE 'HSE\_%');
+DELETE FROM AD_WF_Process WHERE AD_Table_ID IN (SELECT AD_Table_ID FROM AD_Table WHERE upper(TableName) LIKE 'HSE\_%');
+DELETE FROM AD_Sequence_No WHERE AD_Sequence_ID IN (SELECT AD_Sequence_ID FROM AD_Sequence WHERE Name LIKE 'DocumentNo\_HSE\_%');
+UPDATE AD_Sequence SET CurrentNext=StartNo WHERE Name LIKE 'DocumentNo\_HSE\_%';
+
+DROP VIEW IF EXISTS HSE_KPI_V;
+DROP VIEW IF EXISTS HSE_Overdue_V;
+DROP VIEW IF EXISTS HSE_ActivePermit_V;
+DROP TABLE IF EXISTS HSE_StatusHistory CASCADE;
+DROP TABLE IF EXISTS HSE_CAPAAction CASCADE;
+DROP TABLE IF EXISTS HSE_CAPA CASCADE;
+DROP TABLE IF EXISTS HSE_IncidentInvestigation CASCADE;
+DROP TABLE IF EXISTS HSE_IncidentPerson CASCADE;
+DROP TABLE IF EXISTS HSE_Incident CASCADE;
+DROP TABLE IF EXISTS HSE_SEO CASCADE;
+DROP TABLE IF EXISTS HSE_PermitMonitor CASCADE;
+DROP TABLE IF EXISTS HSE_PermitLine CASCADE;
+DROP TABLE IF EXISTS HSE_Permit CASCADE;
+DROP TABLE IF EXISTS HSE_HIRALine CASCADE;
+DROP TABLE IF EXISTS HSE_HIRA CASCADE;
+DROP TABLE IF EXISTS HSE_ManHours CASCADE;
+DROP TABLE IF EXISTS HSE_ChecklistTemplate CASCADE;
+DROP TABLE IF EXISTS HSE_ApprovalMatrix CASCADE;
+DROP TABLE IF EXISTS HSE_RiskMatrix CASCADE;
+DROP TABLE IF EXISTS HSE_WorkReference CASCADE;
+
+CREATE TABLE HSE_WorkReference (
     HSE_WorkReference_ID           NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -51,7 +82,7 @@ CREATE TABLE IF NOT EXISTS HSE_WorkReference (
     CONSTRAINT hse_workreference_uuidx UNIQUE (HSE_WorkReference_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_RiskMatrix (
+CREATE TABLE HSE_RiskMatrix (
     HSE_RiskMatrix_ID              NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -73,7 +104,7 @@ CREATE TABLE IF NOT EXISTS HSE_RiskMatrix (
     CONSTRAINT hse_riskmatrix_uuidx UNIQUE (HSE_RiskMatrix_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_ApprovalMatrix (
+CREATE TABLE HSE_ApprovalMatrix (
     HSE_ApprovalMatrix_ID          NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -96,7 +127,7 @@ CREATE TABLE IF NOT EXISTS HSE_ApprovalMatrix (
     CONSTRAINT hse_approvalmatrix_uuidx UNIQUE (HSE_ApprovalMatrix_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_ChecklistTemplate (
+CREATE TABLE HSE_ChecklistTemplate (
     HSE_ChecklistTemplate_ID       NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -118,7 +149,7 @@ CREATE TABLE IF NOT EXISTS HSE_ChecklistTemplate (
     CONSTRAINT hse_checklisttemplate_uuidx UNIQUE (HSE_ChecklistTemplate_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_ManHours (
+CREATE TABLE HSE_ManHours (
     HSE_ManHours_ID                NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -139,7 +170,7 @@ CREATE TABLE IF NOT EXISTS HSE_ManHours (
     CONSTRAINT hse_manhours_uuidx UNIQUE (HSE_ManHours_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_HIRA (
+CREATE TABLE HSE_HIRA (
     HSE_HIRA_ID                    NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -183,7 +214,7 @@ CREATE TABLE IF NOT EXISTS HSE_HIRA (
     CONSTRAINT hse_hira_uuidx UNIQUE (HSE_HIRA_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_HIRALine (
+CREATE TABLE HSE_HIRALine (
     HSE_HIRALine_ID                NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -220,7 +251,7 @@ CREATE TABLE IF NOT EXISTS HSE_HIRALine (
     CONSTRAINT hse_hiraline_uuidx UNIQUE (HSE_HIRALine_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_Permit (
+CREATE TABLE HSE_Permit (
     HSE_Permit_ID                  NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -281,7 +312,7 @@ CREATE TABLE IF NOT EXISTS HSE_Permit (
     CONSTRAINT hse_permit_uuidx UNIQUE (HSE_Permit_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_PermitLine (
+CREATE TABLE HSE_PermitLine (
     HSE_PermitLine_ID              NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -306,7 +337,7 @@ CREATE TABLE IF NOT EXISTS HSE_PermitLine (
     CONSTRAINT hse_permitline_uuidx UNIQUE (HSE_PermitLine_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_PermitMonitor (
+CREATE TABLE HSE_PermitMonitor (
     HSE_PermitMonitor_ID           NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -328,7 +359,7 @@ CREATE TABLE IF NOT EXISTS HSE_PermitMonitor (
     CONSTRAINT hse_permitmonitor_uuidx UNIQUE (HSE_PermitMonitor_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_SEO (
+CREATE TABLE HSE_SEO (
     HSE_SEO_ID                     NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -383,7 +414,7 @@ CREATE TABLE IF NOT EXISTS HSE_SEO (
     CONSTRAINT hse_seo_uuidx UNIQUE (HSE_SEO_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_Incident (
+CREATE TABLE HSE_Incident (
     HSE_Incident_ID                NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -431,7 +462,7 @@ CREATE TABLE IF NOT EXISTS HSE_Incident (
     CONSTRAINT hse_incident_uuidx UNIQUE (HSE_Incident_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_IncidentPerson (
+CREATE TABLE HSE_IncidentPerson (
     HSE_IncidentPerson_ID          NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -456,7 +487,7 @@ CREATE TABLE IF NOT EXISTS HSE_IncidentPerson (
     CONSTRAINT hse_incidentperson_uuidx UNIQUE (HSE_IncidentPerson_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_IncidentInvestigation (
+CREATE TABLE HSE_IncidentInvestigation (
     HSE_IncidentInvestigation_ID   NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -483,7 +514,7 @@ CREATE TABLE IF NOT EXISTS HSE_IncidentInvestigation (
     CONSTRAINT hse_incidentinvestigation_uuidx UNIQUE (HSE_IncidentInvestigation_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_CAPA (
+CREATE TABLE HSE_CAPA (
     HSE_CAPA_ID                    NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -536,7 +567,7 @@ CREATE TABLE IF NOT EXISTS HSE_CAPA (
     CONSTRAINT hse_capa_uuidx UNIQUE (HSE_CAPA_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_CAPAAction (
+CREATE TABLE HSE_CAPAAction (
     HSE_CAPAAction_ID              NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
@@ -560,7 +591,7 @@ CREATE TABLE IF NOT EXISTS HSE_CAPAAction (
     CONSTRAINT hse_capaaction_uuidx UNIQUE (HSE_CAPAAction_UU)
 );
 
-CREATE TABLE IF NOT EXISTS HSE_StatusHistory (
+CREATE TABLE HSE_StatusHistory (
     HSE_StatusHistory_ID           NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,

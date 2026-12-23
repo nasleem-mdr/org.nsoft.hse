@@ -101,10 +101,10 @@ public class X_HSE_Permit extends PO implements I_HSE_Permit, I_Persistent
 	// Reference list HSE_PermitStatus
 	/** Draft = DR */
 	public static final String HSESTATUS_Draft = "DR";
-	/** Submitted = SB */
-	public static final String HSESTATUS_Submitted = "SB";
-	/** HSE Reviewed = RV */
-	public static final String HSESTATUS_HSEReviewed = "RV";
+	/** Menunggu Review HSE = SB */
+	public static final String HSESTATUS_MenungguReviewHse = "SB";
+	/** Menunggu Authorized Person = RV */
+	public static final String HSESTATUS_MenungguAuthorizedPerson = "RV";
 	/** Active = AC */
 	public static final String HSESTATUS_Active = "AC";
 	/** Suspended = SP */
@@ -554,5 +554,91 @@ public class X_HSE_Permit extends PO implements I_HSE_Permit, I_Persistent
 	public String getProcessing()
 	{
 		return (String)get_Value(COLUMNNAME_Processing);
+	}
+
+	/** Drafted = DR */
+	public static final String DOCSTATUS_Drafted = "DR";
+	/** InProgress = IP */
+	public static final String DOCSTATUS_Inprogress = "IP";
+	/** Completed = CO */
+	public static final String DOCSTATUS_Completed = "CO";
+	/** NotApproved = NA */
+	public static final String DOCSTATUS_Notapproved = "NA";
+	/** Invalid = IN */
+	public static final String DOCSTATUS_Invalid = "IN";
+	/** Voided = VO */
+	public static final String DOCSTATUS_Voided = "VO";
+	/** Closed = CL */
+	public static final String DOCSTATUS_Closed = "CL";
+
+	@Override
+	public void setDocStatus (String DocStatus)
+	{
+		set_Value (COLUMNNAME_DocStatus, DocStatus);
+	}
+
+	@Override
+	public String getDocStatus()
+	{
+		return (String)get_Value(COLUMNNAME_DocStatus);
+	}
+
+	@Override
+	public void setApprovalStep (int ApprovalStep)
+	{
+		set_Value (COLUMNNAME_ApprovalStep, Integer.valueOf(ApprovalStep));
+	}
+
+	@Override
+	public int getApprovalStep()
+	{
+		return get_ValueAsInt(COLUMNNAME_ApprovalStep);
+	}
+
+	@Override
+	public void setIsApproved (boolean IsApproved)
+	{
+		set_Value (COLUMNNAME_IsApproved, Boolean.valueOf(IsApproved));
+	}
+
+	@Override
+	public boolean isApproved()
+	{
+		return get_ValueAsBoolean(COLUMNNAME_IsApproved);
+	}
+
+	@Override
+	public void setProcessed (boolean Processed)
+	{
+		set_Value (COLUMNNAME_Processed, Boolean.valueOf(Processed));
+	}
+
+	@Override
+	public boolean isProcessed()
+	{
+		return get_ValueAsBoolean(COLUMNNAME_Processed);
+	}
+
+	/** Complete = CO */
+	public static final String DOCACTION_Complete = "CO";
+	/** Prepare = PR */
+	public static final String DOCACTION_Prepare = "PR";
+	/** Close = CL */
+	public static final String DOCACTION_Close = "CL";
+	/** Void = VO */
+	public static final String DOCACTION_Void = "VO";
+	/** None = -- */
+	public static final String DOCACTION_None = "--";
+
+	@Override
+	public void setDocAction (String DocAction)
+	{
+		set_Value (COLUMNNAME_DocAction, DocAction);
+	}
+
+	@Override
+	public String getDocAction()
+	{
+		return (String)get_Value(COLUMNNAME_DocAction);
 	}
 }

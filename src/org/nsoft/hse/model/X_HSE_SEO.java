@@ -102,9 +102,9 @@ public class X_HSE_SEO extends PO implements I_HSE_SEO, I_Persistent
 	/** Draft = SB */
 	public static final String HSESTATUS_Draft = "SB";
 	/** Menunggu Review QC = RV */
-	public static final String HSESTATUS_MenungguReviewQC = "RV";
+	public static final String HSESTATUS_MenungguReviewQc = "RV";
 	/** Menunggu PIC = AS */
-	public static final String HSESTATUS_MenungguPIC = "AS";
+	public static final String HSESTATUS_MenungguPic = "AS";
 	/** Tindak Lanjut = IP */
 	public static final String HSESTATUS_TindakLanjut = "IP";
 	/** Closed = CL */
@@ -526,5 +526,51 @@ public class X_HSE_SEO extends PO implements I_HSE_SEO, I_Persistent
 	public String getDocAction()
 	{
 		return (String)get_Value(COLUMNNAME_DocAction);
+	}
+
+	@Override
+	public void setApprovalStep (int ApprovalStep)
+	{
+		set_Value (COLUMNNAME_ApprovalStep, Integer.valueOf(ApprovalStep));
+	}
+
+	@Override
+	public int getApprovalStep()
+	{
+		return get_ValueAsInt(COLUMNNAME_ApprovalStep);
+	}
+
+	@Override
+	public void setApprovedBy_ID (int ApprovedBy_ID)
+	{
+		if (ApprovedBy_ID < 1)
+			set_Value (COLUMNNAME_ApprovedBy_ID, null);
+		else
+			set_Value (COLUMNNAME_ApprovedBy_ID, Integer.valueOf(ApprovedBy_ID));
+	}
+
+	@Override
+	public int getApprovedBy_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_ApprovedBy_ID);
+	}
+
+	@Override
+	public org.compiere.model.I_AD_User getApprovedBy() throws RuntimeException
+	{
+		return (org.compiere.model.I_AD_User)MTable.get(getCtx(), org.compiere.model.I_AD_User.Table_ID)
+			.getPO(getApprovedBy_ID(), get_TrxName());
+	}
+
+	@Override
+	public void setDateApproved (Timestamp DateApproved)
+	{
+		set_Value (COLUMNNAME_DateApproved, DateApproved);
+	}
+
+	@Override
+	public Timestamp getDateApproved()
+	{
+		return (Timestamp)get_Value(COLUMNNAME_DateApproved);
 	}
 }

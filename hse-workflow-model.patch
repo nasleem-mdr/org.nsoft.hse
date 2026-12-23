@@ -1,0 +1,1049 @@
+diff --git a/src/org/nsoft/hse/model/I_HSE_CAPA.java b/src/org/nsoft/hse/model/I_HSE_CAPA.java
+index 8781361..4afaf5a 100644
+--- a/src/org/nsoft/hse/model/I_HSE_CAPA.java
++++ b/src/org/nsoft/hse/model/I_HSE_CAPA.java
+@@ -175,4 +175,40 @@ public interface I_HSE_CAPA
+     public static final String COLUMNNAME_Processing = "Processing";
+ 	public void setProcessing (String Processing);
+ 	public String getProcessing();
++
++    /** Column name DocStatus */
++    public static final String COLUMNNAME_DocStatus = "DocStatus";
++	public void setDocStatus (String DocStatus);
++	public String getDocStatus();
++
++    /** Column name ApprovalStep */
++    public static final String COLUMNNAME_ApprovalStep = "ApprovalStep";
++	public void setApprovalStep (int ApprovalStep);
++	public int getApprovalStep();
++
++    /** Column name IsApproved */
++    public static final String COLUMNNAME_IsApproved = "IsApproved";
++	public void setIsApproved (boolean IsApproved);
++	public boolean isApproved();
++
++    /** Column name Processed */
++    public static final String COLUMNNAME_Processed = "Processed";
++	public void setProcessed (boolean Processed);
++	public boolean isProcessed();
++
++    /** Column name ApprovedBy_ID */
++    public static final String COLUMNNAME_ApprovedBy_ID = "ApprovedBy_ID";
++	public void setApprovedBy_ID (int ApprovedBy_ID);
++	public int getApprovedBy_ID();
++	public org.compiere.model.I_AD_User getApprovedBy() throws RuntimeException;
++
++    /** Column name DateApproved */
++    public static final String COLUMNNAME_DateApproved = "DateApproved";
++	public void setDateApproved (Timestamp DateApproved);
++	public Timestamp getDateApproved();
++
++    /** Column name DocAction */
++    public static final String COLUMNNAME_DocAction = "DocAction";
++	public void setDocAction (String DocAction);
++	public String getDocAction();
+ }
+diff --git a/src/org/nsoft/hse/model/I_HSE_HIRA.java b/src/org/nsoft/hse/model/I_HSE_HIRA.java
+index 33e0dcb..cda968b 100644
+--- a/src/org/nsoft/hse/model/I_HSE_HIRA.java
++++ b/src/org/nsoft/hse/model/I_HSE_HIRA.java
+@@ -137,8 +137,39 @@ public interface I_HSE_HIRA
+ 	public void setStatusNote (String StatusNote);
+ 	public String getStatusNote();
+ 
+-    /** Column name Processing */
+-    public static final String COLUMNNAME_Processing = "Processing";
+-	public void setProcessing (String Processing);
+-	public String getProcessing();
++    /** Column name DocStatus */
++    public static final String COLUMNNAME_DocStatus = "DocStatus";
++	public void setDocStatus (String DocStatus);
++	public String getDocStatus();
++
++    /** Column name ApprovalStep */
++    public static final String COLUMNNAME_ApprovalStep = "ApprovalStep";
++	public void setApprovalStep (int ApprovalStep);
++	public int getApprovalStep();
++
++    /** Column name IsApproved */
++    public static final String COLUMNNAME_IsApproved = "IsApproved";
++	public void setIsApproved (boolean IsApproved);
++	public boolean isApproved();
++
++    /** Column name Processed */
++    public static final String COLUMNNAME_Processed = "Processed";
++	public void setProcessed (boolean Processed);
++	public boolean isProcessed();
++
++    /** Column name ClosedBy_ID */
++    public static final String COLUMNNAME_ClosedBy_ID = "ClosedBy_ID";
++	public void setClosedBy_ID (int ClosedBy_ID);
++	public int getClosedBy_ID();
++	public org.compiere.model.I_AD_User getClosedBy() throws RuntimeException;
++
++    /** Column name DateClosed */
++    public static final String COLUMNNAME_DateClosed = "DateClosed";
++	public void setDateClosed (Timestamp DateClosed);
++	public Timestamp getDateClosed();
++
++    /** Column name DocAction */
++    public static final String COLUMNNAME_DocAction = "DocAction";
++	public void setDocAction (String DocAction);
++	public String getDocAction();
+ }
+diff --git a/src/org/nsoft/hse/model/I_HSE_Incident.java b/src/org/nsoft/hse/model/I_HSE_Incident.java
+index c223db5..a50a125 100644
+--- a/src/org/nsoft/hse/model/I_HSE_Incident.java
++++ b/src/org/nsoft/hse/model/I_HSE_Incident.java
+@@ -160,4 +160,40 @@ public interface I_HSE_Incident
+     public static final String COLUMNNAME_Processing = "Processing";
+ 	public void setProcessing (String Processing);
+ 	public String getProcessing();
++
++    /** Column name DocStatus */
++    public static final String COLUMNNAME_DocStatus = "DocStatus";
++	public void setDocStatus (String DocStatus);
++	public String getDocStatus();
++
++    /** Column name ApprovalStep */
++    public static final String COLUMNNAME_ApprovalStep = "ApprovalStep";
++	public void setApprovalStep (int ApprovalStep);
++	public int getApprovalStep();
++
++    /** Column name IsApproved */
++    public static final String COLUMNNAME_IsApproved = "IsApproved";
++	public void setIsApproved (boolean IsApproved);
++	public boolean isApproved();
++
++    /** Column name Processed */
++    public static final String COLUMNNAME_Processed = "Processed";
++	public void setProcessed (boolean Processed);
++	public boolean isProcessed();
++
++    /** Column name ApprovedBy_ID */
++    public static final String COLUMNNAME_ApprovedBy_ID = "ApprovedBy_ID";
++	public void setApprovedBy_ID (int ApprovedBy_ID);
++	public int getApprovedBy_ID();
++	public org.compiere.model.I_AD_User getApprovedBy() throws RuntimeException;
++
++    /** Column name DateApproved */
++    public static final String COLUMNNAME_DateApproved = "DateApproved";
++	public void setDateApproved (Timestamp DateApproved);
++	public Timestamp getDateApproved();
++
++    /** Column name DocAction */
++    public static final String COLUMNNAME_DocAction = "DocAction";
++	public void setDocAction (String DocAction);
++	public String getDocAction();
+ }
+diff --git a/src/org/nsoft/hse/model/I_HSE_Permit.java b/src/org/nsoft/hse/model/I_HSE_Permit.java
+index d31c4a5..d26d337 100644
+--- a/src/org/nsoft/hse/model/I_HSE_Permit.java
++++ b/src/org/nsoft/hse/model/I_HSE_Permit.java
+@@ -220,4 +220,29 @@ public interface I_HSE_Permit
+     public static final String COLUMNNAME_Processing = "Processing";
+ 	public void setProcessing (String Processing);
+ 	public String getProcessing();
++
++    /** Column name DocStatus */
++    public static final String COLUMNNAME_DocStatus = "DocStatus";
++	public void setDocStatus (String DocStatus);
++	public String getDocStatus();
++
++    /** Column name ApprovalStep */
++    public static final String COLUMNNAME_ApprovalStep = "ApprovalStep";
++	public void setApprovalStep (int ApprovalStep);
++	public int getApprovalStep();
++
++    /** Column name IsApproved */
++    public static final String COLUMNNAME_IsApproved = "IsApproved";
++	public void setIsApproved (boolean IsApproved);
++	public boolean isApproved();
++
++    /** Column name Processed */
++    public static final String COLUMNNAME_Processed = "Processed";
++	public void setProcessed (boolean Processed);
++	public boolean isProcessed();
++
++    /** Column name DocAction */
++    public static final String COLUMNNAME_DocAction = "DocAction";
++	public void setDocAction (String DocAction);
++	public String getDocAction();
+ }
+diff --git a/src/org/nsoft/hse/model/I_HSE_SEO.java b/src/org/nsoft/hse/model/I_HSE_SEO.java
+index ba15c3e..6f98bb1 100644
+--- a/src/org/nsoft/hse/model/I_HSE_SEO.java
++++ b/src/org/nsoft/hse/model/I_HSE_SEO.java
+@@ -204,4 +204,20 @@ public interface I_HSE_SEO
+     public static final String COLUMNNAME_DocAction = "DocAction";
+ 	public void setDocAction (String DocAction);
+ 	public String getDocAction();
++
++    /** Column name ApprovalStep */
++    public static final String COLUMNNAME_ApprovalStep = "ApprovalStep";
++	public void setApprovalStep (int ApprovalStep);
++	public int getApprovalStep();
++
++    /** Column name ApprovedBy_ID */
++    public static final String COLUMNNAME_ApprovedBy_ID = "ApprovedBy_ID";
++	public void setApprovedBy_ID (int ApprovedBy_ID);
++	public int getApprovedBy_ID();
++	public org.compiere.model.I_AD_User getApprovedBy() throws RuntimeException;
++
++    /** Column name DateApproved */
++    public static final String COLUMNNAME_DateApproved = "DateApproved";
++	public void setDateApproved (Timestamp DateApproved);
++	public Timestamp getDateApproved();
+ }
+diff --git a/src/org/nsoft/hse/model/I_HSE_WorkReference.java b/src/org/nsoft/hse/model/I_HSE_WorkReference.java
+index ddc3cea..c7a8b94 100644
+--- a/src/org/nsoft/hse/model/I_HSE_WorkReference.java
++++ b/src/org/nsoft/hse/model/I_HSE_WorkReference.java
+@@ -118,4 +118,61 @@ public interface I_HSE_WorkReference
+     public static final String COLUMNNAME_EndDate = "EndDate";
+ 	public void setEndDate (Timestamp EndDate);
+ 	public Timestamp getEndDate();
++
++    /** Column name StatusNote */
++    public static final String COLUMNNAME_StatusNote = "StatusNote";
++	public void setStatusNote (String StatusNote);
++	public String getStatusNote();
++
++    /** Column name HSEStatus */
++    public static final String COLUMNNAME_HSEStatus = "HSEStatus";
++	public void setHSEStatus (String HSEStatus);
++	public String getHSEStatus();
++
++    /** Column name DocStatus */
++    public static final String COLUMNNAME_DocStatus = "DocStatus";
++	public void setDocStatus (String DocStatus);
++	public String getDocStatus();
++
++    /** Column name ApprovalStep */
++    public static final String COLUMNNAME_ApprovalStep = "ApprovalStep";
++	public void setApprovalStep (int ApprovalStep);
++	public int getApprovalStep();
++
++    /** Column name IsApproved */
++    public static final String COLUMNNAME_IsApproved = "IsApproved";
++	public void setIsApproved (boolean IsApproved);
++	public boolean isApproved();
++
++    /** Column name Processed */
++    public static final String COLUMNNAME_Processed = "Processed";
++	public void setProcessed (boolean Processed);
++	public boolean isProcessed();
++
++    /** Column name ApprovedBy_ID */
++    public static final String COLUMNNAME_ApprovedBy_ID = "ApprovedBy_ID";
++	public void setApprovedBy_ID (int ApprovedBy_ID);
++	public int getApprovedBy_ID();
++	public org.compiere.model.I_AD_User getApprovedBy() throws RuntimeException;
++
++    /** Column name DateApproved */
++    public static final String COLUMNNAME_DateApproved = "DateApproved";
++	public void setDateApproved (Timestamp DateApproved);
++	public Timestamp getDateApproved();
++
++    /** Column name ClosedBy_ID */
++    public static final String COLUMNNAME_ClosedBy_ID = "ClosedBy_ID";
++	public void setClosedBy_ID (int ClosedBy_ID);
++	public int getClosedBy_ID();
++	public org.compiere.model.I_AD_User getClosedBy() throws RuntimeException;
++
++    /** Column name DateClosed */
++    public static final String COLUMNNAME_DateClosed = "DateClosed";
++	public void setDateClosed (Timestamp DateClosed);
++	public Timestamp getDateClosed();
++
++    /** Column name DocAction */
++    public static final String COLUMNNAME_DocAction = "DocAction";
++	public void setDocAction (String DocAction);
++	public String getDocAction();
+ }
+diff --git a/src/org/nsoft/hse/model/X_HSE_CAPA.java b/src/org/nsoft/hse/model/X_HSE_CAPA.java
+index 2c28975..89c4782 100644
+--- a/src/org/nsoft/hse/model/X_HSE_CAPA.java
++++ b/src/org/nsoft/hse/model/X_HSE_CAPA.java
+@@ -433,4 +433,124 @@ public class X_HSE_CAPA extends PO implements I_HSE_CAPA, I_Persistent
+ 	{
+ 		return (String)get_Value(COLUMNNAME_Processing);
+ 	}
++
++	/** Drafted = DR */
++	public static final String DOCSTATUS_Drafted = "DR";
++	/** InProgress = IP */
++	public static final String DOCSTATUS_Inprogress = "IP";
++	/** Completed = CO */
++	public static final String DOCSTATUS_Completed = "CO";
++	/** NotApproved = NA */
++	public static final String DOCSTATUS_Notapproved = "NA";
++	/** Invalid = IN */
++	public static final String DOCSTATUS_Invalid = "IN";
++	/** Voided = VO */
++	public static final String DOCSTATUS_Voided = "VO";
++	/** Closed = CL */
++	public static final String DOCSTATUS_Closed = "CL";
++
++	@Override
++	public void setDocStatus (String DocStatus)
++	{
++		set_Value (COLUMNNAME_DocStatus, DocStatus);
++	}
++
++	@Override
++	public String getDocStatus()
++	{
++		return (String)get_Value(COLUMNNAME_DocStatus);
++	}
++
++	@Override
++	public void setApprovalStep (int ApprovalStep)
++	{
++		set_Value (COLUMNNAME_ApprovalStep, Integer.valueOf(ApprovalStep));
++	}
++
++	@Override
++	public int getApprovalStep()
++	{
++		return get_ValueAsInt(COLUMNNAME_ApprovalStep);
++	}
++
++	@Override
++	public void setIsApproved (boolean IsApproved)
++	{
++		set_Value (COLUMNNAME_IsApproved, Boolean.valueOf(IsApproved));
++	}
++
++	@Override
++	public boolean isApproved()
++	{
++		return get_ValueAsBoolean(COLUMNNAME_IsApproved);
++	}
++
++	@Override
++	public void setProcessed (boolean Processed)
++	{
++		set_Value (COLUMNNAME_Processed, Boolean.valueOf(Processed));
++	}
++
++	@Override
++	public boolean isProcessed()
++	{
++		return get_ValueAsBoolean(COLUMNNAME_Processed);
++	}
++
++	@Override
++	public void setApprovedBy_ID (int ApprovedBy_ID)
++	{
++		if (ApprovedBy_ID < 1)
++			set_Value (COLUMNNAME_ApprovedBy_ID, null);
++		else
++			set_Value (COLUMNNAME_ApprovedBy_ID, Integer.valueOf(ApprovedBy_ID));
++	}
++
++	@Override
++	public int getApprovedBy_ID()
++	{
++		return get_ValueAsInt(COLUMNNAME_ApprovedBy_ID);
++	}
++
++	@Override
++	public org.compiere.model.I_AD_User getApprovedBy() throws RuntimeException
++	{
++		return (org.compiere.model.I_AD_User)MTable.get(getCtx(), org.compiere.model.I_AD_User.Table_ID)
++			.getPO(getApprovedBy_ID(), get_TrxName());
++	}
++
++	@Override
++	public void setDateApproved (Timestamp DateApproved)
++	{
++		set_Value (COLUMNNAME_DateApproved, DateApproved);
++	}
++
++	@Override
++	public Timestamp getDateApproved()
++	{
++		return (Timestamp)get_Value(COLUMNNAME_DateApproved);
++	}
++
++	/** Complete = CO */
++	public static final String DOCACTION_Complete = "CO";
++	/** Prepare = PR */
++	public static final String DOCACTION_Prepare = "PR";
++	/** Close = CL */
++	public static final String DOCACTION_Close = "CL";
++	/** Void = VO */
++	public static final String DOCACTION_Void = "VO";
++	/** None = -- */
++	public static final String DOCACTION_None = "--";
++
++	@Override
++	public void setDocAction (String DocAction)
++	{
++		set_Value (COLUMNNAME_DocAction, DocAction);
++	}
++
++	@Override
++	public String getDocAction()
++	{
++		return (String)get_Value(COLUMNNAME_DocAction);
++	}
+ }
+diff --git a/src/org/nsoft/hse/model/X_HSE_HIRA.java b/src/org/nsoft/hse/model/X_HSE_HIRA.java
+index df35660..dcf2a83 100644
+--- a/src/org/nsoft/hse/model/X_HSE_HIRA.java
++++ b/src/org/nsoft/hse/model/X_HSE_HIRA.java
+@@ -101,8 +101,10 @@ public class X_HSE_HIRA extends PO implements I_HSE_HIRA, I_Persistent
+ 	// Reference list HSE_HiraStatus
+ 	/** Draft = DR */
+ 	public static final String HSESTATUS_Draft = "DR";
+-	/** In Review = IR */
+-	public static final String HSESTATUS_InReview = "IR";
++	/** Menunggu Review HSE = IR */
++	public static final String HSESTATUS_MenungguReviewHse = "IR";
++	/** Menunggu HSE Manager = MG */
++	public static final String HSESTATUS_MenungguHseManager = "MG";
+ 	/** Approved / Active = AP */
+ 	public static final String HSESTATUS_ApprovedActive = "AP";
+ 	/** Obsolete = OB */
+@@ -296,15 +298,123 @@ public class X_HSE_HIRA extends PO implements I_HSE_HIRA, I_Persistent
+ 		return (String)get_Value(COLUMNNAME_StatusNote);
+ 	}
+ 
++	/** Drafted = DR */
++	public static final String DOCSTATUS_Drafted = "DR";
++	/** InProgress = IP */
++	public static final String DOCSTATUS_Inprogress = "IP";
++	/** Completed = CO */
++	public static final String DOCSTATUS_Completed = "CO";
++	/** NotApproved = NA */
++	public static final String DOCSTATUS_Notapproved = "NA";
++	/** Invalid = IN */
++	public static final String DOCSTATUS_Invalid = "IN";
++	/** Voided = VO */
++	public static final String DOCSTATUS_Voided = "VO";
++	/** Closed = CL */
++	public static final String DOCSTATUS_Closed = "CL";
++
++	@Override
++	public void setDocStatus (String DocStatus)
++	{
++		set_Value (COLUMNNAME_DocStatus, DocStatus);
++	}
++
++	@Override
++	public String getDocStatus()
++	{
++		return (String)get_Value(COLUMNNAME_DocStatus);
++	}
++
++	@Override
++	public void setApprovalStep (int ApprovalStep)
++	{
++		set_Value (COLUMNNAME_ApprovalStep, Integer.valueOf(ApprovalStep));
++	}
++
++	@Override
++	public int getApprovalStep()
++	{
++		return get_ValueAsInt(COLUMNNAME_ApprovalStep);
++	}
++
++	@Override
++	public void setIsApproved (boolean IsApproved)
++	{
++		set_Value (COLUMNNAME_IsApproved, Boolean.valueOf(IsApproved));
++	}
++
++	@Override
++	public boolean isApproved()
++	{
++		return get_ValueAsBoolean(COLUMNNAME_IsApproved);
++	}
++
++	@Override
++	public void setProcessed (boolean Processed)
++	{
++		set_Value (COLUMNNAME_Processed, Boolean.valueOf(Processed));
++	}
++
++	@Override
++	public boolean isProcessed()
++	{
++		return get_ValueAsBoolean(COLUMNNAME_Processed);
++	}
++
++	@Override
++	public void setClosedBy_ID (int ClosedBy_ID)
++	{
++		if (ClosedBy_ID < 1)
++			set_Value (COLUMNNAME_ClosedBy_ID, null);
++		else
++			set_Value (COLUMNNAME_ClosedBy_ID, Integer.valueOf(ClosedBy_ID));
++	}
++
++	@Override
++	public int getClosedBy_ID()
++	{
++		return get_ValueAsInt(COLUMNNAME_ClosedBy_ID);
++	}
++
++	@Override
++	public org.compiere.model.I_AD_User getClosedBy() throws RuntimeException
++	{
++		return (org.compiere.model.I_AD_User)MTable.get(getCtx(), org.compiere.model.I_AD_User.Table_ID)
++			.getPO(getClosedBy_ID(), get_TrxName());
++	}
++
++	@Override
++	public void setDateClosed (Timestamp DateClosed)
++	{
++		set_Value (COLUMNNAME_DateClosed, DateClosed);
++	}
++
++	@Override
++	public Timestamp getDateClosed()
++	{
++		return (Timestamp)get_Value(COLUMNNAME_DateClosed);
++	}
++
++	/** Complete = CO */
++	public static final String DOCACTION_Complete = "CO";
++	/** Prepare = PR */
++	public static final String DOCACTION_Prepare = "PR";
++	/** Close = CL */
++	public static final String DOCACTION_Close = "CL";
++	/** Void = VO */
++	public static final String DOCACTION_Void = "VO";
++	/** None = -- */
++	public static final String DOCACTION_None = "--";
++
+ 	@Override
+-	public void setProcessing (String Processing)
++	public void setDocAction (String DocAction)
+ 	{
+-		set_Value (COLUMNNAME_Processing, Processing);
++		set_Value (COLUMNNAME_DocAction, DocAction);
+ 	}
+ 
+ 	@Override
+-	public String getProcessing()
++	public String getDocAction()
+ 	{
+-		return (String)get_Value(COLUMNNAME_Processing);
++		return (String)get_Value(COLUMNNAME_DocAction);
+ 	}
+ }
+diff --git a/src/org/nsoft/hse/model/X_HSE_Incident.java b/src/org/nsoft/hse/model/X_HSE_Incident.java
+index 090c7c3..4b7e4ca 100644
+--- a/src/org/nsoft/hse/model/X_HSE_Incident.java
++++ b/src/org/nsoft/hse/model/X_HSE_Incident.java
+@@ -109,6 +109,8 @@ public class X_HSE_Incident extends PO implements I_HSE_Incident, I_Persistent
+ 	public static final String HSESTATUS_ActionOpen = "AO";
+ 	/** Verification = VF */
+ 	public static final String HSESTATUS_Verification = "VF";
++	/** Menunggu Approval = PA */
++	public static final String HSESTATUS_MenungguApproval = "PA";
+ 	/** Closed = CL */
+ 	public static final String HSESTATUS_Closed = "CL";
+ 
+@@ -361,4 +363,124 @@ public class X_HSE_Incident extends PO implements I_HSE_Incident, I_Persistent
+ 	{
+ 		return (String)get_Value(COLUMNNAME_Processing);
+ 	}
++
++	/** Drafted = DR */
++	public static final String DOCSTATUS_Drafted = "DR";
++	/** InProgress = IP */
++	public static final String DOCSTATUS_Inprogress = "IP";
++	/** Completed = CO */
++	public static final String DOCSTATUS_Completed = "CO";
++	/** NotApproved = NA */
++	public static final String DOCSTATUS_Notapproved = "NA";
++	/** Invalid = IN */
++	public static final String DOCSTATUS_Invalid = "IN";
++	/** Voided = VO */
++	public static final String DOCSTATUS_Voided = "VO";
++	/** Closed = CL */
++	public static final String DOCSTATUS_Closed = "CL";
++
++	@Override
++	public void setDocStatus (String DocStatus)
++	{
++		set_Value (COLUMNNAME_DocStatus, DocStatus);
++	}
++
++	@Override
++	public String getDocStatus()
++	{
++		return (String)get_Value(COLUMNNAME_DocStatus);
++	}
++
++	@Override
++	public void setApprovalStep (int ApprovalStep)
++	{
++		set_Value (COLUMNNAME_ApprovalStep, Integer.valueOf(ApprovalStep));
++	}
++
++	@Override
++	public int getApprovalStep()
++	{
++		return get_ValueAsInt(COLUMNNAME_ApprovalStep);
++	}
++
++	@Override
++	public void setIsApproved (boolean IsApproved)
++	{
++		set_Value (COLUMNNAME_IsApproved, Boolean.valueOf(IsApproved));
++	}
++
++	@Override
++	public boolean isApproved()
++	{
++		return get_ValueAsBoolean(COLUMNNAME_IsApproved);
++	}
++
++	@Override
++	public void setProcessed (boolean Processed)
++	{
++		set_Value (COLUMNNAME_Processed, Boolean.valueOf(Processed));
++	}
++
++	@Override
++	public boolean isProcessed()
++	{
++		return get_ValueAsBoolean(COLUMNNAME_Processed);
++	}
++
++	@Override
++	public void setApprovedBy_ID (int ApprovedBy_ID)
++	{
++		if (ApprovedBy_ID < 1)
++			set_Value (COLUMNNAME_ApprovedBy_ID, null);
++		else
++			set_Value (COLUMNNAME_ApprovedBy_ID, Integer.valueOf(ApprovedBy_ID));
++	}
++
++	@Override
++	public int getApprovedBy_ID()
++	{
++		return get_ValueAsInt(COLUMNNAME_ApprovedBy_ID);
++	}
++
++	@Override
++	public org.compiere.model.I_AD_User getApprovedBy() throws RuntimeException
++	{
++		return (org.compiere.model.I_AD_User)MTable.get(getCtx(), org.compiere.model.I_AD_User.Table_ID)
++			.getPO(getApprovedBy_ID(), get_TrxName());
++	}
++
++	@Override
++	public void setDateApproved (Timestamp DateApproved)
++	{
++		set_Value (COLUMNNAME_DateApproved, DateApproved);
++	}
++
++	@Override
++	public Timestamp getDateApproved()
++	{
++		return (Timestamp)get_Value(COLUMNNAME_DateApproved);
++	}
++
++	/** Complete = CO */
++	public static final String DOCACTION_Complete = "CO";
++	/** Prepare = PR */
++	public static final String DOCACTION_Prepare = "PR";
++	/** Close = CL */
++	public static final String DOCACTION_Close = "CL";
++	/** Void = VO */
++	public static final String DOCACTION_Void = "VO";
++	/** None = -- */
++	public static final String DOCACTION_None = "--";
++
++	@Override
++	public void setDocAction (String DocAction)
++	{
++		set_Value (COLUMNNAME_DocAction, DocAction);
++	}
++
++	@Override
++	public String getDocAction()
++	{
++		return (String)get_Value(COLUMNNAME_DocAction);
++	}
+ }
+diff --git a/src/org/nsoft/hse/model/X_HSE_Permit.java b/src/org/nsoft/hse/model/X_HSE_Permit.java
+index c932c68..f0f512a 100644
+--- a/src/org/nsoft/hse/model/X_HSE_Permit.java
++++ b/src/org/nsoft/hse/model/X_HSE_Permit.java
+@@ -101,10 +101,10 @@ public class X_HSE_Permit extends PO implements I_HSE_Permit, I_Persistent
+ 	// Reference list HSE_PermitStatus
+ 	/** Draft = DR */
+ 	public static final String HSESTATUS_Draft = "DR";
+-	/** Submitted = SB */
+-	public static final String HSESTATUS_Submitted = "SB";
+-	/** HSE Reviewed = RV */
+-	public static final String HSESTATUS_HSEReviewed = "RV";
++	/** Menunggu Review HSE = SB */
++	public static final String HSESTATUS_MenungguReviewHse = "SB";
++	/** Menunggu Authorized Person = RV */
++	public static final String HSESTATUS_MenungguAuthorizedPerson = "RV";
+ 	/** Active = AC */
+ 	public static final String HSESTATUS_Active = "AC";
+ 	/** Suspended = SP */
+@@ -555,4 +555,90 @@ public class X_HSE_Permit extends PO implements I_HSE_Permit, I_Persistent
+ 	{
+ 		return (String)get_Value(COLUMNNAME_Processing);
+ 	}
++
++	/** Drafted = DR */
++	public static final String DOCSTATUS_Drafted = "DR";
++	/** InProgress = IP */
++	public static final String DOCSTATUS_Inprogress = "IP";
++	/** Completed = CO */
++	public static final String DOCSTATUS_Completed = "CO";
++	/** NotApproved = NA */
++	public static final String DOCSTATUS_Notapproved = "NA";
++	/** Invalid = IN */
++	public static final String DOCSTATUS_Invalid = "IN";
++	/** Voided = VO */
++	public static final String DOCSTATUS_Voided = "VO";
++	/** Closed = CL */
++	public static final String DOCSTATUS_Closed = "CL";
++
++	@Override
++	public void setDocStatus (String DocStatus)
++	{
++		set_Value (COLUMNNAME_DocStatus, DocStatus);
++	}
++
++	@Override
++	public String getDocStatus()
++	{
++		return (String)get_Value(COLUMNNAME_DocStatus);
++	}
++
++	@Override
++	public void setApprovalStep (int ApprovalStep)
++	{
++		set_Value (COLUMNNAME_ApprovalStep, Integer.valueOf(ApprovalStep));
++	}
++
++	@Override
++	public int getApprovalStep()
++	{
++		return get_ValueAsInt(COLUMNNAME_ApprovalStep);
++	}
++
++	@Override
++	public void setIsApproved (boolean IsApproved)
++	{
++		set_Value (COLUMNNAME_IsApproved, Boolean.valueOf(IsApproved));
++	}
++
++	@Override
++	public boolean isApproved()
++	{
++		return get_ValueAsBoolean(COLUMNNAME_IsApproved);
++	}
++
++	@Override
++	public void setProcessed (boolean Processed)
++	{
++		set_Value (COLUMNNAME_Processed, Boolean.valueOf(Processed));
++	}
++
++	@Override
++	public boolean isProcessed()
++	{
++		return get_ValueAsBoolean(COLUMNNAME_Processed);
++	}
++
++	/** Complete = CO */
++	public static final String DOCACTION_Complete = "CO";
++	/** Prepare = PR */
++	public static final String DOCACTION_Prepare = "PR";
++	/** Close = CL */
++	public static final String DOCACTION_Close = "CL";
++	/** Void = VO */
++	public static final String DOCACTION_Void = "VO";
++	/** None = -- */
++	public static final String DOCACTION_None = "--";
++
++	@Override
++	public void setDocAction (String DocAction)
++	{
++		set_Value (COLUMNNAME_DocAction, DocAction);
++	}
++
++	@Override
++	public String getDocAction()
++	{
++		return (String)get_Value(COLUMNNAME_DocAction);
++	}
+ }
+diff --git a/src/org/nsoft/hse/model/X_HSE_SEO.java b/src/org/nsoft/hse/model/X_HSE_SEO.java
+index 941ab8c..bed0a29 100644
+--- a/src/org/nsoft/hse/model/X_HSE_SEO.java
++++ b/src/org/nsoft/hse/model/X_HSE_SEO.java
+@@ -102,9 +102,9 @@ public class X_HSE_SEO extends PO implements I_HSE_SEO, I_Persistent
+ 	/** Draft = SB */
+ 	public static final String HSESTATUS_Draft = "SB";
+ 	/** Menunggu Review QC = RV */
+-	public static final String HSESTATUS_MenungguReviewQC = "RV";
++	public static final String HSESTATUS_MenungguReviewQc = "RV";
+ 	/** Menunggu PIC = AS */
+-	public static final String HSESTATUS_MenungguPIC = "AS";
++	public static final String HSESTATUS_MenungguPic = "AS";
+ 	/** Tindak Lanjut = IP */
+ 	public static final String HSESTATUS_TindakLanjut = "IP";
+ 	/** Closed = CL */
+@@ -527,4 +527,50 @@ public class X_HSE_SEO extends PO implements I_HSE_SEO, I_Persistent
+ 	{
+ 		return (String)get_Value(COLUMNNAME_DocAction);
+ 	}
++
++	@Override
++	public void setApprovalStep (int ApprovalStep)
++	{
++		set_Value (COLUMNNAME_ApprovalStep, Integer.valueOf(ApprovalStep));
++	}
++
++	@Override
++	public int getApprovalStep()
++	{
++		return get_ValueAsInt(COLUMNNAME_ApprovalStep);
++	}
++
++	@Override
++	public void setApprovedBy_ID (int ApprovedBy_ID)
++	{
++		if (ApprovedBy_ID < 1)
++			set_Value (COLUMNNAME_ApprovedBy_ID, null);
++		else
++			set_Value (COLUMNNAME_ApprovedBy_ID, Integer.valueOf(ApprovedBy_ID));
++	}
++
++	@Override
++	public int getApprovedBy_ID()
++	{
++		return get_ValueAsInt(COLUMNNAME_ApprovedBy_ID);
++	}
++
++	@Override
++	public org.compiere.model.I_AD_User getApprovedBy() throws RuntimeException
++	{
++		return (org.compiere.model.I_AD_User)MTable.get(getCtx(), org.compiere.model.I_AD_User.Table_ID)
++			.getPO(getApprovedBy_ID(), get_TrxName());
++	}
++
++	@Override
++	public void setDateApproved (Timestamp DateApproved)
++	{
++		set_Value (COLUMNNAME_DateApproved, DateApproved);
++	}
++
++	@Override
++	public Timestamp getDateApproved()
++	{
++		return (Timestamp)get_Value(COLUMNNAME_DateApproved);
++	}
+ }
+diff --git a/src/org/nsoft/hse/model/X_HSE_WorkReference.java b/src/org/nsoft/hse/model/X_HSE_WorkReference.java
+index 6a34cbb..77d0776 100644
+--- a/src/org/nsoft/hse/model/X_HSE_WorkReference.java
++++ b/src/org/nsoft/hse/model/X_HSE_WorkReference.java
+@@ -259,4 +259,192 @@ public class X_HSE_WorkReference extends PO implements I_HSE_WorkReference, I_Pe
+ 	{
+ 		return (Timestamp)get_Value(COLUMNNAME_EndDate);
+ 	}
++
++	@Override
++	public void setStatusNote (String StatusNote)
++	{
++		set_Value (COLUMNNAME_StatusNote, StatusNote);
++	}
++
++	@Override
++	public String getStatusNote()
++	{
++		return (String)get_Value(COLUMNNAME_StatusNote);
++	}
++
++	// Reference list HSE_WrStatus
++	/** Draft = DR */
++	public static final String HSESTATUS_Draft = "DR";
++	/** Menunggu Review HSE = RV */
++	public static final String HSESTATUS_MenungguReviewHse = "RV";
++	/** Approved = AP */
++	public static final String HSESTATUS_Approved = "AP";
++	/** Closed = CL */
++	public static final String HSESTATUS_Closed = "CL";
++
++	@Override
++	public void setHSEStatus (String HSEStatus)
++	{
++		set_Value (COLUMNNAME_HSEStatus, HSEStatus);
++	}
++
++	@Override
++	public String getHSEStatus()
++	{
++		return (String)get_Value(COLUMNNAME_HSEStatus);
++	}
++
++	/** Drafted = DR */
++	public static final String DOCSTATUS_Drafted = "DR";
++	/** InProgress = IP */
++	public static final String DOCSTATUS_Inprogress = "IP";
++	/** Completed = CO */
++	public static final String DOCSTATUS_Completed = "CO";
++	/** NotApproved = NA */
++	public static final String DOCSTATUS_Notapproved = "NA";
++	/** Invalid = IN */
++	public static final String DOCSTATUS_Invalid = "IN";
++	/** Voided = VO */
++	public static final String DOCSTATUS_Voided = "VO";
++	/** Closed = CL */
++	public static final String DOCSTATUS_Closed = "CL";
++
++	@Override
++	public void setDocStatus (String DocStatus)
++	{
++		set_Value (COLUMNNAME_DocStatus, DocStatus);
++	}
++
++	@Override
++	public String getDocStatus()
++	{
++		return (String)get_Value(COLUMNNAME_DocStatus);
++	}
++
++	@Override
++	public void setApprovalStep (int ApprovalStep)
++	{
++		set_Value (COLUMNNAME_ApprovalStep, Integer.valueOf(ApprovalStep));
++	}
++
++	@Override
++	public int getApprovalStep()
++	{
++		return get_ValueAsInt(COLUMNNAME_ApprovalStep);
++	}
++
++	@Override
++	public void setIsApproved (boolean IsApproved)
++	{
++		set_Value (COLUMNNAME_IsApproved, Boolean.valueOf(IsApproved));
++	}
++
++	@Override
++	public boolean isApproved()
++	{
++		return get_ValueAsBoolean(COLUMNNAME_IsApproved);
++	}
++
++	@Override
++	public void setProcessed (boolean Processed)
++	{
++		set_Value (COLUMNNAME_Processed, Boolean.valueOf(Processed));
++	}
++
++	@Override
++	public boolean isProcessed()
++	{
++		return get_ValueAsBoolean(COLUMNNAME_Processed);
++	}
++
++	@Override
++	public void setApprovedBy_ID (int ApprovedBy_ID)
++	{
++		if (ApprovedBy_ID < 1)
++			set_Value (COLUMNNAME_ApprovedBy_ID, null);
++		else
++			set_Value (COLUMNNAME_ApprovedBy_ID, Integer.valueOf(ApprovedBy_ID));
++	}
++
++	@Override
++	public int getApprovedBy_ID()
++	{
++		return get_ValueAsInt(COLUMNNAME_ApprovedBy_ID);
++	}
++
++	@Override
++	public org.compiere.model.I_AD_User getApprovedBy() throws RuntimeException
++	{
++		return (org.compiere.model.I_AD_User)MTable.get(getCtx(), org.compiere.model.I_AD_User.Table_ID)
++			.getPO(getApprovedBy_ID(), get_TrxName());
++	}
++
++	@Override
++	public void setDateApproved (Timestamp DateApproved)
++	{
++		set_Value (COLUMNNAME_DateApproved, DateApproved);
++	}
++
++	@Override
++	public Timestamp getDateApproved()
++	{
++		return (Timestamp)get_Value(COLUMNNAME_DateApproved);
++	}
++
++	@Override
++	public void setClosedBy_ID (int ClosedBy_ID)
++	{
++		if (ClosedBy_ID < 1)
++			set_Value (COLUMNNAME_ClosedBy_ID, null);
++		else
++			set_Value (COLUMNNAME_ClosedBy_ID, Integer.valueOf(ClosedBy_ID));
++	}
++
++	@Override
++	public int getClosedBy_ID()
++	{
++		return get_ValueAsInt(COLUMNNAME_ClosedBy_ID);
++	}
++
++	@Override
++	public org.compiere.model.I_AD_User getClosedBy() throws RuntimeException
++	{
++		return (org.compiere.model.I_AD_User)MTable.get(getCtx(), org.compiere.model.I_AD_User.Table_ID)
++			.getPO(getClosedBy_ID(), get_TrxName());
++	}
++
++	@Override
++	public void setDateClosed (Timestamp DateClosed)
++	{
++		set_Value (COLUMNNAME_DateClosed, DateClosed);
++	}
++
++	@Override
++	public Timestamp getDateClosed()
++	{
++		return (Timestamp)get_Value(COLUMNNAME_DateClosed);
++	}
++
++	/** Complete = CO */
++	public static final String DOCACTION_Complete = "CO";
++	/** Prepare = PR */
++	public static final String DOCACTION_Prepare = "PR";
++	/** Close = CL */
++	public static final String DOCACTION_Close = "CL";
++	/** Void = VO */
++	public static final String DOCACTION_Void = "VO";
++	/** None = -- */
++	public static final String DOCACTION_None = "--";
++
++	@Override
++	public void setDocAction (String DocAction)
++	{
++		set_Value (COLUMNNAME_DocAction, DocAction);
++	}
++
++	@Override
++	public String getDocAction()
++	{
++		return (String)get_Value(COLUMNNAME_DocAction);
++	}
+ }

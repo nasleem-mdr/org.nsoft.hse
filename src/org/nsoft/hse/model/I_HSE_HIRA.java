@@ -137,8 +137,39 @@ public interface I_HSE_HIRA
 	public void setStatusNote (String StatusNote);
 	public String getStatusNote();
 
-    /** Column name Processing */
-    public static final String COLUMNNAME_Processing = "Processing";
-	public void setProcessing (String Processing);
-	public String getProcessing();
+    /** Column name DocStatus */
+    public static final String COLUMNNAME_DocStatus = "DocStatus";
+	public void setDocStatus (String DocStatus);
+	public String getDocStatus();
+
+    /** Column name ApprovalStep */
+    public static final String COLUMNNAME_ApprovalStep = "ApprovalStep";
+	public void setApprovalStep (int ApprovalStep);
+	public int getApprovalStep();
+
+    /** Column name IsApproved */
+    public static final String COLUMNNAME_IsApproved = "IsApproved";
+	public void setIsApproved (boolean IsApproved);
+	public boolean isApproved();
+
+    /** Column name Processed */
+    public static final String COLUMNNAME_Processed = "Processed";
+	public void setProcessed (boolean Processed);
+	public boolean isProcessed();
+
+    /** Column name ClosedBy_ID */
+    public static final String COLUMNNAME_ClosedBy_ID = "ClosedBy_ID";
+	public void setClosedBy_ID (int ClosedBy_ID);
+	public int getClosedBy_ID();
+	public org.compiere.model.I_AD_User getClosedBy() throws RuntimeException;
+
+    /** Column name DateClosed */
+    public static final String COLUMNNAME_DateClosed = "DateClosed";
+	public void setDateClosed (Timestamp DateClosed);
+	public Timestamp getDateClosed();
+
+    /** Column name DocAction */
+    public static final String COLUMNNAME_DocAction = "DocAction";
+	public void setDocAction (String DocAction);
+	public String getDocAction();
 }

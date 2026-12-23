@@ -204,4 +204,20 @@ public interface I_HSE_SEO
     public static final String COLUMNNAME_DocAction = "DocAction";
 	public void setDocAction (String DocAction);
 	public String getDocAction();
+
+    /** Column name ApprovalStep */
+    public static final String COLUMNNAME_ApprovalStep = "ApprovalStep";
+	public void setApprovalStep (int ApprovalStep);
+	public int getApprovalStep();
+
+    /** Column name ApprovedBy_ID */
+    public static final String COLUMNNAME_ApprovedBy_ID = "ApprovedBy_ID";
+	public void setApprovedBy_ID (int ApprovedBy_ID);
+	public int getApprovedBy_ID();
+	public org.compiere.model.I_AD_User getApprovedBy() throws RuntimeException;
+
+    /** Column name DateApproved */
+    public static final String COLUMNNAME_DateApproved = "DateApproved";
+	public void setDateApproved (Timestamp DateApproved);
+	public Timestamp getDateApproved();
 }
