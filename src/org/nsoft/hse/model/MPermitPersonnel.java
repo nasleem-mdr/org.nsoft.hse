@@ -15,4 +15,26 @@ public class MPermitPersonnel extends MHSEChild {
 	@Override protected String parentTable() { return "HSE_Permit"; }
 	/** Sama dengan checklist: HSE masih bisa memeriksa saat SB. */
 	@Override protected Set<String> openStatuses() { return Set.of("DR", "SB"); }
+
+	/**
+	 * User internal wajib dari Personil Terdaftar, datanya disalin dari master.
+	 * Orang luar diisi manual tanpa User.
+	 */
+	@Override
+	protected boolean beforeSave(boolean newRecord) {
+		super.beforeSave(newRecord);
+		int templateId = num("HSE_PersonnelTemplate_ID");
+		if (templateId > 0) {
+			MPersonnelTemplate template = new MPersonnelTemplate(getCtx(), templateId, get_TrxName());
+			check(template.get_ID() > 0 && template.isActive(), "Personil Terdaftar tidak aktif");
+			template.values().forEach(this::set);
+			check(count("SELECT COUNT(*) FROM HSE_PermitPersonnel WHERE HSE_Permit_ID=? AND HSE_PersonnelTemplate_ID=?"
+					+ " AND HSE_PermitPersonnel_ID<>? AND IsActive='Y'", num("HSE_Permit_ID"), templateId, get_ID()) == 0,
+					"Personil ini sudah ada pada permit");
+		} else {
+			check(num("AD_User_ID") <= 0, "User internal harus dipilih lewat Personil Terdaftar");
+			require("Name", "Nama personil");
+		}
+		return true;
+	}
 }

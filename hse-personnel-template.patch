@@ -1,0 +1,287 @@
+diff --git a/OSGI-INF/callout-factory.xml b/OSGI-INF/callout-factory.xml
+new file mode 100644
+index 0000000..97158da
+--- /dev/null
++++ b/OSGI-INF/callout-factory.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<scr:component xmlns:scr="http://www.osgi.org/xmlns/scr/v1.1.0" name="org.nsoft.hse.HSECalloutFactory" immediate="true">
++  <implementation class="org.nsoft.hse.factory.HSECalloutFactory"/>
++  <service><provide interface="org.adempiere.base.IColumnCalloutFactory"/></service>
++  <property name="service.ranking" type="Integer" value="100"/>
++</scr:component>
+diff --git a/sql/HSE_database.sql b/sql/HSE_database.sql
+index d22d515..2522a86 100644
+--- a/sql/HSE_database.sql
++++ b/sql/HSE_database.sql
+@@ -35,6 +35,7 @@ DROP TABLE IF EXISTS HSE_HIRA CASCADE;
+ DROP TABLE IF EXISTS HSE_ManHours CASCADE;
+ DROP TABLE IF EXISTS HSE_ChecklistTemplate CASCADE;
+ DROP TABLE IF EXISTS HSE_EquipmentTemplate CASCADE;
++DROP TABLE IF EXISTS HSE_PersonnelTemplate CASCADE;
+ DROP TABLE IF EXISTS HSE_ApprovalMatrix CASCADE;
+ DROP TABLE IF EXISTS HSE_RiskMatrix CASCADE;
+ DROP TABLE IF EXISTS HSE_WorkReference CASCADE;
+@@ -387,6 +388,30 @@ CREATE TABLE HSE_PermitEquipment (
+     CONSTRAINT hse_permitequipment_uuidx UNIQUE (HSE_PermitEquipment_UU)
+ );
+ 
++CREATE TABLE HSE_PersonnelTemplate (
++    HSE_PersonnelTemplate_ID       NUMERIC(10) NOT NULL,
++    AD_Client_ID                   NUMERIC(10) NOT NULL,
++    AD_Org_ID                      NUMERIC(10) NOT NULL,
++    IsActive                       CHAR(1) DEFAULT 'Y' CHECK (IsActive IN ('Y','N')),
++    AD_User_ID                     NUMERIC(10) NOT NULL,
++    Name                           VARCHAR(255) NOT NULL,
++    PersonnelRole                  VARCHAR(60),
++    CompanyName                    VARCHAR(120),
++    CertificateName                VARCHAR(120),
++    CertificateNo                  VARCHAR(60),
++    CertificateExpiry              TIMESTAMP,
++    HSE_PersonnelTemplate_UU       VARCHAR(36),
++    Created                        TIMESTAMP DEFAULT now() NOT NULL,
++    Updated                        TIMESTAMP DEFAULT now() NOT NULL,
++    CreatedBy                      NUMERIC(10) NOT NULL,
++    UpdatedBy                      NUMERIC(10) NOT NULL,
++    CONSTRAINT hse_personneltemplate_key PRIMARY KEY (HSE_PersonnelTemplate_ID),
++    CONSTRAINT fk_hse_personneltemplate_ad_client_id FOREIGN KEY (AD_Client_ID) REFERENCES AD_Client(AD_Client_ID) DEFERRABLE INITIALLY DEFERRED,
++    CONSTRAINT fk_hse_personneltemplate_ad_org_id FOREIGN KEY (AD_Org_ID) REFERENCES AD_Org(AD_Org_ID) DEFERRABLE INITIALLY DEFERRED,
++    CONSTRAINT fk_hse_personneltemplate_ad_user_id FOREIGN KEY (AD_User_ID) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
++    CONSTRAINT hse_personneltemplate_uuidx UNIQUE (HSE_PersonnelTemplate_UU)
++);
++
+ CREATE TABLE HSE_PermitPersonnel (
+     HSE_PermitPersonnel_ID              NUMERIC(10) NOT NULL,
+     AD_Client_ID                   NUMERIC(10) NOT NULL,
+@@ -396,6 +421,8 @@ CREATE TABLE HSE_PermitPersonnel (
+     SeqNo                          NUMERIC(10) NOT NULL,
+     Name                           VARCHAR(255) NOT NULL,
+     AD_User_ID                     NUMERIC(10),
++    HSE_PersonnelTemplate_ID       NUMERIC(10),
++    CertificateName                VARCHAR(120),
+     PersonnelRole                  VARCHAR(60),
+     CompanyName                    VARCHAR(120),
+     CertificateNo                  VARCHAR(60),
+@@ -413,6 +440,7 @@ CREATE TABLE HSE_PermitPersonnel (
+     CONSTRAINT fk_hse_permitpersonnel_ad_user_id FOREIGN KEY (AD_User_ID) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
+     CONSTRAINT fk_hse_permitpersonnel_createdby FOREIGN KEY (CreatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
+     CONSTRAINT fk_hse_permitpersonnel_updatedby FOREIGN KEY (UpdatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
++    CONSTRAINT fk_hse_permitpersonnel_template FOREIGN KEY (HSE_PersonnelTemplate_ID) REFERENCES HSE_PersonnelTemplate(HSE_PersonnelTemplate_ID) DEFERRABLE INITIALLY DEFERRED,
+     CONSTRAINT hse_permitpersonnel_uuidx UNIQUE (HSE_PermitPersonnel_UU)
+ );
+ 
+diff --git a/src/org/nsoft/hse/callout/PersonnelCallout.java b/src/org/nsoft/hse/callout/PersonnelCallout.java
+new file mode 100644
+index 0000000..52bb56f
+--- /dev/null
++++ b/src/org/nsoft/hse/callout/PersonnelCallout.java
+@@ -0,0 +1,28 @@
++package org.nsoft.hse.callout;
++
++import java.util.Properties;
++
++import org.adempiere.base.IColumnCallout;
++import org.compiere.model.GridField;
++import org.compiere.model.GridTab;
++import org.compiere.model.MUser;
++import org.nsoft.hse.model.MPersonnelTemplate;
++
++/** Isi otomatis di layar saat dipilih; aturan yang mengikat tetap di beforeSave. */
++public class PersonnelCallout implements IColumnCallout {
++	@Override
++	public String start(Properties ctx, int windowNo, GridTab tab, GridField field, Object value, Object oldValue) {
++		int id = value instanceof Number number ? number.intValue() : 0;
++		if (field.getColumnName().equals("AD_User_ID")) {
++			// window master: Name mengikuti user
++			if (id > 0)
++				tab.setValue("Name", MUser.get(ctx, id).getName());
++		} else if (id > 0) {
++			new MPersonnelTemplate(ctx, id, null).values().forEach(tab::setValue);
++		} else if (oldValue != null) {
++			for (String column : MPersonnelTemplate.COPIED)
++				tab.setValue(column, null);
++		}
++		return null;
++	}
++}
+diff --git a/src/org/nsoft/hse/factory/HSECalloutFactory.java b/src/org/nsoft/hse/factory/HSECalloutFactory.java
+new file mode 100644
+index 0000000..42c4df2
+--- /dev/null
++++ b/src/org/nsoft/hse/factory/HSECalloutFactory.java
+@@ -0,0 +1,14 @@
++package org.nsoft.hse.factory;
++
++import org.adempiere.base.IColumnCallout;
++import org.adempiere.base.IColumnCalloutFactory;
++import org.nsoft.hse.callout.PersonnelCallout;
++
++public class HSECalloutFactory implements IColumnCalloutFactory {
++	@Override
++	public IColumnCallout[] getColumnCallouts(String tableName, String columnName) {
++		boolean permit = tableName.equals("HSE_PermitPersonnel") && columnName.equals("HSE_PersonnelTemplate_ID");
++		boolean master = tableName.equals("HSE_PersonnelTemplate") && columnName.equals("AD_User_ID");
++		return permit || master ? new IColumnCallout[] { new PersonnelCallout() } : new IColumnCallout[0];
++	}
++}
+diff --git a/src/org/nsoft/hse/factory/HSEModelFactory.java b/src/org/nsoft/hse/factory/HSEModelFactory.java
+index 6efe3b3..fd43a6c 100644
+--- a/src/org/nsoft/hse/factory/HSEModelFactory.java
++++ b/src/org/nsoft/hse/factory/HSEModelFactory.java
+@@ -19,6 +19,7 @@ public class HSEModelFactory implements IModelFactory {
+ 		Map.entry("HSE_PermitLine", MPermitLine.class),
+ 		Map.entry("HSE_PermitEquipment", MPermitEquipment.class),
+ 		Map.entry("HSE_PermitPersonnel", MPermitPersonnel.class),
++		Map.entry("HSE_PersonnelTemplate", MPersonnelTemplate.class),
+ 		Map.entry("HSE_PermitMonitor", MPermitMonitor.class),
+ 		Map.entry("HSE_Incident", MIncident.class),
+ 		Map.entry("HSE_IncidentPerson", MIncidentPerson.class),
+diff --git a/src/org/nsoft/hse/model/MPermitPersonnel.java b/src/org/nsoft/hse/model/MPermitPersonnel.java
+index f72fd3b..90e9cf4 100644
+--- a/src/org/nsoft/hse/model/MPermitPersonnel.java
++++ b/src/org/nsoft/hse/model/MPermitPersonnel.java
+@@ -15,4 +15,26 @@ public class MPermitPersonnel extends MHSEChild {
+ 	@Override protected String parentTable() { return "HSE_Permit"; }
+ 	/** Sama dengan checklist: HSE masih bisa memeriksa saat SB. */
+ 	@Override protected Set<String> openStatuses() { return Set.of("DR", "SB"); }
++
++	/**
++	 * User internal wajib dari Personil Terdaftar, datanya disalin dari master.
++	 * Orang luar diisi manual tanpa User.
++	 */
++	@Override
++	protected boolean beforeSave(boolean newRecord) {
++		super.beforeSave(newRecord);
++		int templateId = num("HSE_PersonnelTemplate_ID");
++		if (templateId > 0) {
++			MPersonnelTemplate template = new MPersonnelTemplate(getCtx(), templateId, get_TrxName());
++			check(template.get_ID() > 0 && template.isActive(), "Personil Terdaftar tidak aktif");
++			template.values().forEach(this::set);
++			check(count("SELECT COUNT(*) FROM HSE_PermitPersonnel WHERE HSE_Permit_ID=? AND HSE_PersonnelTemplate_ID=?"
++					+ " AND HSE_PermitPersonnel_ID<>? AND IsActive='Y'", num("HSE_Permit_ID"), templateId, get_ID()) == 0,
++					"Personil ini sudah ada pada permit");
++		} else {
++			check(num("AD_User_ID") <= 0, "User internal harus dipilih lewat Personil Terdaftar");
++			require("Name", "Nama personil");
++		}
++		return true;
++	}
+ }
+diff --git a/src/org/nsoft/hse/model/MPersonnelTemplate.java b/src/org/nsoft/hse/model/MPersonnelTemplate.java
+new file mode 100644
+index 0000000..673ba2b
+--- /dev/null
++++ b/src/org/nsoft/hse/model/MPersonnelTemplate.java
+@@ -0,0 +1,44 @@
++package org.nsoft.hse.model;
++
++import java.sql.ResultSet;
++import java.util.LinkedHashMap;
++import java.util.Map;
++import java.util.Properties;
++
++import org.compiere.model.MUser;
++
++/** Master user internal yang terlibat kegiatan HSE; satu baris per sertifikat. */
++public class MPersonnelTemplate extends MHSE {
++	private static final long serialVersionUID = 1L;
++
++	/** Kolom yang disalin ke detail Personil pada Permit. */
++	public static final String[] COPIED = { "AD_User_ID", "Name", "PersonnelRole", "CompanyName", "CertificateName",
++			"CertificateNo", "CertificateExpiry" };
++
++	public MPersonnelTemplate(Properties ctx, int id, String trxName) { super(ctx, id, trxName); }
++	public MPersonnelTemplate(Properties ctx, String uuid, String trxName) { super(ctx, uuid, trxName); }
++	public MPersonnelTemplate(Properties ctx, ResultSet rs, String trxName) { super(ctx, rs, trxName); }
++	@Override protected String tableName() { return "HSE_PersonnelTemplate"; }
++
++	public Map<String, Object> values() {
++		Map<String, Object> values = new LinkedHashMap<>();
++		for (String column : COPIED)
++			values.put(column, get_Value(column));
++		return values;
++	}
++
++	@Override
++	protected boolean beforeSave(boolean newRecord) {
++		super.beforeSave(newRecord);
++		require("AD_User_ID", "User");
++		MUser user = MUser.get(getCtx(), num("AD_User_ID"));
++		check(user != null && user.getAD_Client_ID() == getAD_Client_ID(), "User bukan milik tenant ini");
++		if (str("Name").isEmpty())
++			set("Name", user.getName());
++		check(count("SELECT COUNT(*) FROM HSE_PersonnelTemplate WHERE AD_User_ID=? AND HSE_PersonnelTemplate_ID<>?"
++				+ " AND IsActive='Y' AND COALESCE(CertificateName,'')=? AND COALESCE(CertificateNo,'')=?",
++				num("AD_User_ID"), get_ID(), str("CertificateName"), str("CertificateNo")) == 0,
++				"User dengan sertifikat yang sama sudah terdaftar");
++		return true;
++	}
++}
+diff --git a/src/org/nsoft/hse/setup/Dictionary.java b/src/org/nsoft/hse/setup/Dictionary.java
+index f7a8175..d376c43 100644
+--- a/src/org/nsoft/hse/setup/Dictionary.java
++++ b/src/org/nsoft/hse/setup/Dictionary.java
+@@ -124,6 +124,10 @@ final class Dictionary {
+ 		table("HSE_EquipmentTemplate", "HSE Equipment Template",
+ 			"PermitType|Permit Type|l:HSE_PermitType|M", "SeqNo|Sequence|i|M", "Name|Name|s255|MI",
+ 			"IsCertificateRequired|Wajib Sertifikat|y| D=Y"),
++		table("HSE_PersonnelTemplate", "HSE Personnel Template",
++			"AD_User_ID|User|fk|M", "Name|Name|s255|MI", "PersonnelRole|Peran|s60", "CompanyName|Perusahaan|s120",
++			"CertificateName|Nama Sertifikat|s120|I", "CertificateNo|No Sertifikat|s60",
++			"CertificateExpiry|Berlaku Sampai|d"),
+ 		table("HSE_ManHours", "HSE Man Hours",
+ 			"DateDoc|Document Date|d|MI", "ManHours|Man Hours|n|M", "Description|Description|s255"),
+ 		doc("HSE_HIRA", "HIRA", "HSE_HiraStatus", "DR",
+@@ -153,7 +157,8 @@ final class Dictionary {
+ 			"IsCertificateRequired|Wajib Sertifikat|y", "IsCertified|Sudah Bersertifikat|y",
+ 			"CertificateNo|No Sertifikat|s60", "CertificateExpiry|Berlaku Sampai|d", "Note|Note|t"),
+ 		table("HSE_PermitPersonnel", "Permit Personnel",
+-			"HSE_Permit_ID|Permit|fk|MP", "SeqNo|Sequence|i|M", "Name|Name|s255|MI", "AD_User_ID|User|fk",
++			"HSE_Permit_ID|Permit|fk|MP", "SeqNo|Sequence|i|M", "HSE_PersonnelTemplate_ID|Personil Terdaftar|fk",
++			"Name|Name|s255|MI", "AD_User_ID|User|fk|R", "CertificateName|Nama Sertifikat|s120",
+ 			"PersonnelRole|Peran|s60", "CompanyName|Perusahaan|s120", "CertificateNo|No Sertifikat|s60",
+ 			"CertificateExpiry|Berlaku Sampai|d", "Note|Note|t"),
+ 		table("HSE_PermitMonitor", "Permit Monitoring",
+@@ -226,6 +231,7 @@ final class Dictionary {
+ 		w("HSE Approval Matrix", false, "HSE_ApprovalMatrix", "Approval Matrix"),
+ 		w("HSE Checklist Template", false, "HSE_ChecklistTemplate", "Template"),
+ 		w("HSE Equipment Template", false, "HSE_EquipmentTemplate", "Template"),
++		w("HSE Personnel Template", false, "HSE_PersonnelTemplate", "Personil"),
+ 		w("HSE Man Hours", false, "HSE_ManHours", "Man Hours"));
+ 
+ 	/** Tabel bernomor dokumen -> prefix. */
+diff --git a/src/org/nsoft/hse/setup/HSESetup.java b/src/org/nsoft/hse/setup/HSESetup.java
+index 6b34f6f..8a12ba3 100644
+--- a/src/org/nsoft/hse/setup/HSESetup.java
++++ b/src/org/nsoft/hse/setup/HSESetup.java
+@@ -60,6 +60,7 @@ public class HSESetup extends SvrProcess {
+ 		retireColumn("HSE_Permit", "Personnel"); // diganti tab Personil
+ 		keepEditableAfterComplete();
+ 		createWindows(tables);
++		arrangePersonnelTab();
+ 		createWorkflows(tables);
+ 		createRoleProcess();
+ 		menuForRoleProcess();
+@@ -99,6 +100,22 @@ public class HSESetup extends SvrProcess {
+ 		addLog("Teks Personnel lama dipindahkan: " + rows.size() + " permit");
+ 	}
+ 
++	/** Urutan field tab Personil; kolom baru jika tidak diatur akan jatuh di paling akhir. */
++	private void arrangePersonnelTab() {
++		String[] order = { "SeqNo", "HSE_PersonnelTemplate_ID", "Name", "AD_User_ID", "PersonnelRole", "CompanyName",
++				"CertificateName", "CertificateNo", "CertificateExpiry", "Note" };
++		String where = " AND AD_Column_ID IN (SELECT c.AD_Column_ID FROM AD_Column c JOIN AD_Table t"
++				+ " ON (t.AD_Table_ID=c.AD_Table_ID) WHERE t.TableName='HSE_PermitPersonnel' AND c.ColumnName=?)";
++		for (int i = 0; i < order.length; i++) {
++			int seqNo = (i + 1) * 10;
++			DB.executeUpdateEx("UPDATE AD_Field SET SeqNo=?, SeqNoGrid=? WHERE IsDisplayed='Y'" + where,
++					new Object[] { seqNo, seqNo, order[i] }, get_TrxName());
++		}
++		// user internal hanya terisi lewat Personil Terdaftar
++		DB.executeUpdateEx("UPDATE AD_Field SET IsReadOnly='Y' WHERE IsActive='Y'" + where,
++				new Object[] { "AD_User_ID" }, get_TrxName());
++	}
++
+ 	/** Diisi setelah permit Complete (Processed=Y), jadi harus tetap bisa diubah di window. */
+ 	private void keepEditableAfterComplete() {
+ 		DB.executeUpdateEx("UPDATE AD_Column SET IsAlwaysUpdateable='Y'"

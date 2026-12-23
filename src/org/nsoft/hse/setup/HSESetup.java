@@ -60,6 +60,7 @@ public class HSESetup extends SvrProcess {
 		retireColumn("HSE_Permit", "Personnel"); // diganti tab Personil
 		keepEditableAfterComplete();
 		createWindows(tables);
+		arrangePersonnelTab();
 		createWorkflows(tables);
 		createRoleProcess();
 		menuForRoleProcess();
@@ -97,6 +98,22 @@ public class HSESetup extends SvrProcess {
 					get_TrxName());
 		}
 		addLog("Teks Personnel lama dipindahkan: " + rows.size() + " permit");
+	}
+
+	/** Urutan field tab Personil; kolom baru jika tidak diatur akan jatuh di paling akhir. */
+	private void arrangePersonnelTab() {
+		String[] order = { "SeqNo", "HSE_PersonnelTemplate_ID", "Name", "AD_User_ID", "PersonnelRole", "CompanyName",
+				"CertificateName", "CertificateNo", "CertificateExpiry", "Note" };
+		String where = " AND AD_Column_ID IN (SELECT c.AD_Column_ID FROM AD_Column c JOIN AD_Table t"
+				+ " ON (t.AD_Table_ID=c.AD_Table_ID) WHERE t.TableName='HSE_PermitPersonnel' AND c.ColumnName=?)";
+		for (int i = 0; i < order.length; i++) {
+			int seqNo = (i + 1) * 10;
+			DB.executeUpdateEx("UPDATE AD_Field SET SeqNo=?, SeqNoGrid=? WHERE IsDisplayed='Y'" + where,
+					new Object[] { seqNo, seqNo, order[i] }, get_TrxName());
+		}
+		// user internal hanya terisi lewat Personil Terdaftar
+		DB.executeUpdateEx("UPDATE AD_Field SET IsReadOnly='Y' WHERE IsActive='Y'" + where,
+				new Object[] { "AD_User_ID" }, get_TrxName());
 	}
 
 	/** Diisi setelah permit Complete (Processed=Y), jadi harus tetap bisa diubah di window. */

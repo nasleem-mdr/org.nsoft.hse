@@ -124,6 +124,10 @@ final class Dictionary {
 		table("HSE_EquipmentTemplate", "HSE Equipment Template",
 			"PermitType|Permit Type|l:HSE_PermitType|M", "SeqNo|Sequence|i|M", "Name|Name|s255|MI",
 			"IsCertificateRequired|Wajib Sertifikat|y| D=Y"),
+		table("HSE_PersonnelTemplate", "HSE Personnel Template",
+			"AD_User_ID|User|fk|M", "Name|Name|s255|MI", "PersonnelRole|Peran|s60", "CompanyName|Perusahaan|s120",
+			"CertificateName|Nama Sertifikat|s120|I", "CertificateNo|No Sertifikat|s60",
+			"CertificateExpiry|Berlaku Sampai|d"),
 		table("HSE_ManHours", "HSE Man Hours",
 			"DateDoc|Document Date|d|MI", "ManHours|Man Hours|n|M", "Description|Description|s255"),
 		doc("HSE_HIRA", "HIRA", "HSE_HiraStatus", "DR",
@@ -153,7 +157,8 @@ final class Dictionary {
 			"IsCertificateRequired|Wajib Sertifikat|y", "IsCertified|Sudah Bersertifikat|y",
 			"CertificateNo|No Sertifikat|s60", "CertificateExpiry|Berlaku Sampai|d", "Note|Note|t"),
 		table("HSE_PermitPersonnel", "Permit Personnel",
-			"HSE_Permit_ID|Permit|fk|MP", "SeqNo|Sequence|i|M", "Name|Name|s255|MI", "AD_User_ID|User|fk",
+			"HSE_Permit_ID|Permit|fk|MP", "SeqNo|Sequence|i|M", "HSE_PersonnelTemplate_ID|Personil Terdaftar|fk",
+			"Name|Name|s255|MI", "AD_User_ID|User|fk|R", "CertificateName|Nama Sertifikat|s120",
 			"PersonnelRole|Peran|s60", "CompanyName|Perusahaan|s120", "CertificateNo|No Sertifikat|s60",
 			"CertificateExpiry|Berlaku Sampai|d", "Note|Note|t"),
 		table("HSE_PermitMonitor", "Permit Monitoring",
@@ -226,6 +231,7 @@ final class Dictionary {
 		w("HSE Approval Matrix", false, "HSE_ApprovalMatrix", "Approval Matrix"),
 		w("HSE Checklist Template", false, "HSE_ChecklistTemplate", "Template"),
 		w("HSE Equipment Template", false, "HSE_EquipmentTemplate", "Template"),
+		w("HSE Personnel Template", false, "HSE_PersonnelTemplate", "Personil"),
 		w("HSE Man Hours", false, "HSE_ManHours", "Man Hours"));
 
 	/** Tabel bernomor dokumen -> prefix. */
