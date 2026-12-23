@@ -26,7 +26,7 @@ Hasil: `target/org.nsoft.hse-13.0.0-SNAPSHOT.jar`. Install lewat OSGi console / 
 
 ## Opsi: buat database lewat SQL
 `sql/HSE_database.sql` membuat tabel, constraint, dan view. Jalankan sebelum `HSE_Setup` jika ingin DDL
-diterapkan manual/direview dulu (`HSE_Setup` hanya menambah kolom yang belum ada). Skrip ini tidak
+diterapkan manual/direview dulu (`HSE_Setup` hanya menambah kolom yang belum ada). Skrip ini(HSE_database.sql) tidak
 membuat window, menu, atau sequence; bagian itu tetap dari `HSE_Setup`.
 Jika anda memerlukan sample transaksi, tersedia HSE_sample_config.sql dan HSE_sample_data.sql, dan jika anda memerlukan Workflow Standar IDempiere untuk handle Workflow HSE (Start->DocAuto->DocPrepare->Do complete) eksekusi juga HSE_Workflow_Standard.sql, silahkan eksekusi langsung di database setelah anda menjalankan HSE_Setup.
 Skrip diuji di PostgreSQL 16 dengan tabel inti tiruan, belum di database iDempiere asli.
