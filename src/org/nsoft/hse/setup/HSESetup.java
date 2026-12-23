@@ -58,6 +58,7 @@ public class HSESetup extends SvrProcess {
 		retireColumn("HSE_Permit", "Equipment"); // diganti tab Equipment
 		movePersonnelText();
 		retireColumn("HSE_Permit", "Personnel"); // diganti tab Personil
+		keepEditableAfterComplete();
 		createWindows(tables);
 		createWorkflows(tables);
 		createRoleProcess();
@@ -96,6 +97,14 @@ public class HSESetup extends SvrProcess {
 					get_TrxName());
 		}
 		addLog("Teks Personnel lama dipindahkan: " + rows.size() + " permit");
+	}
+
+	/** Diisi setelah permit Complete (Processed=Y), jadi harus tetap bisa diubah di window. */
+	private void keepEditableAfterComplete() {
+		DB.executeUpdateEx("UPDATE AD_Column SET IsAlwaysUpdateable='Y'"
+				+ " WHERE ColumnName IN ('StatusNote','ClosureNote','IsWorkAreaChecked')"
+				+ " AND AD_Table_ID IN (SELECT AD_Table_ID FROM AD_Table WHERE TableName='HSE_Permit')",
+				get_TrxName());
 	}
 
 	/** Nonaktifkan field dan kolom lama; kolom database dan isinya tidak dihapus. */

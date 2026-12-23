@@ -130,6 +130,7 @@ public class MPermit extends MHSEWorkflowDoc {
 	protected void validateClose() {
 		check(status().equals("CR"), "Ubah status ke Closure Review dulu");
 		check(yes("IsWorkAreaChecked"), "Area kerja belum diverifikasi");
+		require("ClosureNote", "Catatan penutupan");
 	}
 
 	@Override
