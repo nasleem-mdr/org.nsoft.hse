@@ -1,7 +1,10 @@
 # org.nsoft.hse — HSE IDempiere Plugin 
 
 ## Description 
-- Ini adalah plugin 
+- Ini adalah plugin HSE(Health, Safety, and Environment).
+- Aplikasi HSE ini dibangun sebagai sebuah modul terintegrasi di dalam iDempiere, bukan sekadar aplikasi untuk mengganti formulir manual menjadi formulir digital.
+- Tujuan utamanya adalah membangun sistem pengendalian risiko keselamatan kerja, pemantauan aktivitas operasional, pelaporan kejadian, dan pengambilan keputusan manajemen berbasis data HSE secara real-time.
+- Seluruh aktivitas HSE harus saling terhubung dan mempunyai referensi ke aktivitas bisnis atau operasional perusahaan.
 
 ## Build dengan Maven (JDK 17)
     cd workspace/idempiere && mvn install          # cukup sekali
