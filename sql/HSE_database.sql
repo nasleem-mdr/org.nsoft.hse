@@ -295,7 +295,6 @@ CREATE TABLE HSE_Permit (
     C_BPartner_ID                  NUMERIC(10),
     StartTime                      TIMESTAMP NOT NULL,
     EndTime                        TIMESTAMP NOT NULL,
-    Personnel                      VARCHAR(2000),
     SimultaneousOps                VARCHAR(2000),
     PPE                            VARCHAR(2000),
     Isolation                      VARCHAR(2000),

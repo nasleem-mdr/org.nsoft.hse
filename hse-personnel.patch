@@ -1,0 +1,74 @@
+diff --git a/sql/HSE_database.sql b/sql/HSE_database.sql
+index f72a91f..d22d515 100644
+--- a/sql/HSE_database.sql
++++ b/sql/HSE_database.sql
+@@ -295,7 +295,6 @@ CREATE TABLE HSE_Permit (
+     C_BPartner_ID                  NUMERIC(10),
+     StartTime                      TIMESTAMP NOT NULL,
+     EndTime                        TIMESTAMP NOT NULL,
+-    Personnel                      VARCHAR(2000),
+     SimultaneousOps                VARCHAR(2000),
+     PPE                            VARCHAR(2000),
+     Isolation                      VARCHAR(2000),
+diff --git a/src/org/nsoft/hse/setup/Dictionary.java b/src/org/nsoft/hse/setup/Dictionary.java
+index b461f3b..f7a8175 100644
+--- a/src/org/nsoft/hse/setup/Dictionary.java
++++ b/src/org/nsoft/hse/setup/Dictionary.java
+@@ -142,7 +142,7 @@ final class Dictionary {
+ 			"HIRAExceptionReason|HIRA Exception Reason|t", "Description|Description|t|MI", "WorkLocation|Work Location|s255|M",
+ 			"Requester_ID|Requester|ref:HSE_User|M D=@#AD_User_ID@", "WorkSupervisor_ID|Work Supervisor|ref:HSE_User|M",
+ 			"HSEOfficer_ID|HSE Officer|ref:HSE_User", "C_BPartner_ID|Contractor|fk", "StartTime|Start Time|dt|M",
+-			"EndTime|End Time|dt|M", "Personnel|Personnel|t", "SimultaneousOps|Simultaneous Operations|t",
++			"EndTime|End Time|dt|M", "SimultaneousOps|Simultaneous Operations|t",
+ 			"PPE|PPE|t", "Isolation|Isolation / LOTO|t", "GasTest|Gas Test|t", "EmergencyPlan|Emergency Plan|t",
+ 			"IsWorkAreaChecked|Work Area Checked|y", "ClosureNote|Closure Note|t", CHANGE + "HSE_Permit_Status"),
+ 		table("HSE_PermitLine", "Permit Checklist",
+diff --git a/src/org/nsoft/hse/setup/HSESetup.java b/src/org/nsoft/hse/setup/HSESetup.java
+index 738fc83..46c1934 100644
+--- a/src/org/nsoft/hse/setup/HSESetup.java
++++ b/src/org/nsoft/hse/setup/HSESetup.java
+@@ -56,6 +56,8 @@ public class HSESetup extends SvrProcess {
+ 		for (String sql : Dictionary.VIEWS)
+ 			executeRaw(sql);
+ 		retireColumn("HSE_Permit", "Equipment"); // diganti tab Equipment
++		movePersonnelText();
++		retireColumn("HSE_Permit", "Personnel"); // diganti tab Personil
+ 		createWindows(tables);
+ 		createWorkflows(tables);
+ 		createRoleProcess();
+@@ -67,6 +69,35 @@ public class HSESetup extends SvrProcess {
+ 				+ " Logout lalu login kembali.";
+ 	}
+ 
++	/** Teks Personnel lama di header menjadi satu baris Personil; aman dijalankan ulang. */
++	private void movePersonnelText() {
++		// instalasi baru tidak punya kolom lama
++		if (find("AD_Column", "ColumnName='Personnel' AND AD_Table_ID IN"
++				+ " (SELECT AD_Table_ID FROM AD_Table WHERE TableName='HSE_Permit')") <= 0)
++			return;
++		List<List<Object>> rows = DB.getSQLArrayObjectsEx(get_TrxName(),
++				"SELECT p.HSE_Permit_ID, p.AD_Client_ID, p.AD_Org_ID, p.Personnel FROM HSE_Permit p"
++				+ " WHERE TRIM(p.Personnel)<>'' AND NOT EXISTS (SELECT 1 FROM HSE_PermitPersonnel x"
++				+ " WHERE x.HSE_Permit_ID=p.HSE_Permit_ID)");
++		if (rows == null)
++			return;
++		for (List<Object> row : rows) {
++			int permitId = ((Number) row.get(0)).intValue();
++			int clientId = ((Number) row.get(1)).intValue();
++			String text = row.get(3).toString();
++			// SQL langsung: permit yang sudah diajukan menolak baris baru lewat model
++			DB.executeUpdateEx("INSERT INTO HSE_PermitPersonnel (HSE_PermitPersonnel_ID, HSE_PermitPersonnel_UU,"
++					+ " AD_Client_ID, AD_Org_ID, IsActive, Created, CreatedBy, Updated, UpdatedBy,"
++					+ " HSE_Permit_ID, SeqNo, Name, Note)"
++					+ " VALUES (?, generate_uuid(), ?, ?, 'Y', getDate(), ?, getDate(), ?, ?, 10, ?, ?)",
++					new Object[] { DB.getNextID(clientId, "HSE_PermitPersonnel", get_TrxName()), clientId,
++							((Number) row.get(2)).intValue(), getAD_User_ID(), getAD_User_ID(), permitId,
++							text.substring(0, Math.min(text.length(), 255)), text },
++					get_TrxName());
++		}
++		addLog("Teks Personnel lama dipindahkan: " + rows.size() + " permit");
++	}
++
+ 	/** Nonaktifkan field dan kolom lama; kolom database dan isinya tidak dihapus. */
+ 	private void retireColumn(String tableName, String columnName) {
+ 		int id = find("AD_Column", "ColumnName=? AND AD_Table_ID IN (SELECT AD_Table_ID FROM AD_Table WHERE TableName=?)",

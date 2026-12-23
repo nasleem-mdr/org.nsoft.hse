@@ -56,6 +56,8 @@ public class HSESetup extends SvrProcess {
 		for (String sql : Dictionary.VIEWS)
 			executeRaw(sql);
 		retireColumn("HSE_Permit", "Equipment"); // diganti tab Equipment
+		movePersonnelText();
+		retireColumn("HSE_Permit", "Personnel"); // diganti tab Personil
 		createWindows(tables);
 		createWorkflows(tables);
 		createRoleProcess();
@@ -65,6 +67,35 @@ public class HSESetup extends SvrProcess {
 		CacheMgt.get().reset();
 		return "Setup HSE selesai: " + tables.size() + " tabel, " + Dictionary.WINDOWS.size() + " window."
 				+ " Logout lalu login kembali.";
+	}
+
+	/** Teks Personnel lama di header menjadi satu baris Personil; aman dijalankan ulang. */
+	private void movePersonnelText() {
+		// instalasi baru tidak punya kolom lama
+		if (find("AD_Column", "ColumnName='Personnel' AND AD_Table_ID IN"
+				+ " (SELECT AD_Table_ID FROM AD_Table WHERE TableName='HSE_Permit')") <= 0)
+			return;
+		List<List<Object>> rows = DB.getSQLArrayObjectsEx(get_TrxName(),
+				"SELECT p.HSE_Permit_ID, p.AD_Client_ID, p.AD_Org_ID, p.Personnel FROM HSE_Permit p"
+				+ " WHERE TRIM(p.Personnel)<>'' AND NOT EXISTS (SELECT 1 FROM HSE_PermitPersonnel x"
+				+ " WHERE x.HSE_Permit_ID=p.HSE_Permit_ID)");
+		if (rows == null)
+			return;
+		for (List<Object> row : rows) {
+			int permitId = ((Number) row.get(0)).intValue();
+			int clientId = ((Number) row.get(1)).intValue();
+			String text = row.get(3).toString();
+			// SQL langsung: permit yang sudah diajukan menolak baris baru lewat model
+			DB.executeUpdateEx("INSERT INTO HSE_PermitPersonnel (HSE_PermitPersonnel_ID, HSE_PermitPersonnel_UU,"
+					+ " AD_Client_ID, AD_Org_ID, IsActive, Created, CreatedBy, Updated, UpdatedBy,"
+					+ " HSE_Permit_ID, SeqNo, Name, Note)"
+					+ " VALUES (?, generate_uuid(), ?, ?, 'Y', getDate(), ?, getDate(), ?, ?, 10, ?, ?)",
+					new Object[] { DB.getNextID(clientId, "HSE_PermitPersonnel", get_TrxName()), clientId,
+							((Number) row.get(2)).intValue(), getAD_User_ID(), getAD_User_ID(), permitId,
+							text.substring(0, Math.min(text.length(), 255)), text },
+					get_TrxName());
+		}
+		addLog("Teks Personnel lama dipindahkan: " + rows.size() + " permit");
 	}
 
 	/** Nonaktifkan field dan kolom lama; kolom database dan isinya tidak dihapus. */

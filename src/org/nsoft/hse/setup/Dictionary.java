@@ -142,7 +142,7 @@ final class Dictionary {
 			"HIRAExceptionReason|HIRA Exception Reason|t", "Description|Description|t|MI", "WorkLocation|Work Location|s255|M",
 			"Requester_ID|Requester|ref:HSE_User|M D=@#AD_User_ID@", "WorkSupervisor_ID|Work Supervisor|ref:HSE_User|M",
 			"HSEOfficer_ID|HSE Officer|ref:HSE_User", "C_BPartner_ID|Contractor|fk", "StartTime|Start Time|dt|M",
-			"EndTime|End Time|dt|M", "Personnel|Personnel|t", "SimultaneousOps|Simultaneous Operations|t",
+			"EndTime|End Time|dt|M", "SimultaneousOps|Simultaneous Operations|t",
 			"PPE|PPE|t", "Isolation|Isolation / LOTO|t", "GasTest|Gas Test|t", "EmergencyPlan|Emergency Plan|t",
 			"IsWorkAreaChecked|Work Area Checked|y", "ClosureNote|Closure Note|t", CHANGE + "HSE_Permit_Status"),
 		table("HSE_PermitLine", "Permit Checklist",
