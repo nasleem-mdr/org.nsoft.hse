@@ -39,6 +39,12 @@ public class MHira extends MHSEWorkflowDoc {
 	}
 
 	@Override
+	protected String completionError() {
+		return count("SELECT COUNT(*) FROM HSE_HIRALine WHERE HSE_HIRA_ID=? AND IsActive='Y'"
+				+ " AND IsResidualAcceptable='N'", get_ID()) > 0 ? "Masih ada risiko residual yang tidak dapat diterima" : null;
+	}
+
+	@Override
 	protected String approvalError(int step, int userId) {
 		if (userId == getCreatedBy())
 			return "Pembuat HIRA tidak boleh menyetujui sendiri";

@@ -24,7 +24,8 @@ public class HSESetup extends SvrProcess {
 
 	/** Window selain dua daftar ini masuk grup Transaction. */
 	private static final Set<String> MASTER_WINDOWS = Set.of(
-			"HSE Risk Matrix", "HSE Approval Matrix", "HSE Checklist Template");
+			"HSE Risk Matrix", "HSE Approval Matrix", "HSE Checklist Template",
+			"HSE Equipment Template");
 	private static final Set<String> REPORT_WINDOWS = Set.of(
 			"HSE KPI", "HSE CAPA Overdue", "HSE Permit Aktif", "HSE Status History");
 
@@ -54,6 +55,7 @@ public class HSESetup extends SvrProcess {
 			addForeignKey(column);
 		for (String sql : Dictionary.VIEWS)
 			executeRaw(sql);
+		retireColumn("HSE_Permit", "Equipment"); // diganti tab Equipment
 		createWindows(tables);
 		createWorkflows(tables);
 		createRoleProcess();
@@ -63,6 +65,16 @@ public class HSESetup extends SvrProcess {
 		CacheMgt.get().reset();
 		return "Setup HSE selesai: " + tables.size() + " tabel, " + Dictionary.WINDOWS.size() + " window."
 				+ " Logout lalu login kembali.";
+	}
+
+	/** Nonaktifkan field dan kolom lama; kolom database dan isinya tidak dihapus. */
+	private void retireColumn(String tableName, String columnName) {
+		int id = find("AD_Column", "ColumnName=? AND AD_Table_ID IN (SELECT AD_Table_ID FROM AD_Table WHERE TableName=?)",
+				columnName, tableName);
+		if (id <= 0)
+			return;
+		DB.executeUpdateEx("UPDATE AD_Field SET IsActive='N' WHERE AD_Column_ID=?", new Object[] { id }, get_TrxName());
+		DB.executeUpdateEx("UPDATE AD_Column SET IsActive='N' WHERE AD_Column_ID=?", new Object[] { id }, get_TrxName());
 	}
 
 	private int find(String table, String where, Object... params) {

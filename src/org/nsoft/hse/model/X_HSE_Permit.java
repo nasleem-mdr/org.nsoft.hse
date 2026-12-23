@@ -357,18 +357,6 @@ public class X_HSE_Permit extends PO implements I_HSE_Permit, I_Persistent
 	}
 
 	@Override
-	public void setEquipment (String Equipment)
-	{
-		set_Value (COLUMNNAME_Equipment, Equipment);
-	}
-
-	@Override
-	public String getEquipment()
-	{
-		return (String)get_Value(COLUMNNAME_Equipment);
-	}
-
-	@Override
 	public void setPersonnel (String Personnel)
 	{
 		set_Value (COLUMNNAME_Personnel, Personnel);

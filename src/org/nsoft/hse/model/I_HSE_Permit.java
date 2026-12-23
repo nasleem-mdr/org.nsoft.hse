@@ -144,11 +144,6 @@ public interface I_HSE_Permit
 	public void setEndTime (Timestamp EndTime);
 	public Timestamp getEndTime();
 
-    /** Column name Equipment */
-    public static final String COLUMNNAME_Equipment = "Equipment";
-	public void setEquipment (String Equipment);
-	public String getEquipment();
-
     /** Column name Personnel */
     public static final String COLUMNNAME_Personnel = "Personnel";
 	public void setPersonnel (String Personnel);

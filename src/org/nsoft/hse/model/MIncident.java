@@ -58,6 +58,11 @@ public class MIncident extends MHSEWorkflowDoc {
 	}
 
 	@Override
+	protected String completionError() {
+		return openCapa() > 0 ? "Masih ada CAPA yang belum Closed" : null;
+	}
+
+	@Override
 	protected String approvalError(int step, int userId) {
 		if (userId == getCreatedBy())
 			return "Pelapor tidak boleh menyetujui penutupan sendiri";

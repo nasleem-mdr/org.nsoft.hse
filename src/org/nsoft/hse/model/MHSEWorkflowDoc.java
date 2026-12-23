@@ -61,6 +61,15 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 	protected String closedStatus() { return completedStatus(); }
 	protected void validateClose() {}
 
+	/** Aturan bisnis yang tetap diperiksa saat Complete bila workflow tanpa node approval. */
+	protected String completionError() { return null; }
+
+	/** 0 bila workflow tombol dokumen tidak punya node approval (User Choice). */
+	private int approvalSteps() {
+		return count("SELECT COUNT(*) FROM AD_WF_Node n JOIN AD_Process p ON (p.AD_Workflow_ID=n.AD_Workflow_ID)"
+				+ " WHERE p.Value=? AND n.Action='C' AND n.IsActive='Y'", tableName() + "_Workflow") == 0 ? 0 : requiredSteps();
+	}
+
 	public String status() { return str(STATUS); }
 
 	private boolean submitted() {
@@ -138,7 +147,8 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 	public String prepareIt() {
 		byEngine = true;
 		validatePrepare();
-		for (int i = 0; i < requiredSteps(); i++) {
+		int steps = approvalSteps();
+		for (int i = 0; i < steps; i++) {
 			Step step = steps().get(i);
 			if (step.userColumn() == null)
 				check(roleOf(step.responsible()) > 0, "Role untuk '" + step.responsible()
@@ -146,7 +156,8 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 		}
 		set("ApprovalStep", 0);
 		set("IsApproved", false);
-		set(STATUS, steps().get(0).waitingStatus());
+		if (steps > 0)
+			set(STATUS, steps().get(0).waitingStatus());
 		set("DocAction", ACTION_Complete);
 		return STATUS_InProgress;
 	}
@@ -160,7 +171,7 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 		byEngine = true;
 		boolean manual = yes("IsApproved");
 		int index = num("ApprovalStep");
-		if (index >= requiredSteps())
+		if (index >= approvalSteps())
 			return true;
 		Step step = steps().get(index);
 		int user = Env.getAD_User_ID(getCtx());
@@ -214,7 +225,7 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 	public boolean rejectIt() {
 		byEngine = true;
 		int index = num("ApprovalStep");
-		if (index < requiredSteps()) {
+		if (index < approvalSteps()) {
 			String column = steps().get(index).userColumn();
 			check(column == null || Env.getAD_User_ID(getCtx()) == num(column), "Anda tidak berwenang menolak");
 		}
@@ -230,7 +241,12 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 	@Override
 	public String completeIt() {
 		byEngine = true;
-		check(num("ApprovalStep") >= requiredSteps(), "Dokumen harus disetujui lewat workflow");
+		int steps = approvalSteps();
+		check(num("ApprovalStep") >= steps, "Dokumen harus disetujui lewat workflow");
+		if (steps == 0) {
+			String error = completionError();
+			check(error == null, error);
+		}
 		set(STATUS, completedStatus());
 		set("IsApproved", true);
 		set("Processed", true);

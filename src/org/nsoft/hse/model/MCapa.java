@@ -52,6 +52,12 @@ public class MCapa extends MHSEWorkflowDoc implements org.compiere.process.DocOp
 	}
 
 	@Override
+	protected String completionError() {
+		return str("VerificationResult").isEmpty() || str("Effectiveness").isEmpty()
+				? "Isi Verification Result dan Effectiveness sebelum Complete" : null;
+	}
+
+	@Override
 	protected String approvalError(int step, int userId) {
 		if (userId == num("PIC_ID"))
 			return "PIC tidak boleh memverifikasi tindakannya sendiri";

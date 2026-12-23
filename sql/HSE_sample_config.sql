@@ -33,6 +33,7 @@ BEGIN
 
     -- RESET konfigurasi HSE milik client ini
     DELETE FROM HSE_ChecklistTemplate WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_EquipmentTemplate WHERE AD_Client_ID = v_client;
     DELETE FROM HSE_ApprovalMatrix WHERE AD_Client_ID = v_client;
     DELETE FROM HSE_RiskMatrix WHERE AD_Client_ID = v_client;
 
@@ -74,6 +75,19 @@ BEGIN
     ) AS x(ptype, seqno, name)
     WHERE NOT EXISTS (SELECT 1 FROM HSE_ChecklistTemplate t WHERE t.AD_Client_ID = v_client AND t.AD_Org_ID = v_org
         AND t.PermitType = x.ptype AND t.SeqNo = x.seqno);
+
+    -- 4. Equipment Template per Permit Type
+    INSERT INTO HSE_EquipmentTemplate (HSE_EquipmentTemplate_ID, HSE_EquipmentTemplate_UU, AD_Client_ID, AD_Org_ID,
+        CreatedBy, UpdatedBy, PermitType, SeqNo, Name, IsCertificateRequired)
+    SELECT pg_temp.hse_id('HSE_EquipmentTemplate'), generate_uuid(), v_client, v_org, v_user, v_user,
+        x.ptype, x.seqno, x.name, x.cert
+    FROM (VALUES
+        ('HW', 10, 'Mesin las', 'Y'), ('HW', 20, 'APAR', 'Y'), ('HW', 30, 'Gerinda tangan', 'N'),
+        ('WH', 10, 'Full body harness', 'Y'), ('WH', 20, 'Scaffolding', 'Y'),
+        ('CS', 10, 'Gas detector', 'Y'), ('CS', 20, 'Blower ventilasi', 'N'),
+        ('EL', 10, 'Voltage tester', 'Y'), ('EX', 10, 'Excavator', 'Y'),
+        ('LF', 10, 'Crane / hoist', 'Y'), ('LF', 20, 'Sling dan shackle', 'Y')
+    ) AS x(ptype, seqno, name, cert);
 END $$;
 
 COMMIT;

@@ -27,11 +27,13 @@ DROP TABLE IF EXISTS HSE_Incident CASCADE;
 DROP TABLE IF EXISTS HSE_SEO CASCADE;
 DROP TABLE IF EXISTS HSE_PermitMonitor CASCADE;
 DROP TABLE IF EXISTS HSE_PermitLine CASCADE;
+DROP TABLE IF EXISTS HSE_PermitEquipment CASCADE;
 DROP TABLE IF EXISTS HSE_Permit CASCADE;
 DROP TABLE IF EXISTS HSE_HIRALine CASCADE;
 DROP TABLE IF EXISTS HSE_HIRA CASCADE;
 DROP TABLE IF EXISTS HSE_ManHours CASCADE;
 DROP TABLE IF EXISTS HSE_ChecklistTemplate CASCADE;
+DROP TABLE IF EXISTS HSE_EquipmentTemplate CASCADE;
 DROP TABLE IF EXISTS HSE_ApprovalMatrix CASCADE;
 DROP TABLE IF EXISTS HSE_RiskMatrix CASCADE;
 DROP TABLE IF EXISTS HSE_WorkReference CASCADE;
@@ -147,6 +149,28 @@ CREATE TABLE HSE_ChecklistTemplate (
     CONSTRAINT fk_hse_checklisttemplate_createdby FOREIGN KEY (CreatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT fk_hse_checklisttemplate_updatedby FOREIGN KEY (UpdatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT hse_checklisttemplate_uuidx UNIQUE (HSE_ChecklistTemplate_UU)
+);
+
+CREATE TABLE HSE_EquipmentTemplate (
+    HSE_EquipmentTemplate_ID       NUMERIC(10) NOT NULL,
+    AD_Client_ID                   NUMERIC(10) NOT NULL,
+    AD_Org_ID                      NUMERIC(10) NOT NULL,
+    IsActive                       CHAR(1) DEFAULT 'Y' CHECK (IsActive IN ('Y','N')),
+    PermitType                     VARCHAR(3) NOT NULL,
+    SeqNo                          NUMERIC(10) NOT NULL,
+    Name                           VARCHAR(255) NOT NULL,
+    IsCertificateRequired                    CHAR(1) DEFAULT 'Y' CHECK (IsCertificateRequired IN ('Y','N')),
+    HSE_EquipmentTemplate_UU       VARCHAR(36),
+    Created                        TIMESTAMP DEFAULT now() NOT NULL,
+    Updated                        TIMESTAMP DEFAULT now() NOT NULL,
+    CreatedBy                      NUMERIC(10) NOT NULL,
+    UpdatedBy                      NUMERIC(10) NOT NULL,
+    CONSTRAINT hse_equipmenttemplate_key PRIMARY KEY (HSE_EquipmentTemplate_ID),
+    CONSTRAINT fk_hse_equipmenttemplate_ad_client_id FOREIGN KEY (AD_Client_ID) REFERENCES AD_Client(AD_Client_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_equipmenttemplate_ad_org_id FOREIGN KEY (AD_Org_ID) REFERENCES AD_Org(AD_Org_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_equipmenttemplate_createdby FOREIGN KEY (CreatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_equipmenttemplate_updatedby FOREIGN KEY (UpdatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT hse_equipmenttemplate_uuidx UNIQUE (HSE_EquipmentTemplate_UU)
 );
 
 CREATE TABLE HSE_ManHours (
@@ -270,7 +294,6 @@ CREATE TABLE HSE_Permit (
     C_BPartner_ID                  NUMERIC(10),
     StartTime                      TIMESTAMP NOT NULL,
     EndTime                        TIMESTAMP NOT NULL,
-    Equipment                      VARCHAR(2000),
     Personnel                      VARCHAR(2000),
     SimultaneousOps                VARCHAR(2000),
     PPE                            VARCHAR(2000),
@@ -335,6 +358,33 @@ CREATE TABLE HSE_PermitLine (
     CONSTRAINT fk_hse_permitline_createdby FOREIGN KEY (CreatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT fk_hse_permitline_updatedby FOREIGN KEY (UpdatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT hse_permitline_uuidx UNIQUE (HSE_PermitLine_UU)
+);
+
+CREATE TABLE HSE_PermitEquipment (
+    HSE_PermitEquipment_ID              NUMERIC(10) NOT NULL,
+    AD_Client_ID                   NUMERIC(10) NOT NULL,
+    AD_Org_ID                      NUMERIC(10) NOT NULL,
+    IsActive                       CHAR(1) DEFAULT 'Y' CHECK (IsActive IN ('Y','N')),
+    HSE_Permit_ID                  NUMERIC(10) NOT NULL,
+    SeqNo                          NUMERIC(10) NOT NULL,
+    Name                           VARCHAR(255) NOT NULL,
+    IsCertificateRequired          CHAR(1) CHECK (IsCertificateRequired IN ('Y','N')),
+    IsCertified                    CHAR(1) CHECK (IsCertified IN ('Y','N')),
+    CertificateNo                  VARCHAR(60),
+    CertificateExpiry              TIMESTAMP,
+    Note                           VARCHAR(2000),
+    HSE_PermitEquipment_UU              VARCHAR(36),
+    Created                        TIMESTAMP DEFAULT now() NOT NULL,
+    Updated                        TIMESTAMP DEFAULT now() NOT NULL,
+    CreatedBy                      NUMERIC(10) NOT NULL,
+    UpdatedBy                      NUMERIC(10) NOT NULL,
+    CONSTRAINT hse_permitequipment_key PRIMARY KEY (HSE_PermitEquipment_ID),
+    CONSTRAINT fk_hse_permitequipment_ad_client_id FOREIGN KEY (AD_Client_ID) REFERENCES AD_Client(AD_Client_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_permitequipment_ad_org_id FOREIGN KEY (AD_Org_ID) REFERENCES AD_Org(AD_Org_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_permitequipment_hse_permit_id FOREIGN KEY (HSE_Permit_ID) REFERENCES HSE_Permit(HSE_Permit_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_permitequipment_createdby FOREIGN KEY (CreatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_permitequipment_updatedby FOREIGN KEY (UpdatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT hse_permitequipment_uuidx UNIQUE (HSE_PermitEquipment_UU)
 );
 
 CREATE TABLE HSE_PermitMonitor (

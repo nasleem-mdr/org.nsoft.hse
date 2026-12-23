@@ -44,6 +44,7 @@ BEGIN
     DELETE FROM HSE_SEO WHERE AD_Client_ID = v_client;
     DELETE FROM HSE_PermitMonitor WHERE AD_Client_ID = v_client;
     DELETE FROM HSE_PermitLine WHERE AD_Client_ID = v_client;
+    DELETE FROM HSE_PermitEquipment WHERE AD_Client_ID = v_client;
     DELETE FROM HSE_Permit WHERE AD_Client_ID = v_client;
     DELETE FROM HSE_HIRALine WHERE AD_Client_ID = v_client;
     DELETE FROM HSE_HIRA WHERE AD_Client_ID = v_client;
@@ -108,6 +109,16 @@ BEGIN
         (40, 'Harness dan lifeline diperiksa', 'Y'),
         (50, 'Rambu peringatan dipasang', 'N')
     ) AS x(seqno, name, mandatory);
+
+    INSERT INTO HSE_PermitEquipment (HSE_PermitEquipment_ID, HSE_PermitEquipment_UU, AD_Client_ID, AD_Org_ID,
+        CreatedBy, UpdatedBy, HSE_Permit_ID, SeqNo, Name, IsCertificateRequired, IsCertified, CertificateNo, CertificateExpiry)
+    SELECT pg_temp.hse_id('HSE_PermitEquipment'), generate_uuid(), v_client, v_org, v_user, v_user,
+        v_permit, x.seqno, x.name, x.req, x.done, x.certno, x.expiry
+    FROM (VALUES
+        (10, 'Mesin las', 'Y', 'Y', 'CERT-LAS-001', current_date + 180),
+        (20, 'APAR', 'Y', 'Y', 'CERT-APAR-001', current_date + 90),
+        (30, 'Gerinda tangan', 'N', 'N', NULL, NULL::date)
+    ) AS x(seqno, name, req, done, certno, expiry);
 
     -- 4. SEO
     INSERT INTO HSE_SEO (HSE_SEO_ID, HSE_SEO_UU, AD_Client_ID, AD_Org_ID, CreatedBy, UpdatedBy,

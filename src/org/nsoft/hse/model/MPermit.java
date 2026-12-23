@@ -63,6 +63,15 @@ public class MPermit extends MHSEWorkflowDoc {
 				+ " AND IsMandatory='Y' AND IsChecked='N'", get_ID()) > 0 ? "Checklist wajib belum lengkap" : null;
 	}
 
+	/** Alat wajib sertifikat harus bernomor dan masih berlaku sampai permit selesai. */
+	private String equipmentError() {
+		return count("SELECT COUNT(*) FROM HSE_PermitEquipment e JOIN HSE_Permit p ON (p.HSE_Permit_ID=e.HSE_Permit_ID)"
+				+ " WHERE e.HSE_Permit_ID=? AND e.IsActive='Y' AND e.IsCertificateRequired='Y'"
+				+ " AND (COALESCE(e.IsCertified,'N')='N' OR e.CertificateNo IS NULL"
+				+ " OR e.CertificateExpiry < date_trunc('day', p.EndTime))", get_ID()) > 0
+				? "Sertifikat alat belum lengkap atau tidak berlaku sampai permit selesai" : null;
+	}
+
 	private String separationError(int userId) {
 		return userId == getCreatedBy() || userId == num("Requester_ID")
 				? "Pengaju tidak boleh menyetujui permit sendiri" : null;
@@ -75,12 +84,22 @@ public class MPermit extends MHSEWorkflowDoc {
 	}
 
 	@Override
+	protected String completionError() {
+		String error = prerequisiteError();
+		if (error == null)
+			error = checklistError();
+		return error != null ? error : equipmentError();
+	}
+
+	@Override
 	protected String approvalError(int step, int userId) {
 		String error = separationError(userId);
 		if (error == null)
 			error = prerequisiteError();
 		if (error == null)
 			error = checklistError();
+		if (error == null)
+			error = equipmentError();
 		return error;
 	}
 
@@ -97,6 +116,8 @@ public class MPermit extends MHSEWorkflowDoc {
 			String error = separationError(user);
 			check(error == null, error);
 			error = prerequisiteError();
+			check(error == null, error);
+			error = equipmentError();
 			check(error == null, error);
 			check(count("SELECT COUNT(*) FROM HSE_ApprovalMatrix WHERE IsActive='Y' AND AD_Client_ID=?"
 					+ " AND HSETable='HSE_Permit' AND ToStatus='AC' AND AD_Role_ID=?"
@@ -129,6 +150,22 @@ public class MPermit extends MHSEWorkflowDoc {
 					line.set("IsMandatory", "Y".equals(row.get(2).toString()));
 					line.set("IsChecked", false);
 					line.saveEx();
+				}
+			}
+			List<List<Object>> tools = org.compiere.util.DB.getSQLArrayObjectsEx(get_TrxName(),
+					"SELECT SeqNo, Name, IsCertificateRequired FROM HSE_EquipmentTemplate WHERE IsActive='Y' AND AD_Client_ID=?"
+					+ " AND AD_Org_ID IN (0,?) AND PermitType=? ORDER BY SeqNo",
+					getAD_Client_ID(), getAD_Org_ID(), str("PermitType"));
+			if (tools != null) {
+				for (List<Object> row : tools) {
+					MPermitEquipment tool = new MPermitEquipment(getCtx(), 0, get_TrxName());
+					tool.setAD_Org_ID(getAD_Org_ID());
+					tool.set("HSE_Permit_ID", get_ID());
+					tool.set("SeqNo", ((Number) row.get(0)).intValue());
+					tool.set("Name", row.get(1));
+					tool.set("IsCertificateRequired", "Y".equals(row.get(2).toString()));
+					tool.set("IsCertified", false);
+					tool.saveEx();
 				}
 			}
 		}
