@@ -1,9 +1,7 @@
-# org.nsoft.hse — HSE Terintegrasi (iDempiere 13, PostgreSQL)
+# org.nsoft.hse — HSE IDempiere Plugin 
 
-## Status verifikasi
-- Kode di-type-check terhadap source iDempiere `release-13` (0 error di kode plugin).
-- SQL view KPI diuji di PostgreSQL 16 dengan tabel tiruan.
-- BELUM dijalankan di server iDempiere. Uji di database non-produksi dan backup dulu.
+## Description 
+- Ini adalah plugin 
 
 ## Build dengan Maven (JDK 17)
     cd workspace/idempiere && mvn install          # cukup sekali
