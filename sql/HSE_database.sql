@@ -27,6 +27,7 @@ DROP TABLE IF EXISTS HSE_Incident CASCADE;
 DROP TABLE IF EXISTS HSE_SEO CASCADE;
 DROP TABLE IF EXISTS HSE_PermitMonitor CASCADE;
 DROP TABLE IF EXISTS HSE_PermitLine CASCADE;
+DROP TABLE IF EXISTS HSE_PermitPersonnel CASCADE;
 DROP TABLE IF EXISTS HSE_PermitEquipment CASCADE;
 DROP TABLE IF EXISTS HSE_Permit CASCADE;
 DROP TABLE IF EXISTS HSE_HIRALine CASCADE;
@@ -385,6 +386,35 @@ CREATE TABLE HSE_PermitEquipment (
     CONSTRAINT fk_hse_permitequipment_createdby FOREIGN KEY (CreatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT fk_hse_permitequipment_updatedby FOREIGN KEY (UpdatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT hse_permitequipment_uuidx UNIQUE (HSE_PermitEquipment_UU)
+);
+
+CREATE TABLE HSE_PermitPersonnel (
+    HSE_PermitPersonnel_ID              NUMERIC(10) NOT NULL,
+    AD_Client_ID                   NUMERIC(10) NOT NULL,
+    AD_Org_ID                      NUMERIC(10) NOT NULL,
+    IsActive                       CHAR(1) DEFAULT 'Y' CHECK (IsActive IN ('Y','N')),
+    HSE_Permit_ID                  NUMERIC(10) NOT NULL,
+    SeqNo                          NUMERIC(10) NOT NULL,
+    Name                           VARCHAR(255) NOT NULL,
+    AD_User_ID                     NUMERIC(10),
+    PersonnelRole                  VARCHAR(60),
+    CompanyName                    VARCHAR(120),
+    CertificateNo                  VARCHAR(60),
+    CertificateExpiry              TIMESTAMP,
+    Note                           VARCHAR(2000),
+    HSE_PermitPersonnel_UU              VARCHAR(36),
+    Created                        TIMESTAMP DEFAULT now() NOT NULL,
+    Updated                        TIMESTAMP DEFAULT now() NOT NULL,
+    CreatedBy                      NUMERIC(10) NOT NULL,
+    UpdatedBy                      NUMERIC(10) NOT NULL,
+    CONSTRAINT hse_permitpersonnel_key PRIMARY KEY (HSE_PermitPersonnel_ID),
+    CONSTRAINT fk_hse_permitpersonnel_ad_client_id FOREIGN KEY (AD_Client_ID) REFERENCES AD_Client(AD_Client_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_permitpersonnel_ad_org_id FOREIGN KEY (AD_Org_ID) REFERENCES AD_Org(AD_Org_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_permitpersonnel_hse_permit_id FOREIGN KEY (HSE_Permit_ID) REFERENCES HSE_Permit(HSE_Permit_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_permitpersonnel_ad_user_id FOREIGN KEY (AD_User_ID) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_permitpersonnel_createdby FOREIGN KEY (CreatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_permitpersonnel_updatedby FOREIGN KEY (UpdatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT hse_permitpersonnel_uuidx UNIQUE (HSE_PermitPersonnel_UU)
 );
 
 CREATE TABLE HSE_PermitMonitor (
