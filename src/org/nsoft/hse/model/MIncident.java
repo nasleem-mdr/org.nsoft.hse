@@ -6,7 +6,9 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
-public class MIncident extends MHSEDoc {
+import org.compiere.util.Env;
+
+public class MIncident extends MHSEWorkflowDoc {
 	private static final long serialVersionUID = 1L;
 
 	public MIncident(Properties ctx, int id, String trxName) { super(ctx, id, trxName); }
@@ -14,16 +16,17 @@ public class MIncident extends MHSEDoc {
 	public MIncident(Properties ctx, ResultSet rs, String trxName) { super(ctx, rs, trxName); }
 	@Override protected String tableName() { return "HSE_Incident"; }
 
-	@Override public String initialStatus() { return "RP"; }
+	/** Penanganan dikerjakan saat Draft; workflow menyetujui penutupan. */
+	@Override public List<Step> steps() { return List.of(new Step("HSE Manager", "PA", null)); }
+	@Override protected String initialStatus() { return "RP"; }
+	@Override protected String completedStatus() { return "CL"; }
+	@Override protected String rejectedStatus() { return "VF"; }
 
 	@Override
-	public Map<String, List<String>> flow() {
+	protected Map<String, List<String>> manualFlow() {
 		return Map.of("RP", List.of("AS"), "AS", List.of("IN"), "IN", List.of("AO"),
-				"AO", List.of("VF"), "VF", List.of("CL", "AO"));
+				"AO", List.of("VF"), "VF", List.of("AO"));
 	}
-
-	@Override protected Set<String> lockedStatuses() { return Set.of("CL"); }
-	@Override protected Set<String> editableWhenLocked() { return Set.of("ClosedBy_ID", "DateClosed"); }
 
 	@Override
 	protected void validateData() {
@@ -33,7 +36,7 @@ public class MIncident extends MHSEDoc {
 	}
 
 	@Override
-	protected void validateTransition(String from, String to) {
+	protected void validateManual(String from, String to) {
 		if (to.equals("IN"))
 			require("Classification", "Klasifikasi");
 		if (to.equals("AO") && from.equals("IN"))
@@ -42,10 +45,22 @@ public class MIncident extends MHSEDoc {
 		if (to.equals("VF"))
 			check(count("SELECT COUNT(*) FROM HSE_CAPA WHERE HSE_Incident_ID=? AND IsActive='Y'", get_ID()) > 0,
 					"Belum ada CAPA untuk incident ini");
-		if (to.equals("CL")) {
-			check(count("SELECT COUNT(*) FROM HSE_CAPA WHERE HSE_Incident_ID=? AND IsActive='Y' AND HSEStatus<>'CL'",
-					get_ID()) == 0, "Masih ada CAPA yang belum Closed");
-			stampClose();
-		}
+	}
+
+	private int openCapa() {
+		return count("SELECT COUNT(*) FROM HSE_CAPA WHERE HSE_Incident_ID=? AND IsActive='Y' AND HSEStatus<>'CL'", get_ID());
+	}
+
+	@Override
+	protected void validatePrepare() {
+		check(status().equals("VF"), "Status harus Verification sebelum diajukan untuk ditutup");
+		check(openCapa() == 0, "Masih ada CAPA yang belum Closed");
+	}
+
+	@Override
+	protected String approvalError(int step, int userId) {
+		if (userId == getCreatedBy())
+			return "Pelapor tidak boleh menyetujui penutupan sendiri";
+		return openCapa() > 0 ? "Masih ada CAPA yang belum Closed" : null;
 	}
 }

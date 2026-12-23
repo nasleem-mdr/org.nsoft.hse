@@ -6,7 +6,9 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
-public class MCapa extends MHSEDoc {
+import org.compiere.util.Env;
+
+public class MCapa extends MHSEWorkflowDoc implements org.compiere.process.DocOptions {
 	private static final long serialVersionUID = 1L;
 
 	public MCapa(Properties ctx, int id, String trxName) { super(ctx, id, trxName); }
@@ -14,37 +16,68 @@ public class MCapa extends MHSEDoc {
 	public MCapa(Properties ctx, ResultSet rs, String trxName) { super(ctx, rs, trxName); }
 	@Override protected String tableName() { return "HSE_CAPA"; }
 
-	@Override public String initialStatus() { return "OP"; }
+	/** Pengerjaan saat Draft; workflow memverifikasi hasilnya. */
+	@Override public List<Step> steps() { return List.of(new Step("HSE Officer", "PV", null)); }
+	@Override protected String initialStatus() { return "OP"; }
+	@Override protected String completedStatus() { return "CL"; }
+	@Override protected String rejectedStatus() { return "RO"; }
 
 	@Override
-	public Map<String, List<String>> flow() {
-		return Map.of("OP", List.of("AS"), "AS", List.of("IP"), "IP", List.of("PV"),
-				"PV", List.of("CL", "RO"), "CL", List.of("RO"), "RO", List.of("IP"));
+	protected Map<String, List<String>> manualFlow() {
+		return Map.of("OP", List.of("AS"), "AS", List.of("IP"), "RO", List.of("IP"));
 	}
 
-	@Override protected Set<String> lockedStatuses() { return Set.of("CL"); }
-	@Override protected Set<String> editableWhenLocked() { return Set.of("ClosedBy_ID", "DateClosed"); }
+	/** Diisi verifikator saat menunggu verifikasi. */
+	@Override
+	protected Set<String> editableAfterSubmit() {
+		return status().equals("PV") ? Set.of("VerificationResult", "Effectiveness") : Set.of();
+	}
 
 	@Override
-	protected void validateTransition(String from, String to) {
-		int user = org.compiere.util.Env.getAD_User_ID(getCtx());
+	protected void validateManual(String from, String to) {
 		if (to.equals("AS")) {
 			require("PIC_ID", "PIC");
 			require("DueDate", "Due date");
 		}
-		if (to.equals("PV")) {
-			require("ActionPlan", "Rencana tindakan");
-			boolean attached = count("SELECT COUNT(*) FROM AD_Attachment WHERE AD_Table_ID=? AND Record_ID=?",
-					get_Table_ID(), get_ID()) > 0;
-			check(attached || !str("EvidenceNote").isEmpty(), "Bukti wajib: lampiran atau catatan bukti");
-		}
-		if (to.equals("CL")) {
-			check(user != num("PIC_ID"), "PIC tidak boleh memverifikasi tindakannya sendiri");
-			require("VerificationResult", "Hasil verifikasi");
-			require("Effectiveness", "Penilaian efektivitas");
-			stampClose();
-		}
-		if (to.equals("RO"))
-			require("StatusNote", "Alasan reopen");
+	}
+
+	@Override
+	protected void validatePrepare() {
+		check(status().equals("IP") || status().equals("RO"), "CAPA harus In Progress sebelum diajukan verifikasi");
+		require("PIC_ID", "PIC");
+		require("ActionPlan", "Rencana tindakan");
+		boolean attached = count("SELECT COUNT(*) FROM AD_Attachment WHERE AD_Table_ID=? AND Record_ID=?",
+				get_Table_ID(), get_ID()) > 0;
+		check(attached || !str("EvidenceNote").isEmpty(), "Bukti wajib: lampiran atau catatan bukti");
+	}
+
+	@Override
+	protected String approvalError(int step, int userId) {
+		if (userId == num("PIC_ID"))
+			return "PIC tidak boleh memverifikasi tindakannya sendiri";
+		return str("VerificationResult").isEmpty() || str("Effectiveness").isEmpty()
+				? "Isi Verification Result dan Effectiveness pada CAPA, simpan, lalu approve" : null;
+	}
+
+	/** Reopen CAPA yang sudah Closed (Document Action: Re-activate). */
+	@Override
+	public boolean reActivateIt() {
+		require("StatusNote", "Alasan reopen");
+		systemStatus("RO");
+		set("ApprovalStep", 0);
+		set("Processed", false);
+		set("IsApproved", false);
+		set("VerificationResult", null);
+		set("Effectiveness", null);
+		set("DocAction", ACTION_Complete);
+		return true;
+	}
+
+	@Override
+	public int customizeValidActions(String docStatus, Object processing, String orderType, String isSOTrx,
+			int AD_Table_ID, String[] docAction, String[] options, int index) {
+		if (STATUS_Completed.equals(docStatus))
+			options[index++] = ACTION_ReActivate;
+		return index;
 	}
 }

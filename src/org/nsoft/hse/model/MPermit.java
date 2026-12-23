@@ -6,7 +6,9 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
-public class MPermit extends MHSEDoc {
+import org.compiere.util.Env;
+
+public class MPermit extends MHSEWorkflowDoc {
 	private static final long serialVersionUID = 1L;
 
 	public MPermit(Properties ctx, int id, String trxName) { super(ctx, id, trxName); }
@@ -14,29 +16,23 @@ public class MPermit extends MHSEDoc {
 	public MPermit(Properties ctx, ResultSet rs, String trxName) { super(ctx, rs, trxName); }
 	@Override protected String tableName() { return "HSE_Permit"; }
 
-	@Override public String initialStatus() { return "DR"; }
-
 	@Override
-	public Map<String, List<String>> flow() {
-		return Map.of(
-				"DR", List.of("SB", "VO"),
-				"SB", List.of("RV", "DR", "VO"),
-				"RV", List.of("AC", "DR", "VO"),
-				"AC", List.of("SP", "EX", "CR"),
-				"SP", List.of("AC", "EX", "CR"),
-				"EX", List.of("CR"),
-				"CR", List.of("CL"));
+	public List<Step> steps() {
+		return List.of(new Step("HSE Officer", "SB", null), new Step("HSE Authorized Person", "RV", null));
+	}
+	@Override protected String initialStatus() { return "DR"; }
+	@Override protected String completedStatus() { return "AC"; }
+	@Override protected String closedStatus() { return "CL"; }
+
+	/** Setelah aktif: suspend, revalidasi, expired, closure review. */
+	@Override
+	protected Map<String, List<String>> manualFlow() {
+		return Map.of("AC", List.of("SP", "EX", "CR"), "SP", List.of("AC", "EX", "CR"), "EX", List.of("CR"));
 	}
 
 	@Override
-	protected Set<String> lockedStatuses() { return Set.of("SB", "RV", "AC", "SP", "EX", "CR", "CL", "VO"); }
-
-	@Override
-	protected Set<String> editableWhenLocked() {
-		Set<String> system = Set.of("ApprovedBy_ID", "DateApproved", "ClosedBy_ID", "DateClosed");
-		if (Set.of("CL", "VO").contains(status()) && !is_ValueChanged(STATUS))
-			return system;
-		return Set.of("ApprovedBy_ID", "DateApproved", "ClosedBy_ID", "DateClosed", "IsWorkAreaChecked", "ClosureNote");
+	protected Set<String> editableAfterSubmit() {
+		return status().equals("CL") ? Set.of() : Set.of("IsWorkAreaChecked", "ClosureNote");
 	}
 
 	@Override
@@ -45,37 +41,74 @@ public class MPermit extends MHSEDoc {
 				"Waktu selesai harus setelah waktu mulai");
 	}
 
+	private String prerequisiteError() {
+		if (num("HSE_HIRA_ID") > 0) {
+			if (count("SELECT COUNT(*) FROM HSE_HIRA WHERE HSE_HIRA_ID=? AND HSEStatus='AP' AND IsActive='Y'",
+					num("HSE_HIRA_ID")) != 1)
+				return "HIRA rujukan belum/tidak lagi Approved";
+		} else if (str("HIRAExceptionReason").isEmpty())
+			return "HIRA atau alasan pengecualian HIRA wajib diisi";
+		if (count("SELECT COUNT(*) FROM HSE_WorkReference WHERE HSE_WorkReference_ID=? AND HSEStatus='AP'",
+				num("HSE_WorkReference_ID")) != 1)
+			return "Work Reference belum Approved";
+		if (!time("EndTime").after(now()))
+			return "Periode permit sudah lewat";
+		return null;
+	}
+
+	private String checklistError() {
+		if (count("SELECT COUNT(*) FROM HSE_PermitLine WHERE HSE_Permit_ID=? AND IsActive='Y'", get_ID()) == 0)
+			return "Checklist permit masih kosong";
+		return count("SELECT COUNT(*) FROM HSE_PermitLine WHERE HSE_Permit_ID=? AND IsActive='Y'"
+				+ " AND IsMandatory='Y' AND IsChecked='N'", get_ID()) > 0 ? "Checklist wajib belum lengkap" : null;
+	}
+
+	private String separationError(int userId) {
+		return userId == getCreatedBy() || userId == num("Requester_ID")
+				? "Pengaju tidak boleh menyetujui permit sendiri" : null;
+	}
+
 	@Override
-	protected void validateTransition(String from, String to) {
-		int user = org.compiere.util.Env.getAD_User_ID(getCtx());
-		if (Set.of("SB", "RV", "AC").contains(to)) {
-			if (num("HSE_HIRA_ID") > 0)
-				check(count("SELECT COUNT(*) FROM HSE_HIRA WHERE HSE_HIRA_ID=? AND HSEStatus='AP' AND IsActive='Y'",
-						num("HSE_HIRA_ID")) == 1, "HIRA rujukan belum/tidak lagi Approved");
-			else
-				require("HIRAExceptionReason", "HIRA atau alasan pengecualian HIRA");
-			check(time("EndTime").after(now()), "Periode permit sudah lewat");
-		}
-		if (to.equals("RV") || to.equals("AC")) {
-			check(count("SELECT COUNT(*) FROM HSE_PermitLine WHERE HSE_Permit_ID=? AND IsActive='Y'", get_ID()) > 0,
-					"Checklist permit masih kosong");
-			check(count("SELECT COUNT(*) FROM HSE_PermitLine WHERE HSE_Permit_ID=? AND IsActive='Y'"
-					+ " AND IsMandatory='Y' AND IsChecked='N'", get_ID()) == 0, "Checklist wajib belum lengkap");
-		}
-		if (to.equals("AC")) {
-			check(user != getCreatedBy() && user != num("Requester_ID"), "Pengaju tidak boleh menyetujui permit sendiri");
-			if (from.equals("SP"))
-				require("StatusNote", "Catatan revalidasi");
-			stampApproval();
-		}
-		if (to.equals("SP") || to.equals("VO") || to.equals("DR"))
+	protected void validatePrepare() {
+		String error = prerequisiteError();
+		check(error == null, error);
+	}
+
+	@Override
+	protected String approvalError(int step, int userId) {
+		String error = separationError(userId);
+		if (error == null)
+			error = prerequisiteError();
+		if (error == null)
+			error = checklistError();
+		return error;
+	}
+
+	@Override
+	protected void validateManual(String from, String to) {
+		if (to.equals("SP"))
 			require("StatusNote", "Alasan");
 		if (to.equals("EX"))
 			check(!time("EndTime").after(now()), "Permit belum kedaluwarsa");
-		if (to.equals("CL")) {
-			check(yes("IsWorkAreaChecked"), "Area kerja belum diverifikasi");
-			stampClose();
+		if (to.equals("AC")) {
+			// revalidasi: tetap harus orang berwenang
+			require("StatusNote", "Catatan revalidasi");
+			int user = Env.getAD_User_ID(getCtx());
+			String error = separationError(user);
+			check(error == null, error);
+			error = prerequisiteError();
+			check(error == null, error);
+			check(count("SELECT COUNT(*) FROM HSE_ApprovalMatrix WHERE IsActive='Y' AND AD_Client_ID=?"
+					+ " AND HSETable='HSE_Permit' AND ToStatus='AC' AND AD_Role_ID=?"
+					+ " AND (PermitType IS NULL OR PermitType=?)", getAD_Client_ID(), Env.getAD_Role_ID(getCtx()),
+					str("PermitType")) > 0, "Role Anda tidak ada di Approval Matrix untuk revalidasi permit");
 		}
+	}
+
+	@Override
+	protected void validateClose() {
+		check(status().equals("CR"), "Ubah status ke Closure Review dulu");
+		check(yes("IsWorkAreaChecked"), "Area kerja belum diverifikasi");
 	}
 
 	@Override

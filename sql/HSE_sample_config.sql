@@ -42,12 +42,13 @@ BEGIN
     WHERE NOT EXISTS (SELECT 1 FROM HSE_RiskMatrix m WHERE m.AD_Client_ID = v_client AND m.AD_Org_ID = v_org
         AND m.Likelihood = l AND m.Severity = s);
 
-    -- 2. Approval Matrix (PermitType kosong = semua jenis permit)
+    -- 2. Approval Matrix: approval dokumen diatur lewat role workflow (menu Set Role Workflow).
+    --    Matriks dipakai untuk revalidasi permit (Suspended -> Active) dan pembatasan per PermitType.
     INSERT INTO HSE_ApprovalMatrix (HSE_ApprovalMatrix_ID, HSE_ApprovalMatrix_UU, AD_Client_ID, AD_Org_ID,
         CreatedBy, UpdatedBy, HSETable, ToStatus, AD_Role_ID)
     SELECT pg_temp.hse_id('HSE_ApprovalMatrix'), generate_uuid(), v_client, v_org, v_user, v_user,
         x.tbl, x.st, v_role_id
-    FROM (VALUES ('HSE_HIRA', 'AP'), ('HSE_Permit', 'AC'), ('HSE_Incident', 'CL'), ('HSE_CAPA', 'CL')) AS x(tbl, st)
+    FROM (VALUES ('HSE_Permit', 'AC')) AS x(tbl, st)
     WHERE NOT EXISTS (SELECT 1 FROM HSE_ApprovalMatrix m WHERE m.AD_Client_ID = v_client AND m.AD_Org_ID = v_org
         AND m.HSETable = x.tbl AND m.ToStatus = x.st AND m.PermitType IS NULL AND m.AD_Role_ID = v_role_id);
 

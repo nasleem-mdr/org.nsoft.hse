@@ -153,8 +153,55 @@ public interface I_HSE_SEO
 	public void setStatusNote (String StatusNote);
 	public String getStatusNote();
 
-    /** Column name Processing */
-    public static final String COLUMNNAME_Processing = "Processing";
-	public void setProcessing (String Processing);
-	public String getProcessing();
+    /** Column name DocStatus */
+    public static final String COLUMNNAME_DocStatus = "DocStatus";
+	public void setDocStatus (String DocStatus);
+	public String getDocStatus();
+
+    /** Column name ObservedPerson_ID */
+    public static final String COLUMNNAME_ObservedPerson_ID = "ObservedPerson_ID";
+	public void setObservedPerson_ID (int ObservedPerson_ID);
+	public int getObservedPerson_ID();
+	public org.compiere.model.I_AD_User getObservedPerson() throws RuntimeException;
+
+    /** Column name IsQCReviewed */
+    public static final String COLUMNNAME_IsQCReviewed = "IsQCReviewed";
+	public void setIsQCReviewed (boolean IsQCReviewed);
+	public boolean isQCReviewed();
+
+    /** Column name QCReviewedBy_ID */
+    public static final String COLUMNNAME_QCReviewedBy_ID = "QCReviewedBy_ID";
+	public void setQCReviewedBy_ID (int QCReviewedBy_ID);
+	public int getQCReviewedBy_ID();
+	public org.compiere.model.I_AD_User getQCReviewedBy() throws RuntimeException;
+
+    /** Column name DateQCReviewed */
+    public static final String COLUMNNAME_DateQCReviewed = "DateQCReviewed";
+	public void setDateQCReviewed (Timestamp DateQCReviewed);
+	public Timestamp getDateQCReviewed();
+
+    /** Column name IsPICAcknowledged */
+    public static final String COLUMNNAME_IsPICAcknowledged = "IsPICAcknowledged";
+	public void setIsPICAcknowledged (boolean IsPICAcknowledged);
+	public boolean isPICAcknowledged();
+
+    /** Column name DatePICAcknowledged */
+    public static final String COLUMNNAME_DatePICAcknowledged = "DatePICAcknowledged";
+	public void setDatePICAcknowledged (Timestamp DatePICAcknowledged);
+	public Timestamp getDatePICAcknowledged();
+
+    /** Column name IsApproved */
+    public static final String COLUMNNAME_IsApproved = "IsApproved";
+	public void setIsApproved (boolean IsApproved);
+	public boolean isApproved();
+
+    /** Column name Processed */
+    public static final String COLUMNNAME_Processed = "Processed";
+	public void setProcessed (boolean Processed);
+	public boolean isProcessed();
+
+    /** Column name DocAction */
+    public static final String COLUMNNAME_DocAction = "DocAction";
+	public void setDocAction (String DocAction);
+	public String getDocAction();
 }

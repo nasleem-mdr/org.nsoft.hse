@@ -16,6 +16,26 @@ final class Dictionary {
 	record Tab(String table, String name, int level) {}
 	record Window(String name, boolean readOnly, List<Tab> tabs) {}
 
+	record Node(String value, String name, String responsible) {}
+	/** skipColumn/skipValue: approval terakhir dilewati bila kolom bernilai tsb. */
+	record Flow(String table, List<Node> approvals, String skipColumn, String skipValue) {}
+
+	static final List<Flow> FLOWS = List.of(
+		new Flow("HSE_WorkReference", List.of(new Node("HSE_WR_Review", "Review HSE", "HSE Officer")), null, null),
+		new Flow("HSE_HIRA", List.of(new Node("HSE_HIRA_Review", "Review HSE", "HSE Officer"),
+				new Node("HSE_HIRA_Manager", "Approval HSE Manager", "HSE Manager")), null, null),
+		new Flow("HSE_Permit", List.of(new Node("HSE_PTW_Review", "Review HSE", "HSE Officer"),
+				new Node("HSE_PTW_Authorize", "Authorized Person", "HSE Authorized Person")), null, null),
+		new Flow("HSE_Incident", List.of(new Node("HSE_INC_Close", "Approval Penutupan", "HSE Manager")), null, null),
+		new Flow("HSE_CAPA", List.of(new Node("HSE_CAPA_Verify", "Verifikasi", "HSE Officer")), null, null),
+		new Flow("HSE_SEO", List.of(new Node("HSE_SEO_QC", "Review QC", "HSE QC Reviewer"),
+				new Node("HSE_SEO_PIC", "Approval PIC", "HSE PIC")), "ObservationType", "PO"));
+
+	/** Parameter proses Set Role: nama parameter, label = nama responsible. */
+	static final String[][] ROLES = {
+		{ "Officer_Role_ID", "HSE Officer" }, { "Manager_Role_ID", "HSE Manager" },
+		{ "Authorized_Role_ID", "HSE Authorized Person" }, { "QC_Role_ID", "HSE QC Reviewer" } };
+
 	/** Ref list: nama, lalu pasangan kode=label. */
 	static final String[][] LISTS = {
 		{ "HSE_SourceType", "PO=Purchase Order", "SO=Sales Order", "PJ=Project", "RQ=Request / Work Order", "IN=Internal", "MN=Manual" },
@@ -30,16 +50,23 @@ final class Dictionary {
 		{ "HSE_CapaSource", "SEO=SEO", "HIR=HIRA", "PTW=Permit", "INC=Incident", "AUD=Audit / Inspeksi" },
 		{ "HSE_ActionType", "C=Corrective", "P=Preventive" },
 		{ "HSE_Effectiveness", "EF=Efektif", "PA=Sebagian", "NE=Tidak Efektif" },
-		{ "HSE_HiraStatus", "DR=Draft", "IR=In Review", "AP=Approved / Active", "OB=Obsolete" },
-		{ "HSE_PermitStatus", "DR=Draft", "SB=Submitted", "RV=HSE Reviewed", "AC=Active", "SP=Suspended", "EX=Expired",
-				"CR=Closure Review", "CL=Closed", "VO=Void" },
-		{ "HSE_IncidentStatus", "RP=Reported", "AS=Initial Assessment", "IN=Investigation", "AO=Action Open", "VF=Verification", "CL=Closed" },
+		{ "HSE_WrStatus", "DR=Draft", "RV=Menunggu Review HSE", "AP=Approved", "CL=Closed" },
+		{ "HSE_HiraStatus", "DR=Draft", "IR=Menunggu Review HSE", "MG=Menunggu HSE Manager", "AP=Approved / Active", "OB=Obsolete" },
+		{ "HSE_PermitStatus", "DR=Draft", "SB=Menunggu Review HSE", "RV=Menunggu Authorized Person", "AC=Active",
+				"SP=Suspended", "EX=Expired", "CR=Closure Review", "CL=Closed", "VO=Void" },
+		{ "HSE_IncidentStatus", "RP=Reported", "AS=Initial Assessment", "IN=Investigation", "AO=Action Open", "VF=Verification",
+				"PA=Menunggu Approval", "CL=Closed" },
 		{ "HSE_SeoStatus", "SB=Draft", "RV=Menunggu Review QC", "AS=Menunggu PIC", "IP=Tindak Lanjut", "CL=Closed" },
 		{ "HSE_CapaStatus", "OP=Open", "AS=Assigned", "IP=In Progress", "PV=Pending Verification", "CL=Closed", "RO=Reopened" },
+		// pilihan tombol Ubah Status
+		{ "HSE_PermitAction", "SP=Suspend", "AC=Aktifkan Kembali", "EX=Expired", "CR=Closure Review" },
+		{ "HSE_IncidentAction", "AS=Initial Assessment", "IN=Investigation", "AO=Action Open", "VF=Verification" },
+		{ "HSE_CapaAction", "AS=Assigned", "IP=In Progress" },
 		{ "HSE_TableList", "HSE_HIRA=HIRA", "HSE_Permit=Permit to Work", "HSE_Incident=Incident", "HSE_SEO=SEO", "HSE_CAPA=CAPA" },
 		{ "HSE_AllStatus", "DR=Draft", "IR=In Review", "AP=Approved", "OB=Obsolete", "SB=Submitted", "RV=Reviewed", "AC=Active",
 				"SP=Suspended", "EX=Expired", "CR=Closure Review", "CL=Closed", "VO=Void", "RP=Reported", "AS=Assigned / Assessment",
-				"IN=Investigation", "AO=Action Open", "VF=Verification", "IP=In Progress", "PV=Pending Verification", "OP=Open", "RO=Reopened" },
+				"IN=Investigation", "AO=Action Open", "VF=Verification", "IP=In Progress", "PV=Pending Verification", "OP=Open", "RO=Reopened",
+				"MG=Menunggu HSE Manager", "PA=Menunggu Approval" },
 	};
 
 	/** Referensi lookup: nama, tabel, kolom key, kolom tampil. */
@@ -57,26 +84,33 @@ final class Dictionary {
 		return new Table(name, label, true, List.of(columns));
 	}
 
-	/** Header dokumen: nomor, tanggal, status. */
+	/** Kolom standar dokumen ber-workflow. */
+	private static List<String> workflowColumns(String name, String statusList, String initial) {
+		return List.of("HSEStatus|HSE Status|l:" + statusList + "|MR D=" + initial,
+				"DocStatus|Document Status|l:#131|MR D=DR", "ApprovalStep|Approval Step|i|R D=0",
+				"IsApproved|Approved|y|R D=N", "Processed|Processed|y|R D=N",
+				"ApprovedBy_ID|Approved By|ref:HSE_User|R", "DateApproved|Date Approved|dt|R",
+				"ClosedBy_ID|Closed By|ref:HSE_User|R", "DateClosed|Date Closed|dt|R",
+				"DocAction|Document Action|btn:" + name + "_Workflow|M D=CO");
+	}
+
+	/** Header dokumen: nomor, tanggal, kolom khusus, workflow. */
 	private static Table doc(String name, String label, String statusList, String initial, String... columns) {
 		List<String> all = new ArrayList<>();
 		all.add("DocumentNo|Document No|s30|IR");
 		all.add("DateDoc|Document Date|d|M D=@#Date@");
-		all.add("HSEStatus|HSE Status|l:" + statusList + "|MR D=" + initial);
 		all.addAll(List.of(columns));
-		all.add("StatusNote|Status Note|t|R");
-		all.add("Processing|Ubah Status|btn:" + name + "_Status");
+		all.add("StatusNote|Status Note|t");
+		all.addAll(workflowColumns(name, statusList, initial));
 		return new Table(name, label, false, all);
 	}
 
-	private static final String APPROVED = "ApprovedBy_ID|Approved By|ref:HSE_User|R";
-	private static final String APPROVED_AT = "DateApproved|Date Approved|dt|R";
-	private static final String CLOSED = "ClosedBy_ID|Closed By|ref:HSE_User|R";
-	private static final String CLOSED_AT = "DateClosed|Date Closed|dt|R";
+	/** Tombol perubahan status manual (bukan approval). */
+	private static final String CHANGE = "Processing|Ubah Status|btn:";
 
 	static final List<Table> TABLES = List.of(
-		table("HSE_WorkReference", "HSE Work Reference",
-			"DocumentNo|Document No|s30|IR", "DateDoc|Document Date|d|M D=@#Date@", "SourceType|Source Type|l:HSE_SourceType|M",
+		doc("HSE_WorkReference", "HSE Work Reference", "HSE_WrStatus", "DR",
+			"SourceType|Source Type|l:HSE_SourceType|M",
 			"C_Order_ID|Order|fk", "C_Project_ID|Project|fk", "R_Request_ID|Request|fk", "C_BPartner_ID|Business Partner|fk",
 			"WorkLocation|Work Location|s255", "Description|Description|t|MI", "StartDate|Start Date|d", "EndDate|End Date|d"),
 		table("HSE_RiskMatrix", "HSE Risk Matrix",
@@ -92,7 +126,7 @@ final class Dictionary {
 		doc("HSE_HIRA", "HIRA", "HSE_HiraStatus", "DR",
 			"Name|Name|s255|MI", "Activity|Activity|t", "WorkLocation|Work Location|s255", "HSE_WorkReference_ID|Work Reference|fk",
 			"Owner_ID|Owner|ref:HSE_User", "RevisionNo|Revision|i|R D=0", "PreviousHIRA_ID|Previous HIRA|ref:HSE_HIRA_Ref|R",
-			APPROVED, APPROVED_AT, "ReviseHIRA|Buat Revisi|btn:HSE_ReviseHIRA"),
+			"ReviseHIRA|Buat Revisi|btn:HSE_ReviseHIRA"),
 		table("HSE_HIRALine", "HIRA Line",
 			"HSE_HIRA_ID|HIRA|fk|MP", "SeqNo|Sequence|i|M", "WorkStep|Work Step|s255|MI", "Hazard|Hazard|t|M",
 			"Consequence|Consequence|t", "ExistingControl|Existing Control|t", "Likelihood|Likelihood|i|M",
@@ -107,7 +141,7 @@ final class Dictionary {
 			"HSEOfficer_ID|HSE Officer|ref:HSE_User", "C_BPartner_ID|Contractor|fk", "StartTime|Start Time|dt|M",
 			"EndTime|End Time|dt|M", "Equipment|Equipment|t", "Personnel|Personnel|t", "SimultaneousOps|Simultaneous Operations|t",
 			"PPE|PPE|t", "Isolation|Isolation / LOTO|t", "GasTest|Gas Test|t", "EmergencyPlan|Emergency Plan|t",
-			APPROVED, APPROVED_AT, "IsWorkAreaChecked|Work Area Checked|y", "ClosureNote|Closure Note|t", CLOSED, CLOSED_AT),
+			"IsWorkAreaChecked|Work Area Checked|y", "ClosureNote|Closure Note|t", CHANGE + "HSE_Permit_Status"),
 		table("HSE_PermitLine", "Permit Checklist",
 			"HSE_Permit_ID|Permit|fk|MP", "SeqNo|Sequence|i|M", "Name|Name|s255|MI", "IsMandatory|Mandatory|y",
 			"IsChecked|Checked|y", "Note|Note|t"),
@@ -117,8 +151,8 @@ final class Dictionary {
 			"EventDate|Event Date|dt|M", "Classification|Classification|l:HSE_Classification", "IsRecordable|Recordable Case|y",
 			"IsLostTime|Lost Time Injury|y", "WorkLocation|Work Location|s255|M", "HSE_WorkReference_ID|Work Reference|fk",
 			"HSE_SEO_ID|SEO|fk|R", "Description|Description|t|MI", "ImmediateAction|Immediate Action|t",
-			"ActualImpact|Actual Impact|t", "PotentialImpact|Potential Impact|t", CLOSED, CLOSED_AT,
-			"CreateCAPA|Buat CAPA|btn:HSE_CreateCAPA"),
+			"ActualImpact|Actual Impact|t", "PotentialImpact|Potential Impact|t",
+			"CreateCAPA|Buat CAPA|btn:HSE_CreateCAPA", CHANGE + "HSE_Incident_Status"),
 		table("HSE_IncidentPerson", "Incident Person",
 			"HSE_Incident_ID|Incident|fk|MP", "Name|Name|s255|MI", "AD_User_ID|User|fk", "PersonRole|Person Role|l:HSE_PersonRole|M",
 			"Note|Note|t"),
@@ -126,24 +160,20 @@ final class Dictionary {
 			"HSE_Incident_ID|Incident|fk|MP", "Chronology|Chronology|t|M", "DirectCause|Direct Cause|t",
 			"ContributingFactor|Contributing Factor|t", "RootCause|Root Cause|t", "Method|Analysis Method|s255",
 			"Investigator_ID|Investigator|ref:HSE_User|I"),
-		table("HSE_SEO", "SEO",
-			"DocumentNo|Document No|s30|IR", "DateDoc|Document Date|d|M D=@#Date@",
-			"HSEStatus|HSE Status|l:HSE_SeoStatus|MR D=SB", "DocStatus|Document Status|l:#131|MR D=DR",
+		doc("HSE_SEO", "SEO", "HSE_SeoStatus", "SB",
 			"Reporter_ID|Reporter|ref:HSE_User|R", "EventDate|Event Date|dt|M D=@#Date@", "ObservationType|Observation Type|l:HSE_ObservationType|M",
 			"Category|Category|l:HSE_Category|M", "WorkLocation|Work Location|s255|M", "Description|Description|t|MI",
 			"ImmediateAction|Immediate Action|t", "ObservedPerson_ID|Orang Terkait|ref:HSE_User", "PIC_ID|PIC|ref:HSE_User",
 			"DueDate|Due Date|d", "ActionTaken|Action Taken|t",
 			"IsQCReviewed|QC Reviewed|y|R D=N", "QCReviewedBy_ID|QC Reviewed By|ref:HSE_User|R", "DateQCReviewed|Date QC Reviewed|dt|R",
 			"IsPICAcknowledged|PIC Acknowledged|y|R D=N", "DatePICAcknowledged|Date PIC Acknowledged|dt|R",
-			"IsApproved|Approved|y|R D=N", "Processed|Processed|y|R D=N", CLOSED, CLOSED_AT, "StatusNote|Status Note|t",
-			"DocAction|Document Action|btn:HSE_SEO_Workflow|M D=CO",
 			"CreateCAPA|Buat CAPA|btn:HSE_CreateCAPA", "CreateIncident|Jadikan Incident|btn:HSE_SeoToIncident"),
 		doc("HSE_CAPA", "CAPA", "HSE_CapaStatus", "OP",
 			"SourceType|CAPA Source|l:HSE_CapaSource|M", "HSE_SEO_ID|SEO|fk", "HSE_Incident_ID|Incident|fk", "HSE_HIRA_ID|HIRA|fk",
 			"HSE_Permit_ID|Permit|fk", "ActionType|Action Type|l:HSE_ActionType|M", "Finding|Problem / Finding|t|MI",
 			"RootCause|Root Cause|t", "ActionPlan|Action Plan|t", "PIC_ID|PIC|ref:HSE_User", "DueDate|Due Date|d",
 			"EvidenceNote|Evidence Note|t", "VerificationResult|Verification Result|t", "Effectiveness|Effectiveness|l:HSE_Effectiveness",
-			CLOSED, CLOSED_AT),
+			CHANGE + "HSE_CAPA_Status"),
 		table("HSE_CAPAAction", "CAPA Action",
 			"HSE_CAPA_ID|CAPA|fk|MP", "SeqNo|Sequence|i|M", "Name|Name|s255|MI", "DueDate|Due Date|d", "IsDone|Done|y"),
 		table("HSE_StatusHistory", "HSE Status History",

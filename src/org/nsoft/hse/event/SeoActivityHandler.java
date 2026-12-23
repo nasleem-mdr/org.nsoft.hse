@@ -8,7 +8,6 @@ import org.compiere.model.PO;
 import org.compiere.util.DB;
 import org.compiere.wf.MWFActivity;
 import org.compiere.wf.MWFNode;
-import org.nsoft.hse.setup.SeoWorkflow;
 import org.osgi.service.event.Event;
 
 /** Saat activity "Approval PIC" mulai menunggu, tugaskan ke PIC_ID milik SEO tersebut. */
@@ -29,7 +28,7 @@ public class SeoActivityHandler extends AbstractEventHandler {
 				|| activity.getAD_Table_ID() != MTable.getTable_ID("HSE_SEO"))
 			return;
 		MWFNode node = MWFNode.get(activity.getCtx(), activity.getAD_WF_Node_ID());
-		if (!SeoWorkflow.NODE_PIC.equals(node.getValue()))
+		if (!"HSE_SEO_PIC".equals(node.getValue()))
 			return;
 		int pic = DB.getSQLValueEx(activity.get_TrxName(), "SELECT PIC_ID FROM HSE_SEO WHERE HSE_SEO_ID=?",
 				activity.getRecord_ID());

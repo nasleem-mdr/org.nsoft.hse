@@ -99,16 +99,14 @@ public class X_HSE_SEO extends PO implements I_HSE_SEO, I_Persistent
 	}
 
 	// Reference list HSE_SeoStatus
-	/** Submitted = SB */
-	public static final String HSESTATUS_Submitted = "SB";
-	/** HSE Review = RV */
-	public static final String HSESTATUS_HSEReview = "RV";
-	/** Assigned = AS */
-	public static final String HSESTATUS_Assigned = "AS";
-	/** In Progress = IP */
-	public static final String HSESTATUS_InProgress = "IP";
-	/** Verification = VF */
-	public static final String HSESTATUS_Verification = "VF";
+	/** Draft = SB */
+	public static final String HSESTATUS_Draft = "SB";
+	/** Menunggu Review QC = RV */
+	public static final String HSESTATUS_MenungguReviewQC = "RV";
+	/** Menunggu PIC = AS */
+	public static final String HSESTATUS_MenungguPIC = "AS";
+	/** Tindak Lanjut = IP */
+	public static final String HSESTATUS_TindakLanjut = "IP";
 	/** Closed = CL */
 	public static final String HSESTATUS_Closed = "CL";
 
@@ -364,15 +362,169 @@ public class X_HSE_SEO extends PO implements I_HSE_SEO, I_Persistent
 		return (String)get_Value(COLUMNNAME_StatusNote);
 	}
 
+	/** Drafted = DR */
+	public static final String DOCSTATUS_Drafted = "DR";
+	/** InProgress = IP */
+	public static final String DOCSTATUS_InProgress = "IP";
+	/** Completed = CO */
+	public static final String DOCSTATUS_Completed = "CO";
+	/** NotApproved = NA */
+	public static final String DOCSTATUS_NotApproved = "NA";
+	/** Invalid = IN */
+	public static final String DOCSTATUS_Invalid = "IN";
+	/** Voided = VO */
+	public static final String DOCSTATUS_Voided = "VO";
+	/** Closed = CL */
+	public static final String DOCSTATUS_Closed = "CL";
+
 	@Override
-	public void setProcessing (String Processing)
+	public void setDocStatus (String DocStatus)
 	{
-		set_Value (COLUMNNAME_Processing, Processing);
+		set_Value (COLUMNNAME_DocStatus, DocStatus);
 	}
 
 	@Override
-	public String getProcessing()
+	public String getDocStatus()
 	{
-		return (String)get_Value(COLUMNNAME_Processing);
+		return (String)get_Value(COLUMNNAME_DocStatus);
+	}
+
+	@Override
+	public void setObservedPerson_ID (int ObservedPerson_ID)
+	{
+		if (ObservedPerson_ID < 1)
+			set_Value (COLUMNNAME_ObservedPerson_ID, null);
+		else
+			set_Value (COLUMNNAME_ObservedPerson_ID, Integer.valueOf(ObservedPerson_ID));
+	}
+
+	@Override
+	public int getObservedPerson_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_ObservedPerson_ID);
+	}
+
+	@Override
+	public org.compiere.model.I_AD_User getObservedPerson() throws RuntimeException
+	{
+		return (org.compiere.model.I_AD_User)MTable.get(getCtx(), org.compiere.model.I_AD_User.Table_ID)
+			.getPO(getObservedPerson_ID(), get_TrxName());
+	}
+
+	@Override
+	public void setIsQCReviewed (boolean IsQCReviewed)
+	{
+		set_Value (COLUMNNAME_IsQCReviewed, Boolean.valueOf(IsQCReviewed));
+	}
+
+	@Override
+	public boolean isQCReviewed()
+	{
+		return get_ValueAsBoolean(COLUMNNAME_IsQCReviewed);
+	}
+
+	@Override
+	public void setQCReviewedBy_ID (int QCReviewedBy_ID)
+	{
+		if (QCReviewedBy_ID < 1)
+			set_Value (COLUMNNAME_QCReviewedBy_ID, null);
+		else
+			set_Value (COLUMNNAME_QCReviewedBy_ID, Integer.valueOf(QCReviewedBy_ID));
+	}
+
+	@Override
+	public int getQCReviewedBy_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_QCReviewedBy_ID);
+	}
+
+	@Override
+	public org.compiere.model.I_AD_User getQCReviewedBy() throws RuntimeException
+	{
+		return (org.compiere.model.I_AD_User)MTable.get(getCtx(), org.compiere.model.I_AD_User.Table_ID)
+			.getPO(getQCReviewedBy_ID(), get_TrxName());
+	}
+
+	@Override
+	public void setDateQCReviewed (Timestamp DateQCReviewed)
+	{
+		set_Value (COLUMNNAME_DateQCReviewed, DateQCReviewed);
+	}
+
+	@Override
+	public Timestamp getDateQCReviewed()
+	{
+		return (Timestamp)get_Value(COLUMNNAME_DateQCReviewed);
+	}
+
+	@Override
+	public void setIsPICAcknowledged (boolean IsPICAcknowledged)
+	{
+		set_Value (COLUMNNAME_IsPICAcknowledged, Boolean.valueOf(IsPICAcknowledged));
+	}
+
+	@Override
+	public boolean isPICAcknowledged()
+	{
+		return get_ValueAsBoolean(COLUMNNAME_IsPICAcknowledged);
+	}
+
+	@Override
+	public void setDatePICAcknowledged (Timestamp DatePICAcknowledged)
+	{
+		set_Value (COLUMNNAME_DatePICAcknowledged, DatePICAcknowledged);
+	}
+
+	@Override
+	public Timestamp getDatePICAcknowledged()
+	{
+		return (Timestamp)get_Value(COLUMNNAME_DatePICAcknowledged);
+	}
+
+	@Override
+	public void setIsApproved (boolean IsApproved)
+	{
+		set_Value (COLUMNNAME_IsApproved, Boolean.valueOf(IsApproved));
+	}
+
+	@Override
+	public boolean isApproved()
+	{
+		return get_ValueAsBoolean(COLUMNNAME_IsApproved);
+	}
+
+	@Override
+	public void setProcessed (boolean Processed)
+	{
+		set_Value (COLUMNNAME_Processed, Boolean.valueOf(Processed));
+	}
+
+	@Override
+	public boolean isProcessed()
+	{
+		return get_ValueAsBoolean(COLUMNNAME_Processed);
+	}
+
+	/** Complete = CO */
+	public static final String DOCACTION_Complete = "CO";
+	/** Prepare = PR */
+	public static final String DOCACTION_Prepare = "PR";
+	/** Close = CL */
+	public static final String DOCACTION_Close = "CL";
+	/** Void = VO */
+	public static final String DOCACTION_Void = "VO";
+	/** None = -- */
+	public static final String DOCACTION_None = "--";
+
+	@Override
+	public void setDocAction (String DocAction)
+	{
+		set_Value (COLUMNNAME_DocAction, DocAction);
+	}
+
+	@Override
+	public String getDocAction()
+	{
+		return (String)get_Value(COLUMNNAME_DocAction);
 	}
 }

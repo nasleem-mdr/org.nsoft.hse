@@ -6,7 +6,9 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
-public class MHira extends MHSEDoc {
+import org.compiere.util.Env;
+
+public class MHira extends MHSEWorkflowDoc {
 	private static final long serialVersionUID = 1L;
 
 	public MHira(Properties ctx, int id, String trxName) { super(ctx, id, trxName); }
@@ -14,16 +16,14 @@ public class MHira extends MHSEDoc {
 	public MHira(Properties ctx, ResultSet rs, String trxName) { super(ctx, rs, trxName); }
 	@Override protected String tableName() { return "HSE_HIRA"; }
 
-	@Override public String initialStatus() { return "DR"; }
-
 	@Override
-	public Map<String, List<String>> flow() {
-		return Map.of("DR", List.of("IR"), "IR", List.of("AP", "DR"), "AP", List.of("OB"));
+	public List<Step> steps() {
+		return List.of(new Step("HSE Officer", "IR", null), new Step("HSE Manager", "MG", null));
 	}
-
-	@Override protected Set<String> lockedStatuses() { return Set.of("IR", "AP", "OB"); }
-
-	@Override protected Set<String> editableWhenLocked() { return Set.of("ReviseHIRA"); }
+	@Override protected String initialStatus() { return "DR"; }
+	@Override protected String completedStatus() { return "AP"; }
+	@Override protected String closedStatus() { return "OB"; }
+	@Override protected Set<String> editableAfterSubmit() { return Set.of("ReviseHIRA"); }
 
 	@Override
 	protected void validateData() {
@@ -33,31 +33,31 @@ public class MHira extends MHSEDoc {
 	}
 
 	@Override
-	protected void validateTransition(String from, String to) {
-		if (to.equals("IR")) {
-			check(count("SELECT COUNT(*) FROM HSE_HIRALine WHERE HSE_HIRA_ID=? AND IsActive='Y'", get_ID()) > 0,
-					"HIRA belum punya detail bahaya");
-		}
-		if (to.equals("AP")) {
-			check(getCreatedBy() != org.compiere.util.Env.getAD_User_ID(getCtx()),
-					"Pembuat HIRA tidak boleh menyetujui sendiri");
-			check(count("SELECT COUNT(*) FROM HSE_HIRALine WHERE HSE_HIRA_ID=? AND IsActive='Y'"
-					+ " AND IsResidualAcceptable='N'", get_ID()) == 0, "Masih ada risiko residual yang tidak dapat diterima");
-			stampApproval();
-		}
+	protected void validatePrepare() {
+		check(count("SELECT COUNT(*) FROM HSE_HIRALine WHERE HSE_HIRA_ID=? AND IsActive='Y'", get_ID()) > 0,
+				"HIRA belum punya detail bahaya");
 	}
 
 	@Override
-	protected boolean afterSave(boolean newRecord, boolean success) {
-		success = super.afterSave(newRecord, success);
-		if (success && !newRecord && is_ValueChanged(STATUS) && status().equals("AP") && num("PreviousHIRA_ID") > 0) {
-			MHira previous = new MHira(getCtx(), num("PreviousHIRA_ID"), get_TrxName());
-			if (previous.status().equals("AP")) {
-				previous.set(STATUS, "OB");
-				previous.set("StatusNote", "Digantikan oleh " + str("DocumentNo"));
-				previous.saveEx();
-			}
+	protected String approvalError(int step, int userId) {
+		if (userId == getCreatedBy())
+			return "Pembuat HIRA tidak boleh menyetujui sendiri";
+		return count("SELECT COUNT(*) FROM HSE_HIRALine WHERE HSE_HIRA_ID=? AND IsActive='Y'"
+				+ " AND IsResidualAcceptable='N'", get_ID()) > 0 ? "Masih ada risiko residual yang tidak dapat diterima" : null;
+	}
+
+	/** Revisi disetujui: versi sebelumnya menjadi Obsolete. */
+	@Override
+	protected void afterComplete() {
+		if (num("PreviousHIRA_ID") <= 0)
+			return;
+		MHira previous = new MHira(getCtx(), num("PreviousHIRA_ID"), get_TrxName());
+		if (previous.status().equals("AP")) {
+			previous.set("StatusNote", "Digantikan oleh " + str("DocumentNo"));
+			previous.systemStatus("OB");
+			previous.set("DocStatus", STATUS_Closed);
+			previous.set("DocAction", ACTION_None);
+			previous.saveEx();
 		}
-		return success;
 	}
 }

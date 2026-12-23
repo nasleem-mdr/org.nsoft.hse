@@ -39,21 +39,22 @@ BEGIN
     v_wr1 := pg_temp.hse_id('HSE_WorkReference');
     v_wr2 := pg_temp.hse_id('HSE_WorkReference');
     INSERT INTO HSE_WorkReference (HSE_WorkReference_ID, HSE_WorkReference_UU, AD_Client_ID, AD_Org_ID,
-        CreatedBy, UpdatedBy, DocumentNo, DateDoc, SourceType, WorkLocation, Description, StartDate, EndDate)
+        CreatedBy, UpdatedBy, DocumentNo, DateDoc, SourceType, WorkLocation, Description, StartDate, EndDate,
+        HSEStatus, DocStatus, DocAction, Processed, ApprovalStep)
     VALUES
         (v_wr1, generate_uuid(), v_client, v_org, v_user, v_user, 'WR-SAMPLE-001', current_date, 'MN',
-         'Workshop A', 'Perbaikan struktur rangka atap (pengelasan)', current_date, current_date + 7),
+         'Workshop A', 'Perbaikan struktur rangka atap (pengelasan)', current_date, current_date + 7, 'AP', 'CO', 'CL', 'Y', 1),
         (v_wr2, generate_uuid(), v_client, v_org, v_user, v_user, 'WR-SAMPLE-002', current_date, 'IN',
-         'Gudang B', 'Penggantian lampu gudang di ketinggian', current_date, current_date + 3);
+         'Gudang B', 'Penggantian lampu gudang di ketinggian', current_date, current_date + 3, 'DR', 'DR', 'CO', 'N', 0);
 
     -- 2. HIRA (Approved) + detail bahaya
     v_hira := pg_temp.hse_id('HSE_HIRA');
     INSERT INTO HSE_HIRA (HSE_HIRA_ID, HSE_HIRA_UU, AD_Client_ID, AD_Org_ID, CreatedBy, UpdatedBy,
         DocumentNo, DateDoc, HSEStatus, Name, Activity, WorkLocation, HSE_WorkReference_ID, Owner_ID,
-        RevisionNo, ApprovedBy_ID, DateApproved)
+        RevisionNo, ApprovedBy_ID, DateApproved, DocStatus, DocAction, Processed, ApprovalStep)
     VALUES (v_hira, generate_uuid(), v_client, v_org, v_user, v_user, 'HIRA-SAMPLE-001', current_date, 'AP',
         'Pengelasan rangka atap', 'Pekerjaan panas di ketinggian', 'Workshop A', v_wr1, v_user,
-        0, v_approver, now());
+        0, v_approver, now(), 'CO', 'CL', 'Y', 2);
 
     INSERT INTO HSE_HIRALine (HSE_HIRALine_ID, HSE_HIRALine_UU, AD_Client_ID, AD_Org_ID, CreatedBy, UpdatedBy,
         HSE_HIRA_ID, SeqNo, WorkStep, Hazard, Consequence, ExistingControl, Likelihood, Severity, InitialRisk,
