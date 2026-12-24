@@ -105,7 +105,7 @@ public class HSESetup extends SvrProcess {
 		String[] order = { "SeqNo", "HSE_PersonnelTemplate_ID", "Name", "AD_User_ID", "PersonnelRole", "CompanyName",
 				"CertificateName", "CertificateNo", "CertificateExpiry", "Note" };
 		String where = " AND AD_Column_ID IN (SELECT c.AD_Column_ID FROM AD_Column c JOIN AD_Table t"
-				+ " ON (t.AD_Table_ID=c.AD_Table_ID) WHERE t.TableName='HSE_PermitPersonnel' AND c.ColumnName=?)";
+				+ " ON (t.AD_Table_ID=c.AD_Table_ID) WHERE t.TableName='HSE_PermitPersonnel' AND UPPER(c.ColumnName)=UPPER(?))";
 		for (int i = 0; i < order.length; i++) {
 			int seqNo = (i + 1) * 10;
 			DB.executeUpdateEx("UPDATE AD_Field SET SeqNo=?, SeqNoGrid=? WHERE IsDisplayed='Y'" + where,
@@ -198,7 +198,8 @@ public class HSESetup extends SvrProcess {
 	}
 
 	private int columnId(MTable table, String columnName) {
-		return find("AD_Column", "AD_Table_ID=? AND ColumnName=?", table.getAD_Table_ID(), columnName);
+		// unique index AD_Column tidak membedakan huruf besar/kecil
+		return find("AD_Column", "AD_Table_ID=? AND UPPER(ColumnName)=UPPER(?)", table.getAD_Table_ID(), columnName);
 	}
 
 	// ---------- processes
@@ -343,6 +344,11 @@ public class HSESetup extends SvrProcess {
 			table.setEntityType(ENTITY);
 			table.setAccessLevel(MTable.ACCESSLEVEL_ClientPlusOrganization);
 			table.setIsView(def.view());
+			table.saveEx();
+		}
+		if (!MTable.ACCESSLEVEL_ClientPlusOrganization.equals(table.getAccessLevel())) {
+			// tabel yang dibuat manual default-nya System only, tab-nya tersembunyi di tenant
+			table.setAccessLevel(MTable.ACCESSLEVEL_ClientPlusOrganization);
 			table.saveEx();
 		}
 		// kolom kunci & nomor dibuat lebih dulu agar lookup bisa merujuknya
@@ -608,7 +614,7 @@ public class HSESetup extends SvrProcess {
 				continue;
 			for (String spec : def.columns()) {
 				String[] part = spec.split("\\|", 4);
-				if (part[0].equals(column))
+				if (part[0].equalsIgnoreCase(column))
 					return part.length > 3 && part[3].split("D=")[0].contains("R");
 			}
 		}

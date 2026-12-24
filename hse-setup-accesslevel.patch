@@ -1,0 +1,16 @@
+diff --git a/src/org/nsoft/hse/setup/HSESetup.java b/src/org/nsoft/hse/setup/HSESetup.java
+index 8a12ba3..3f30852 100644
+--- a/src/org/nsoft/hse/setup/HSESetup.java
++++ b/src/org/nsoft/hse/setup/HSESetup.java
+@@ -345,6 +345,11 @@ public class HSESetup extends SvrProcess {
+ 			table.setIsView(def.view());
+ 			table.saveEx();
+ 		}
++		if (!MTable.ACCESSLEVEL_ClientPlusOrganization.equals(table.getAccessLevel())) {
++			// tabel yang dibuat manual default-nya System only, tab-nya tersembunyi di tenant
++			table.setAccessLevel(MTable.ACCESSLEVEL_ClientPlusOrganization);
++			table.saveEx();
++		}
+ 		// kolom kunci & nomor dibuat lebih dulu agar lookup bisa merujuknya
+ 		column(table, def.name() + "_ID|" + def.label() + "|id|MR", true);
+ 		column(table, "AD_Client_ID|Client|fk|MR D=@#AD_Client_ID@", false);
