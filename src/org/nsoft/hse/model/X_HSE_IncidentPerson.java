@@ -1,6 +1,7 @@
 /** Model PO untuk HSE_IncidentPerson (iDempiere 13) */
 package org.nsoft.hse.model;
 
+import java.sql.Timestamp;
 import java.sql.ResultSet;
 import java.util.Properties;
 import org.compiere.model.I_Persistent;
@@ -162,4 +163,79 @@ public class X_HSE_IncidentPerson extends PO implements I_HSE_IncidentPerson, I_
 	{
 		return (String)get_Value(COLUMNNAME_Note);
 	}
+
+	@Override
+	public void setPersonnelRole (String PersonnelRole)
+	{
+		set_Value (COLUMNNAME_PersonnelRole, PersonnelRole);
+	}
+
+	@Override
+	public String getPersonnelRole()
+	{
+		return (String)get_Value(COLUMNNAME_PersonnelRole);
+	}
+
+	@Override
+	public void setCompanyName (String CompanyName)
+	{
+		set_Value (COLUMNNAME_CompanyName, CompanyName);
+	}
+
+	@Override
+	public String getCompanyName()
+	{
+		return (String)get_Value(COLUMNNAME_CompanyName);
+	}
+
+	@Override
+	public void setCertificateName (String CertificateName)
+	{
+		set_Value (COLUMNNAME_CertificateName, CertificateName);
+	}
+
+	@Override
+	public String getCertificateName()
+	{
+		return (String)get_Value(COLUMNNAME_CertificateName);
+	}
+
+	@Override
+	public void setCertificateNo (String CertificateNo)
+	{
+		set_Value (COLUMNNAME_CertificateNo, CertificateNo);
+	}
+
+	@Override
+	public String getCertificateNo()
+	{
+		return (String)get_Value(COLUMNNAME_CertificateNo);
+	}
+
+	@Override
+	public void setCertificateExpiry (Timestamp CertificateExpiry)
+	{
+		set_Value (COLUMNNAME_CertificateExpiry, CertificateExpiry);
+	}
+
+	@Override
+	public Timestamp getCertificateExpiry()
+	{
+		return (Timestamp)get_Value(COLUMNNAME_CertificateExpiry);
+	}
+
+	@Override
+	public void setIsFromPermit (boolean IsFromPermit)
+	{
+		set_Value (COLUMNNAME_IsFromPermit, Boolean.valueOf(IsFromPermit));
+	}
+
+	@Override
+	public boolean isFromPermit()
+	{
+		return get_ValueAsBoolean(COLUMNNAME_IsFromPermit);
+	}
+
+	/** Personel PTW = PT */
+	public static final String PERSONROLE_PersonelPtw = "PT";
 }

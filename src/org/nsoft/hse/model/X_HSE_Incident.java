@@ -483,4 +483,100 @@ public class X_HSE_Incident extends PO implements I_HSE_Incident, I_Persistent
 	{
 		return (String)get_Value(COLUMNNAME_DocAction);
 	}
+
+	@Override
+	public void setHSE_Permit_ID (int HSE_Permit_ID)
+	{
+		if (HSE_Permit_ID < 1)
+			set_Value (COLUMNNAME_HSE_Permit_ID, null);
+		else
+			set_Value (COLUMNNAME_HSE_Permit_ID, Integer.valueOf(HSE_Permit_ID));
+	}
+
+	@Override
+	public int getHSE_Permit_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_HSE_Permit_ID);
+	}
+
+	@Override
+	public PO getHSE_Permit() throws RuntimeException
+	{
+		if (getHSE_Permit_ID() <= 0)
+			return null;
+		return MTable.get(getCtx(), "HSE_Permit")
+			.getPO(getHSE_Permit_ID(), get_TrxName());
+	}
+
+	@Override
+	public void setPermitExceptionReason (String PermitExceptionReason)
+	{
+		set_Value (COLUMNNAME_PermitExceptionReason, PermitExceptionReason);
+	}
+
+	@Override
+	public String getPermitExceptionReason()
+	{
+		return (String)get_Value(COLUMNNAME_PermitExceptionReason);
+	}
+
+	@Override
+	public void setLoadPermitData (String LoadPermitData)
+	{
+		set_Value (COLUMNNAME_LoadPermitData, LoadPermitData);
+	}
+
+	@Override
+	public String getLoadPermitData()
+	{
+		return (String)get_Value(COLUMNNAME_LoadPermitData);
+	}
+
+	@Override
+	public void setHSE_HIRA_ID (int HSE_HIRA_ID)
+	{
+		if (HSE_HIRA_ID < 1)
+			set_Value (COLUMNNAME_HSE_HIRA_ID, null);
+		else
+			set_Value (COLUMNNAME_HSE_HIRA_ID, Integer.valueOf(HSE_HIRA_ID));
+	}
+
+	@Override
+	public int getHSE_HIRA_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_HSE_HIRA_ID);
+	}
+
+	@Override
+	public PO getHSE_HIRA() throws RuntimeException
+	{
+		if (getHSE_HIRA_ID() <= 0)
+			return null;
+		return MTable.get(getCtx(), "HSE_HIRA")
+			.getPO(getHSE_HIRA_ID(), get_TrxName());
+	}
+
+	@Override
+	public void setIsHazardMissing (boolean IsHazardMissing)
+	{
+		set_Value (COLUMNNAME_IsHazardMissing, Boolean.valueOf(IsHazardMissing));
+	}
+
+	@Override
+	public boolean isHazardMissing()
+	{
+		return get_ValueAsBoolean(COLUMNNAME_IsHazardMissing);
+	}
+
+	@Override
+	public void setMissingHazard (String MissingHazard)
+	{
+		set_Value (COLUMNNAME_MissingHazard, MissingHazard);
+	}
+
+	@Override
+	public String getMissingHazard()
+	{
+		return (String)get_Value(COLUMNNAME_MissingHazard);
+	}
 }

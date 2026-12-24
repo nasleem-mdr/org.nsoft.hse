@@ -181,4 +181,52 @@ public class X_HSE_PermitEquipment extends PO implements I_HSE_PermitEquipment, 
 	{
 		return (Timestamp)get_Value(COLUMNNAME_CertificateExpiry);
 	}
+
+	@Override
+	public void setHSE_PermitChange_ID (int HSE_PermitChange_ID)
+	{
+		if (HSE_PermitChange_ID < 1)
+			set_Value (COLUMNNAME_HSE_PermitChange_ID, null);
+		else
+			set_Value (COLUMNNAME_HSE_PermitChange_ID, Integer.valueOf(HSE_PermitChange_ID));
+	}
+
+	@Override
+	public int getHSE_PermitChange_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_HSE_PermitChange_ID);
+	}
+
+	@Override
+	public PO getHSE_PermitChange() throws RuntimeException
+	{
+		if (getHSE_PermitChange_ID() <= 0)
+			return null;
+		return MTable.get(getCtx(), "HSE_PermitChange")
+			.getPO(getHSE_PermitChange_ID(), get_TrxName());
+	}
+
+	@Override
+	public void setHSE_Equipment_ID (int HSE_Equipment_ID)
+	{
+		if (HSE_Equipment_ID < 1)
+			set_Value (COLUMNNAME_HSE_Equipment_ID, null);
+		else
+			set_Value (COLUMNNAME_HSE_Equipment_ID, Integer.valueOf(HSE_Equipment_ID));
+	}
+
+	@Override
+	public int getHSE_Equipment_ID()
+	{
+		return get_ValueAsInt(COLUMNNAME_HSE_Equipment_ID);
+	}
+
+	@Override
+	public PO getHSE_Equipment() throws RuntimeException
+	{
+		if (getHSE_Equipment_ID() <= 0)
+			return null;
+		return MTable.get(getCtx(), "HSE_Equipment")
+			.getPO(getHSE_Equipment_ID(), get_TrxName());
+	}
 }

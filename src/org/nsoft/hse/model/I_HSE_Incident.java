@@ -196,4 +196,38 @@ public interface I_HSE_Incident
     public static final String COLUMNNAME_DocAction = "DocAction";
 	public void setDocAction (String DocAction);
 	public String getDocAction();
+
+    /** Column name HSE_Permit_ID */
+    public static final String COLUMNNAME_HSE_Permit_ID = "HSE_Permit_ID";
+	public void setHSE_Permit_ID (int HSE_Permit_ID);
+	public int getHSE_Permit_ID();
+	/** Mengembalikan instance M* (lewat HSEModelFactory). */
+	public PO getHSE_Permit() throws RuntimeException;
+
+    /** Column name PermitExceptionReason */
+    public static final String COLUMNNAME_PermitExceptionReason = "PermitExceptionReason";
+	public void setPermitExceptionReason (String PermitExceptionReason);
+	public String getPermitExceptionReason();
+
+    /** Column name LoadPermitData */
+    public static final String COLUMNNAME_LoadPermitData = "LoadPermitData";
+	public void setLoadPermitData (String LoadPermitData);
+	public String getLoadPermitData();
+
+    /** Column name HSE_HIRA_ID */
+    public static final String COLUMNNAME_HSE_HIRA_ID = "HSE_HIRA_ID";
+	public void setHSE_HIRA_ID (int HSE_HIRA_ID);
+	public int getHSE_HIRA_ID();
+	/** Mengembalikan instance M* (lewat HSEModelFactory). */
+	public PO getHSE_HIRA() throws RuntimeException;
+
+    /** Column name IsHazardMissing */
+    public static final String COLUMNNAME_IsHazardMissing = "IsHazardMissing";
+	public void setIsHazardMissing (boolean IsHazardMissing);
+	public boolean isHazardMissing();
+
+    /** Column name MissingHazard */
+    public static final String COLUMNNAME_MissingHazard = "MissingHazard";
+	public void setMissingHazard (String MissingHazard);
+	public String getMissingHazard();
 }

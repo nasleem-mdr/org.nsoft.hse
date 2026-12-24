@@ -88,4 +88,34 @@ public interface I_HSE_IncidentPerson
     public static final String COLUMNNAME_Note = "Note";
 	public void setNote (String Note);
 	public String getNote();
+
+    /** Column name PersonnelRole */
+    public static final String COLUMNNAME_PersonnelRole = "PersonnelRole";
+	public void setPersonnelRole (String PersonnelRole);
+	public String getPersonnelRole();
+
+    /** Column name CompanyName */
+    public static final String COLUMNNAME_CompanyName = "CompanyName";
+	public void setCompanyName (String CompanyName);
+	public String getCompanyName();
+
+    /** Column name CertificateName */
+    public static final String COLUMNNAME_CertificateName = "CertificateName";
+	public void setCertificateName (String CertificateName);
+	public String getCertificateName();
+
+    /** Column name CertificateNo */
+    public static final String COLUMNNAME_CertificateNo = "CertificateNo";
+	public void setCertificateNo (String CertificateNo);
+	public String getCertificateNo();
+
+    /** Column name CertificateExpiry */
+    public static final String COLUMNNAME_CertificateExpiry = "CertificateExpiry";
+	public void setCertificateExpiry (Timestamp CertificateExpiry);
+	public Timestamp getCertificateExpiry();
+
+    /** Column name IsFromPermit */
+    public static final String COLUMNNAME_IsFromPermit = "IsFromPermit";
+	public void setIsFromPermit (boolean IsFromPermit);
+	public boolean isFromPermit();
 }

@@ -102,4 +102,18 @@ public interface I_HSE_PermitEquipment
     public static final String COLUMNNAME_CertificateExpiry = "CertificateExpiry";
 	public void setCertificateExpiry (Timestamp CertificateExpiry);
 	public Timestamp getCertificateExpiry();
+
+    /** Column name HSE_PermitChange_ID */
+    public static final String COLUMNNAME_HSE_PermitChange_ID = "HSE_PermitChange_ID";
+	public void setHSE_PermitChange_ID (int HSE_PermitChange_ID);
+	public int getHSE_PermitChange_ID();
+	/** Mengembalikan instance M* (lewat HSEModelFactory). */
+	public PO getHSE_PermitChange() throws RuntimeException;
+
+    /** Column name HSE_Equipment_ID */
+    public static final String COLUMNNAME_HSE_Equipment_ID = "HSE_Equipment_ID";
+	public void setHSE_Equipment_ID (int HSE_Equipment_ID);
+	public int getHSE_Equipment_ID();
+	/** Mengembalikan instance M* (lewat HSEModelFactory). */
+	public PO getHSE_Equipment() throws RuntimeException;
 }
