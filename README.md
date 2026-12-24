@@ -14,11 +14,9 @@ Hasil: `target/org.nsoft.hse-13.0.0-SNAPSHOT.jar`. Install lewat OSGi console / 
 ## Instalasi
 1. Eclipse: File > Import > Existing Projects, pilih `org.nsoft.hse`, tambahkan ke launch configuration
    (atau export sebagai "Deployable plug-ins" lalu install/start di server).
-2. Login **System Administrator**. Buat satu record di *Report & Process*:
-   - Search Key: `HSE_Setup`, Name: `HSE Setup`, Data Access Level: `System only`
-   - Classname: `org.nsoft.hse.setup.HSESetup`
-3. Buat menu:
-   Arahkan menu ke process HSE_Setup.
+2. Start bundle. Record *Report & Process* `HSE_Setup` dan menunya terpasang otomatis lewat
+   PackIn (`META-INF/2Pack_13.0.0.zip` dan `2Pack_13.0.1.zip`). Cek hasilnya di *Package Maintenance / Pack In*.
+3. Login **System Administrator**, lakukan *Cache Reset*, logout, lalu login lagi.
 4. Jalankan `HSE_Setup` (lewat menu atau tombol jalankan pada process tersebut). Aman diulang;
    ulangi juga setiap ada tenant baru (untuk penomoran dokumen).
 5. HSE Setup sudah membangun table, windows, menu, ini sebenarnya mirip packin standar IDempiere.
@@ -49,3 +47,13 @@ Skrip diuji di PostgreSQL 16 dengan tabel inti tiruan, belum di database iDempie
 PDF Berita Acara (JasperReports), PWA/mobile, notifikasi per event, pembuatan otomatis
 Work Reference saat PO disetujui, grafik dashboard, penyamaran identitas pelapor SEO, pembatasan khusus
 data incident (atur lewat role), modul Phase 5 (inspeksi, training, APD, audit, legal), unit test.
+
+## PackIn Workflow (manual, tidak otomatis)
+`packin/Workflow.zip` berisi export workflow `Process_HSE_*`. File ini merujuk UUID tabel, kolom, dan
+responsible dari database sumber, jadi hanya untuk memulihkan database tersebut (atau salinannya).
+Di database baru, workflow dibuat oleh `HSE_Setup`.
+
+Batasan export saat ini:
+- Search Key node approval berakhiran `_old`, padahal `SeoActivityHandler` mencari `HSE_SEO_PIC`.
+- Kondisi/cabang SEO untuk Positive Observation (lewati Approval PIC) tidak ada.
+
