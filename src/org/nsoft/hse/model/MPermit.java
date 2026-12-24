@@ -63,6 +63,12 @@ public class MPermit extends MHSEWorkflowDoc {
 				+ " AND IsMandatory='Y' AND IsChecked='N'", get_ID()) > 0 ? "Checklist wajib belum lengkap" : null;
 	}
 
+	private String damagedError() {
+		return count("SELECT COUNT(*) FROM HSE_PermitEquipment e JOIN HSE_Equipment u ON (u.HSE_Equipment_ID=e.HSE_Equipment_ID)"
+				+ " WHERE e.HSE_Permit_ID=? AND e.IsActive='Y' AND u.IsOutOfService='Y'", get_ID()) > 0
+				? "Ada alat rusak pada permit, ganti lewat Permit Change" : null;
+	}
+
 	/** Alat wajib sertifikat harus bernomor dan masih berlaku sampai permit selesai. */
 	private String equipmentError() {
 		return count("SELECT COUNT(*) FROM HSE_PermitEquipment e JOIN HSE_Permit p ON (p.HSE_Permit_ID=e.HSE_Permit_ID)"
@@ -88,6 +94,8 @@ public class MPermit extends MHSEWorkflowDoc {
 		String error = prerequisiteError();
 		if (error == null)
 			error = checklistError();
+		if (error == null)
+			error = damagedError();
 		return error != null ? error : equipmentError();
 	}
 
@@ -98,6 +106,8 @@ public class MPermit extends MHSEWorkflowDoc {
 			error = prerequisiteError();
 		if (error == null)
 			error = checklistError();
+		if (error == null)
+			error = damagedError();
 		if (error == null)
 			error = equipmentError();
 		return error;
@@ -116,6 +126,8 @@ public class MPermit extends MHSEWorkflowDoc {
 			String error = separationError(user);
 			check(error == null, error);
 			error = prerequisiteError();
+			check(error == null, error);
+			error = damagedError();
 			check(error == null, error);
 			error = equipmentError();
 			check(error == null, error);

@@ -36,6 +36,7 @@ DROP TABLE IF EXISTS HSE_ManHours CASCADE;
 DROP TABLE IF EXISTS HSE_ChecklistTemplate CASCADE;
 DROP TABLE IF EXISTS HSE_EquipmentTemplate CASCADE;
 DROP TABLE IF EXISTS HSE_PersonnelTemplate CASCADE;
+DROP TABLE IF EXISTS HSE_Equipment CASCADE;
 DROP TABLE IF EXISTS HSE_ApprovalMatrix CASCADE;
 DROP TABLE IF EXISTS HSE_RiskMatrix CASCADE;
 DROP TABLE IF EXISTS HSE_WorkReference CASCADE;
@@ -361,6 +362,29 @@ CREATE TABLE HSE_PermitLine (
     CONSTRAINT hse_permitline_uuidx UNIQUE (HSE_PermitLine_UU)
 );
 
+CREATE TABLE HSE_Equipment (
+    HSE_Equipment_ID               NUMERIC(10) NOT NULL,
+    AD_Client_ID                   NUMERIC(10) NOT NULL,
+    AD_Org_ID                      NUMERIC(10) NOT NULL,
+    IsActive                       CHAR(1) DEFAULT 'Y' CHECK (IsActive IN ('Y','N')),
+    Value                          VARCHAR(40) NOT NULL,
+    Name                           VARCHAR(255) NOT NULL,
+    IsCertificateRequired          CHAR(1) DEFAULT 'Y' CHECK (IsCertificateRequired IN ('Y','N')),
+    CertificateName                VARCHAR(120),
+    CertificateNo                  VARCHAR(60),
+    CertificateExpiry              TIMESTAMP,
+    Description                    VARCHAR(255),
+    HSE_Equipment_UU               VARCHAR(36),
+    Created                        TIMESTAMP DEFAULT now() NOT NULL,
+    Updated                        TIMESTAMP DEFAULT now() NOT NULL,
+    CreatedBy                      NUMERIC(10) NOT NULL,
+    UpdatedBy                      NUMERIC(10) NOT NULL,
+    CONSTRAINT hse_equipment_key PRIMARY KEY (HSE_Equipment_ID),
+    CONSTRAINT fk_hse_equipment_ad_client_id FOREIGN KEY (AD_Client_ID) REFERENCES AD_Client(AD_Client_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_equipment_ad_org_id FOREIGN KEY (AD_Org_ID) REFERENCES AD_Org(AD_Org_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT hse_equipment_uuidx UNIQUE (HSE_Equipment_UU)
+);
+
 CREATE TABLE HSE_PermitEquipment (
     HSE_PermitEquipment_ID              NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
@@ -368,6 +392,7 @@ CREATE TABLE HSE_PermitEquipment (
     IsActive                       CHAR(1) DEFAULT 'Y' CHECK (IsActive IN ('Y','N')),
     HSE_Permit_ID                  NUMERIC(10) NOT NULL,
     SeqNo                          NUMERIC(10) NOT NULL,
+    HSE_Equipment_ID               NUMERIC(10),
     Name                           VARCHAR(255) NOT NULL,
     IsCertificateRequired          CHAR(1) CHECK (IsCertificateRequired IN ('Y','N')),
     IsCertified                    CHAR(1) CHECK (IsCertified IN ('Y','N')),
@@ -385,6 +410,7 @@ CREATE TABLE HSE_PermitEquipment (
     CONSTRAINT fk_hse_permitequipment_hse_permit_id FOREIGN KEY (HSE_Permit_ID) REFERENCES HSE_Permit(HSE_Permit_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT fk_hse_permitequipment_createdby FOREIGN KEY (CreatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT fk_hse_permitequipment_updatedby FOREIGN KEY (UpdatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_permitequipment_equipment FOREIGN KEY (HSE_Equipment_ID) REFERENCES HSE_Equipment(HSE_Equipment_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT hse_permitequipment_uuidx UNIQUE (HSE_PermitEquipment_UU)
 );
 
@@ -763,5 +789,34 @@ CREATE OR REPLACE VIEW HSE_ActivePermit_V AS
 SELECT HSE_Permit_ID AS HSE_ActivePermit_V_ID, AD_Client_ID, AD_Org_ID, IsActive, DocumentNo, PermitType,
   WorkLocation, WorkSupervisor_ID, StartTime, EndTime
 FROM HSE_Permit WHERE IsActive='Y' AND HSEStatus='AC' AND localtimestamp BETWEEN StartTime AND EndTime;
+
+CREATE OR REPLACE VIEW HSE_CertExpiry_V AS
+WITH c AS (
+  SELECT HSE_PersonnelTemplate_ID*10+1 AS id, AD_Client_ID, AD_Org_ID, 'PS' AS src, HSE_PersonnelTemplate_ID AS rid,
+    Name, CertificateName, CertificateNo, CertificateExpiry, NULL::varchar AS PermitType, NULL::varchar AS DocumentNo
+  FROM HSE_PersonnelTemplate WHERE IsActive='Y'
+  UNION ALL
+  SELECT HSE_Equipment_ID*10+2, AD_Client_ID, AD_Org_ID, 'EQ', HSE_Equipment_ID,
+    Name, CertificateName, CertificateNo, CertificateExpiry, NULL, Value
+  FROM HSE_Equipment
+  WHERE IsActive='Y' AND (IsCertificateRequired='Y' OR CertificateNo IS NOT NULL)
+  UNION ALL
+  SELECT e.HSE_PermitEquipment_ID*10+3, e.AD_Client_ID, e.AD_Org_ID, 'PE', e.HSE_PermitEquipment_ID,
+    e.Name, NULL, e.CertificateNo, e.CertificateExpiry, p.PermitType, p.DocumentNo
+  FROM HSE_PermitEquipment e JOIN HSE_Permit p ON p.HSE_Permit_ID=e.HSE_Permit_ID
+  WHERE e.IsActive='Y' AND p.IsActive='Y' AND p.HSEStatus NOT IN ('CL','VO','EX') AND e.HSE_Equipment_ID IS NULL
+    AND (e.IsCertificateRequired='Y' OR e.CertificateNo IS NOT NULL)
+)
+SELECT id::numeric(10) AS HSE_CertExpiry_V_ID, AD_Client_ID, AD_Org_ID, 'Y'::char(1) AS IsActive,
+  src::varchar(3) AS CertSource, rid::numeric(10) AS Record_ID, Name, CertificateName, CertificateNo,
+  CertificateExpiry, (CertificateExpiry::date - current_date)::numeric(10) AS DaysRemaining,
+  (CASE WHEN COALESCE(trim(CertificateNo),'')='' THEN 'NC'
+        WHEN CertificateExpiry IS NULL THEN 'ND'
+        WHEN CertificateExpiry::date < current_date THEN 'EX'
+        WHEN CertificateExpiry::date <= current_date+30 THEN 'C30'
+        WHEN CertificateExpiry::date <= current_date+90 THEN 'C90'
+        ELSE 'OK' END)::varchar(3) AS CertStatus,
+  PermitType, DocumentNo
+FROM c;
 
 COMMIT;

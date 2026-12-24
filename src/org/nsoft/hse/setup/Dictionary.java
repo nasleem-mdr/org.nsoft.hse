@@ -26,6 +26,8 @@ final class Dictionary {
 				new Node("HSE_HIRA_Manager", "Approval HSE Manager", "HSE Manager")), null, null),
 		new Flow("HSE_Permit", List.of(new Node("HSE_PTW_Review", "Review HSE", "HSE Officer"),
 				new Node("HSE_PTW_Authorize", "Authorized Person", "HSE Authorized Person")), null, null),
+		new Flow("HSE_PermitChange", List.of(new Node("HSE_PTC_Review", "Review HSE", "HSE Officer"),
+				new Node("HSE_PTC_Authorize", "Authorized Person", "HSE Authorized Person")), null, null),
 		new Flow("HSE_Incident", List.of(new Node("HSE_INC_Close", "Approval Penutupan", "HSE Manager")), null, null),
 		new Flow("HSE_CAPA", List.of(new Node("HSE_CAPA_Verify", "Verifikasi", "HSE Officer")), null, null),
 		new Flow("HSE_SEO", List.of(new Node("HSE_SEO_QC", "Review QC", "HSE QC Reviewer"),
@@ -44,7 +46,8 @@ final class Dictionary {
 		{ "HSE_PermitType", "HW=Hot Work", "CW=Cold Work", "WH=Work at Height", "CS=Confined Space", "EL=Electrical / LOTO",
 				"EX=Excavation", "LF=Lifting Operation", "GW=General Work" },
 		{ "HSE_Classification", "IJ=Injury / Illness", "NM=Near Miss", "PD=Property Damage", "EN=Environmental", "UA=Unsafe Act / Condition" },
-		{ "HSE_PersonRole", "VI=Korban", "WT=Saksi", "IV=Terlibat" },
+		{ "HSE_PersonRole", "VI=Korban", "WT=Saksi", "IV=Terlibat", "PT=Personel PTW" },
+		{ "HSE_ReviewResult", "NR=Tidak Relevan", "OK=Diterapkan dan Efektif", "IE=Diterapkan, Tidak Efektif", "NI=Tidak Diterapkan" },
 		{ "HSE_ObservationType", "UA=Unsafe Act", "UC=Unsafe Condition", "PO=Positive Observation", "IM=Improvement", "NM=Near Miss" },
 		{ "HSE_Category", "PP=PPE", "HK=Housekeeping", "EL=Electrical", "WH=Work at Height", "FR=Fire", "MC=Machine", "EV=Environment", "OT=Other" },
 		{ "HSE_CapaSource", "SEO=SEO", "HIR=HIRA", "PTW=Permit", "INC=Incident", "AUD=Audit / Inspeksi" },
@@ -59,6 +62,13 @@ final class Dictionary {
 		{ "HSE_SeoStatus", "SB=Draft", "RV=Menunggu Review QC", "AS=Menunggu PIC", "IP=Tindak Lanjut", "CL=Closed" },
 		{ "HSE_CapaStatus", "OP=Open", "AS=Assigned", "IP=In Progress", "PV=Pending Verification", "CL=Closed", "RO=Reopened" },
 		// pilihan tombol Ubah Status
+		{ "HSE_ChangeStatus", "DR=Draft", "SB=Menunggu Review HSE", "RV=Menunggu Authorized Person", "AP=Approved",
+				"VO=Void" },
+		{ "HSE_ChangeType", "EQ=Equipment", "PS=Personil" },
+		{ "HSE_ChangeAction", "RP=Ganti", "AD=Tambah", "RM=Keluarkan" },
+		{ "HSE_CertSource", "PS=Personil", "EQ=Master Equipment", "PE=Equipment Permit (Manual)" },
+		{ "HSE_CertStatus", "NC=Belum Ada Sertifikat", "ND=Belum Ada Tgl Expired", "EX=Expired", "C30=Expired <= 30 Hari",
+				"C90=Expired <= 90 Hari", "OK=Berlaku" },
 		{ "HSE_PermitAction", "SP=Suspend", "AC=Aktifkan Kembali", "EX=Expired", "CR=Closure Review" },
 		{ "HSE_IncidentAction", "AS=Initial Assessment", "IN=Investigation", "AO=Action Open", "VF=Verification" },
 		{ "HSE_CapaAction", "AS=Assigned", "IP=In Progress" },
@@ -124,6 +134,11 @@ final class Dictionary {
 		table("HSE_EquipmentTemplate", "HSE Equipment Template",
 			"PermitType|Permit Type|l:HSE_PermitType|M", "SeqNo|Sequence|i|M", "Name|Name|s255|MI",
 			"IsCertificateRequired|Wajib Sertifikat|y| D=Y"),
+		table("HSE_Equipment", "HSE Equipment",
+			"Value|Kode|s40|MI", "Name|Name|s255|MI", "IsCertificateRequired|Wajib Sertifikat|y| D=Y",
+			"CertificateName|Nama Sertifikat|s120", "CertificateNo|No Sertifikat|s60",
+			"CertificateExpiry|Berlaku Sampai|d", "Description|Description|s255",
+			"IsOutOfService|Rusak / Tidak Boleh Dipakai|y| D=N"),
 		table("HSE_PersonnelTemplate", "HSE Personnel Template",
 			"AD_User_ID|User|fk|M", "Name|Name|s255|MI", "PersonnelRole|Peran|s60", "CompanyName|Perusahaan|s120",
 			"CertificateName|Nama Sertifikat|s120|I", "CertificateNo|No Sertifikat|s60",
@@ -152,11 +167,21 @@ final class Dictionary {
 		table("HSE_PermitLine", "Permit Checklist",
 			"HSE_Permit_ID|Permit|fk|MP", "SeqNo|Sequence|i|M", "Name|Name|s255|MI", "IsMandatory|Mandatory|y",
 			"IsChecked|Checked|y", "Note|Note|t"),
+		doc("HSE_PermitChange", "Permit Change", "HSE_ChangeStatus", "DR",
+			"HSE_Permit_ID|Permit|fk|MI", "Description|Alasan Perubahan|t|M"),
+		table("HSE_PermitChangeLine", "Permit Change Line",
+			"HSE_PermitChange_ID|Permit Change|fk|MP", "SeqNo|Sequence|i|M", "ChangeType|Jenis|l:HSE_ChangeType|M",
+			"ChangeAction|Aksi|l:HSE_ChangeAction|M", "HSE_PermitEquipment_ID|Equipment Lama|fk",
+			"HSE_PermitPersonnel_ID|Personil Lama|fk", "HSE_Equipment_ID|Unit Pengganti|fk",
+			"HSE_PersonnelTemplate_ID|Personil Pengganti|fk", "Name|Nama (Manual)|s255", "CertificateNo|No Sertifikat|s60",
+			"CertificateExpiry|Berlaku Sampai|d", "Note|Note|t"),
 		table("HSE_PermitEquipment", "Permit Equipment",
-			"HSE_Permit_ID|Permit|fk|MP", "SeqNo|Sequence|i|M", "Name|Nama Alat|s255|MI",
+			"HSE_PermitChange_ID|Permit Change|fk|R",
+			"HSE_Permit_ID|Permit|fk|MP", "SeqNo|Sequence|i|M", "HSE_Equipment_ID|Unit Alat|fk", "Name|Nama Alat|s255|MI",
 			"IsCertificateRequired|Wajib Sertifikat|y", "IsCertified|Sudah Bersertifikat|y",
 			"CertificateNo|No Sertifikat|s60", "CertificateExpiry|Berlaku Sampai|d", "Note|Note|t"),
 		table("HSE_PermitPersonnel", "Permit Personnel",
+			"HSE_PermitChange_ID|Permit Change|fk|R",
 			"HSE_Permit_ID|Permit|fk|MP", "SeqNo|Sequence|i|M", "HSE_PersonnelTemplate_ID|Personil Terdaftar|fk",
 			"Name|Name|s255|MI", "AD_User_ID|User|fk|R", "CertificateName|Nama Sertifikat|s120",
 			"PersonnelRole|Peran|s60", "CompanyName|Perusahaan|s120", "CertificateNo|No Sertifikat|s60",
@@ -166,12 +191,28 @@ final class Dictionary {
 		doc("HSE_Incident", "Incident", "HSE_IncidentStatus", "RP",
 			"EventDate|Event Date|dt|M", "Classification|Classification|l:HSE_Classification", "IsRecordable|Recordable Case|y",
 			"IsLostTime|Lost Time Injury|y", "WorkLocation|Work Location|s255|M", "HSE_WorkReference_ID|Work Reference|fk",
-			"HSE_SEO_ID|SEO|fk|R", "Description|Description|t|MI", "ImmediateAction|Immediate Action|t",
+			"HSE_SEO_ID|SEO|fk|R", "HSE_Permit_ID|Permit to Work|fk", "PermitExceptionReason|Alasan Tanpa PTW|t",
+			"LoadPermitData|Ambil Data PTW|btn:HSE_LoadPermitData", "HSE_HIRA_ID|HIRA|fk|R",
+			"IsHazardMissing|Bahaya Tidak Ada di HIRA|y", "MissingHazard|Uraian Bahaya Baru|t", "Description|Description|t|MI", "ImmediateAction|Immediate Action|t",
 			"ActualImpact|Actual Impact|t", "PotentialImpact|Potential Impact|t",
 			"CreateCAPA|Buat CAPA|btn:HSE_CreateCAPA", CHANGE + "HSE_Incident_Status"),
 		table("HSE_IncidentPerson", "Incident Person",
 			"HSE_Incident_ID|Incident|fk|MP", "Name|Name|s255|MI", "AD_User_ID|User|fk", "PersonRole|Person Role|l:HSE_PersonRole|M",
+			"PersonnelRole|Peran|s60|R", "CompanyName|Perusahaan|s120|R", "CertificateName|Nama Sertifikat|s120|R",
+			"CertificateNo|No Sertifikat|s60|R", "CertificateExpiry|Berlaku Sampai|d|R", "IsFromPermit|Dari PTW|y|R D=N",
 			"Note|Note|t"),
+		table("HSE_IncidentEquipment", "Incident Equipment",
+			"HSE_Incident_ID|Incident|fk|MP", "SeqNo|Sequence|i|R", "Name|Nama Alat|s255|MIR",
+			"IsCertificateRequired|Wajib Sertifikat|y|R", "IsCertified|Sudah Bersertifikat|y|R",
+			"CertificateNo|No Sertifikat|s60|R", "CertificateExpiry|Berlaku Sampai|d|R",
+			"IsInvolved|Terlibat dalam Kejadian|y", "Note|Note|t"),
+		table("HSE_IncidentChecklist", "Incident Checklist PTW",
+			"HSE_Incident_ID|Incident|fk|MP", "SeqNo|Sequence|i|R", "Name|Name|s255|MIR", "IsMandatory|Mandatory|y|R",
+			"IsChecked|Checked|y|R", "Note|Note|t"),
+		table("HSE_IncidentHIRAReview", "Incident HIRA Review",
+			"HSE_Incident_ID|Incident|fk|MP", "SeqNo|Sequence|i|R", "WorkStep|Work Step|s255|MIR", "Hazard|Hazard|t|R",
+			"ExistingControl|Existing Control|t|R", "ControlMeasure|Control Measure|t|R",
+			"ReviewResult|Hasil Review|l:HSE_ReviewResult", "Note|Bukti / Catatan|t"),
 		table("HSE_IncidentInvestigation", "Incident Investigation",
 			"HSE_Incident_ID|Incident|fk|MP", "Chronology|Chronology|t|M", "DirectCause|Direct Cause|t",
 			"ContributingFactor|Contributing Factor|t", "RootCause|Root Cause|t", "Method|Analysis Method|s255",
@@ -206,7 +247,12 @@ final class Dictionary {
 			"DaysOverdue|Days Overdue|i", "HSEStatus|HSE Status|l:HSE_CapaStatus"),
 		view("HSE_ActivePermit_V", "HSE Permit Aktif",
 			"DocumentNo|Document No|s30|I", "PermitType|Permit Type|l:HSE_PermitType", "WorkLocation|Work Location|s255",
-			"WorkSupervisor_ID|Work Supervisor|ref:HSE_User", "StartTime|Start Time|dt", "EndTime|End Time|dt"));
+			"WorkSupervisor_ID|Work Supervisor|ref:HSE_User", "StartTime|Start Time|dt", "EndTime|End Time|dt"),
+		view("HSE_CertExpiry_V", "HSE Masa Berlaku Sertifikat",
+			"CertSource|Sumber|l:HSE_CertSource", "Record_ID|Record ID|i", "Name|Name|s255|I",
+			"CertificateName|Nama Sertifikat|s120", "CertificateNo|No Sertifikat|s60", "CertificateExpiry|Berlaku Sampai|d",
+			"DaysRemaining|Sisa Hari|i", "CertStatus|Status Sertifikat|l:HSE_CertStatus",
+			"PermitType|Permit Type|l:HSE_PermitType", "DocumentNo|Document No|s30"));
 
 	private static Window w(String name, boolean readOnly, Object... tableAndName) {
 		List<Tab> tabs = new ArrayList<>();
@@ -220,24 +266,28 @@ final class Dictionary {
 		w("HSE HIRA", false, "HSE_HIRA", "HIRA", "HSE_HIRALine", "Detail Bahaya"),
 		w("HSE Permit to Work", false, "HSE_Permit", "Permit", "HSE_PermitLine", "Checklist", "HSE_PermitMonitor", "Monitoring",
 				"HSE_PermitEquipment", "Equipment", "HSE_PermitPersonnel", "Personil"),
-		w("HSE Incident", false, "HSE_Incident", "Incident", "HSE_IncidentPerson", "Personel", "HSE_IncidentInvestigation", "Investigasi"),
+		w("HSE Permit Change", false, "HSE_PermitChange", "Perubahan", "HSE_PermitChangeLine", "Detail"),
+		w("HSE Incident", false, "HSE_Incident", "Incident", "HSE_IncidentPerson", "Personel", "HSE_IncidentInvestigation", "Investigasi",
+			"HSE_IncidentEquipment", "Alat", "HSE_IncidentChecklist", "Checklist PTW", "HSE_IncidentHIRAReview", "Review HIRA"),
 		w("HSE SEO", false, "HSE_SEO", "SEO"),
 		w("HSE CAPA", false, "HSE_CAPA", "CAPA", "HSE_CAPAAction", "Aktivitas"),
 		w("HSE KPI", true, "HSE_KPI_V", "KPI"),
 		w("HSE CAPA Overdue", true, "HSE_Overdue_V", "Overdue"),
 		w("HSE Permit Aktif", true, "HSE_ActivePermit_V", "Permit Aktif"),
+		w("HSE Sertifikat Expired", true, "HSE_CertExpiry_V", "Sertifikat"),
 		w("HSE Status History", true, "HSE_StatusHistory", "History"),
 		w("HSE Risk Matrix", false, "HSE_RiskMatrix", "Risk Matrix"),
 		w("HSE Approval Matrix", false, "HSE_ApprovalMatrix", "Approval Matrix"),
 		w("HSE Checklist Template", false, "HSE_ChecklistTemplate", "Template"),
 		w("HSE Equipment Template", false, "HSE_EquipmentTemplate", "Template"),
+		w("HSE Equipment", false, "HSE_Equipment", "Equipment"),
 		w("HSE Personnel Template", false, "HSE_PersonnelTemplate", "Personil"),
 		w("HSE Man Hours", false, "HSE_ManHours", "Man Hours"));
 
 	/** Tabel bernomor dokumen -> prefix. */
 	static final String[][] NUMBERING = {
 		{ "HSE_WorkReference", "WR" }, { "HSE_HIRA", "HIRA" }, { "HSE_Permit", "PTW" },
-		{ "HSE_Incident", "INC" }, { "HSE_SEO", "SEO" }, { "HSE_CAPA", "CAPA" } };
+		{ "HSE_PermitChange", "PTC" }, { "HSE_Incident", "INC" }, { "HSE_SEO", "SEO" }, { "HSE_CAPA", "CAPA" } };
 
 	static final String[] VIEWS = {
 		"""
@@ -283,5 +333,35 @@ final class Dictionary {
 		SELECT HSE_Permit_ID AS HSE_ActivePermit_V_ID, AD_Client_ID, AD_Org_ID, IsActive, DocumentNo, PermitType,
 		  WorkLocation, WorkSupervisor_ID, StartTime, EndTime
 		FROM HSE_Permit WHERE IsActive='Y' AND HSEStatus='AC' AND localtimestamp BETWEEN StartTime AND EndTime
+		""",
+		"""
+		CREATE OR REPLACE VIEW HSE_CertExpiry_V AS
+		WITH c AS (
+		  SELECT HSE_PersonnelTemplate_ID*10+1 AS id, AD_Client_ID, AD_Org_ID, 'PS' AS src, HSE_PersonnelTemplate_ID AS rid,
+		    Name, CertificateName, CertificateNo, CertificateExpiry, NULL::varchar AS PermitType, NULL::varchar AS DocumentNo
+		  FROM HSE_PersonnelTemplate WHERE IsActive='Y'
+		  UNION ALL
+		  SELECT HSE_Equipment_ID*10+2, AD_Client_ID, AD_Org_ID, 'EQ', HSE_Equipment_ID,
+		    Name, CertificateName, CertificateNo, CertificateExpiry, NULL, Value
+		  FROM HSE_Equipment
+		  WHERE IsActive='Y' AND (IsCertificateRequired='Y' OR CertificateNo IS NOT NULL)
+		  UNION ALL
+		  SELECT e.HSE_PermitEquipment_ID*10+3, e.AD_Client_ID, e.AD_Org_ID, 'PE', e.HSE_PermitEquipment_ID,
+		    e.Name, NULL, e.CertificateNo, e.CertificateExpiry, p.PermitType, p.DocumentNo
+		  FROM HSE_PermitEquipment e JOIN HSE_Permit p ON p.HSE_Permit_ID=e.HSE_Permit_ID
+		  WHERE e.IsActive='Y' AND p.IsActive='Y' AND p.HSEStatus NOT IN ('CL','VO','EX') AND e.HSE_Equipment_ID IS NULL
+		    AND (e.IsCertificateRequired='Y' OR e.CertificateNo IS NOT NULL)
+		)
+		SELECT id::numeric(10) AS HSE_CertExpiry_V_ID, AD_Client_ID, AD_Org_ID, 'Y'::char(1) AS IsActive,
+		  src::varchar(3) AS CertSource, rid::numeric(10) AS Record_ID, Name, CertificateName, CertificateNo,
+		  CertificateExpiry, (CertificateExpiry::date - current_date)::numeric(10) AS DaysRemaining,
+		  (CASE WHEN COALESCE(trim(CertificateNo),'')='' THEN 'NC'
+		        WHEN CertificateExpiry IS NULL THEN 'ND'
+		        WHEN CertificateExpiry::date < current_date THEN 'EX'
+		        WHEN CertificateExpiry::date <= current_date+30 THEN 'C30'
+		        WHEN CertificateExpiry::date <= current_date+90 THEN 'C90'
+		        ELSE 'OK' END)::varchar(3) AS CertStatus,
+		  PermitType, DocumentNo
+		FROM c
 		""" };
 }

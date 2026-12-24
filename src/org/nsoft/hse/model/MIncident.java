@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
-import org.compiere.util.Env;
+import org.compiere.util.DB;
 
 public class MIncident extends MHSEWorkflowDoc {
 	private static final long serialVersionUID = 1L;
@@ -28,6 +28,77 @@ public class MIncident extends MHSEWorkflowDoc {
 				"AO", List.of("VF"), "VF", List.of("AO"));
 	}
 
+	private static final String[] SNAPSHOTS = { "HSE_IncidentEquipment", "HSE_IncidentChecklist", "HSE_IncidentHIRAReview" };
+
+	/** Hapus salinan PTW lama; ditolak bila investigator sudah menilai barisnya. */
+	public void clearPermitSnapshot() {
+		check(count("SELECT (SELECT COUNT(*) FROM HSE_IncidentEquipment WHERE HSE_Incident_ID=? AND (IsInvolved='Y' OR Note IS NOT NULL))"
+				+ " + (SELECT COUNT(*) FROM HSE_IncidentChecklist WHERE HSE_Incident_ID=? AND Note IS NOT NULL)"
+				+ " + (SELECT COUNT(*) FROM HSE_IncidentHIRAReview WHERE HSE_Incident_ID=? AND (ReviewResult IS NOT NULL OR Note IS NOT NULL))"
+				+ " + (SELECT COUNT(*) FROM HSE_IncidentPerson WHERE HSE_Incident_ID=? AND IsFromPermit='Y' AND (PersonRole<>'PT' OR Note IS NOT NULL))",
+				get_ID(), get_ID(), get_ID(), get_ID()) == 0,
+				"Data PTW sudah dinilai investigator. Kosongkan penilaiannya dulu sebelum memuat ulang atau mengganti PTW");
+		for (String table : SNAPSHOTS)
+			DB.executeUpdateEx("DELETE FROM " + table + " WHERE HSE_Incident_ID=?", new Object[] { get_ID() }, get_TrxName());
+		DB.executeUpdateEx("DELETE FROM HSE_IncidentPerson WHERE HSE_Incident_ID=? AND IsFromPermit='Y'",
+				new Object[] { get_ID() }, get_TrxName());
+	}
+
+	@Override
+	protected boolean beforeSave(boolean newRecord) {
+		if (!newRecord && is_ValueChanged("HSE_Permit_ID"))
+			clearPermitSnapshot();
+		// Work Reference dan HIRA mengikuti PTW
+		int permitId = num("HSE_Permit_ID");
+		if (permitId > 0) {
+			MPermit permit = new MPermit(getCtx(), permitId, get_TrxName());
+			check(permit.getAD_Client_ID() == getAD_Client_ID()
+					&& (permit.str("DocStatus").equals("CO") || permit.str("DocStatus").equals("CL")),
+					"PTW harus sudah disetujui");
+			set("HSE_WorkReference_ID", permit.get_Value("HSE_WorkReference_ID"));
+			set("HSE_HIRA_ID", permit.get_Value("HSE_HIRA_ID"));
+		} else
+			set("HSE_HIRA_ID", null);
+		return super.beforeSave(newRecord);
+	}
+
+	private void checkPermitReview() {
+		if (num("HSE_Permit_ID") <= 0) {
+			check(!str("PermitExceptionReason").isEmpty(), "Pilih PTW atau isi Alasan Tanpa PTW");
+			return;
+		}
+		check(count("SELECT COUNT(*) FROM HSE_IncidentChecklist WHERE HSE_Incident_ID=?", get_ID()) > 0,
+				"Data PTW belum diambil (tombol Ambil Data PTW)");
+		if (num("HSE_HIRA_ID") <= 0)
+			return;
+		String from = "SELECT COUNT(*) FROM HSE_IncidentHIRAReview WHERE HSE_Incident_ID=? AND IsActive='Y'";
+		check(count(from, get_ID()) > 0, "Review HIRA kosong, jalankan Ambil Data PTW");
+		check(count(from + " AND ReviewResult IS NULL", get_ID()) == 0, "Semua baris Review HIRA wajib dinilai");
+		check(count(from + " AND ReviewResult IN ('IE','NI') AND Note IS NULL", get_ID()) == 0,
+				"Isi Bukti / Catatan untuk kontrol yang gagal atau tidak diterapkan");
+		check(yes("IsHazardMissing") || count(from + " AND ReviewResult<>'NR'", get_ID()) > 0,
+				"Tidak ada bahaya HIRA yang relevan: tandai Bahaya Tidak Ada di HIRA");
+		if (yes("IsHazardMissing"))
+			require("MissingHazard", "Uraian Bahaya Baru");
+	}
+
+	/** Bahaya terlewat atau kontrol gagal: revisi HIRA harus Approved setelah kejadian. */
+	private String hiraRevisionError() {
+		int hiraId = num("HSE_HIRA_ID");
+		if (hiraId <= 0 || !(yes("IsHazardMissing")
+				|| count("SELECT COUNT(*) FROM HSE_IncidentHIRAReview WHERE HSE_Incident_ID=? AND IsActive='Y' AND ReviewResult='IE'", get_ID()) > 0))
+			return null;
+		return count("WITH RECURSIVE r(id) AS (SELECT HSE_HIRA_ID FROM HSE_HIRA WHERE PreviousHIRA_ID=?"
+				+ " UNION ALL SELECT h.HSE_HIRA_ID FROM HSE_HIRA h JOIN r ON (h.PreviousHIRA_ID=r.id))"
+				+ " SELECT COUNT(*) FROM HSE_HIRA h JOIN r ON (h.HSE_HIRA_ID=r.id)"
+				+ " WHERE h.HSEStatus IN ('AP','OB') AND h.DateApproved>=?", hiraId, time("EventDate")) > 0
+				? null : "Revisi HIRA wajib dibuat dan Approved sebelum Incident ditutup";
+	}
+
+	private String closeError() {
+		return openCapa() > 0 ? "Masih ada CAPA yang belum Closed" : hiraRevisionError();
+	}
+
 	@Override
 	protected void validateData() {
 		check(time("EventDate") != null && !time("EventDate").after(now()), "Waktu kejadian tidak boleh di masa depan");
@@ -39,9 +110,11 @@ public class MIncident extends MHSEWorkflowDoc {
 	protected void validateManual(String from, String to) {
 		if (to.equals("IN"))
 			require("Classification", "Klasifikasi");
-		if (to.equals("AO") && from.equals("IN"))
+		if (to.equals("AO") && from.equals("IN")) {
+			checkPermitReview();
 			check(count("SELECT COUNT(*) FROM HSE_IncidentInvestigation WHERE HSE_Incident_ID=? AND IsActive='Y'"
 					+ " AND RootCause IS NOT NULL", get_ID()) > 0, "Investigasi dengan root cause belum diisi");
+		}
 		if (to.equals("VF"))
 			check(count("SELECT COUNT(*) FROM HSE_CAPA WHERE HSE_Incident_ID=? AND IsActive='Y'", get_ID()) > 0,
 					"Belum ada CAPA untuk incident ini");
@@ -54,18 +127,19 @@ public class MIncident extends MHSEWorkflowDoc {
 	@Override
 	protected void validatePrepare() {
 		check(status().equals("VF"), "Status harus Verification sebelum diajukan untuk ditutup");
-		check(openCapa() == 0, "Masih ada CAPA yang belum Closed");
+		String error = closeError();
+		check(error == null, error);
 	}
 
 	@Override
 	protected String completionError() {
-		return openCapa() > 0 ? "Masih ada CAPA yang belum Closed" : null;
+		return closeError();
 	}
 
 	@Override
 	protected String approvalError(int step, int userId) {
 		if (userId == getCreatedBy())
 			return "Pelapor tidak boleh menyetujui penutupan sendiri";
-		return openCapa() > 0 ? "Masih ada CAPA yang belum Closed" : null;
+		return closeError();
 	}
 }

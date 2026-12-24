@@ -24,6 +24,11 @@ public class CreateCapa extends SvrProcess {
 		capa.set("SourceType", name.equals("HSE_SEO") ? "SEO" : "INC");
 		capa.set(name + "_ID", source.get_ID());
 		capa.set("ActionType", "C");
+		if (name.equals("HSE_Incident") && source.num("HSE_Permit_ID") > 0) {
+			capa.set("HSE_Permit_ID", source.num("HSE_Permit_ID"));
+			if (source.num("HSE_HIRA_ID") > 0)
+				capa.set("HSE_HIRA_ID", source.num("HSE_HIRA_ID"));
+		}
 		capa.set("Finding", source.str("Description"));
 		capa.saveEx();
 		addBufferLog(capa.get_ID(), null, null, capa.str("DocumentNo"), capa.get_Table_ID(), capa.get_ID());

@@ -16,12 +16,30 @@ public class MPermitPersonnel extends MHSEChild {
 	/** Sama dengan checklist: HSE masih bisa memeriksa saat SB. */
 	@Override protected Set<String> openStatuses() { return Set.of("DR", "SB"); }
 
+	/** Diset hanya oleh MPermitChange setelah approval, untuk menembus kunci permit. */
+	boolean byChange;
+
+	@Override
+	protected void checkParentOpen() {
+		if (!byChange)
+			super.checkParentOpen();
+	}
+
+	/** Nonaktifkan tanpa menyalin ulang master, agar history baris lama tidak berubah. */
+	void retire() {
+		byChange = true;
+		set("IsActive", false);
+		saveEx();
+	}
+
 	/**
 	 * User internal wajib dari Personil Terdaftar, datanya disalin dari master.
 	 * Orang luar diisi manual tanpa User.
 	 */
 	@Override
 	protected boolean beforeSave(boolean newRecord) {
+		if (byChange && !newRecord)
+			return true;
 		super.beforeSave(newRecord);
 		int templateId = num("HSE_PersonnelTemplate_ID");
 		if (templateId > 0) {

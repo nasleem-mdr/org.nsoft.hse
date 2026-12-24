@@ -25,9 +25,10 @@ public class HSESetup extends SvrProcess {
 	/** Window selain dua daftar ini masuk grup Transaction. */
 	private static final Set<String> MASTER_WINDOWS = Set.of(
 			"HSE Risk Matrix", "HSE Approval Matrix", "HSE Checklist Template",
-			"HSE Equipment Template");
+			"HSE Equipment Template", "HSE Equipment");
 	private static final Set<String> REPORT_WINDOWS = Set.of(
-			"HSE KPI", "HSE CAPA Overdue", "HSE Permit Aktif", "HSE Status History");
+			"HSE KPI", "HSE CAPA Overdue", "HSE Permit Aktif", "HSE Status History",
+			"HSE Sertifikat Expired");
 
 	private final Map<String, Integer> references = new HashMap<>();
 	private final Map<String, Integer> processes = new HashMap<>();
@@ -59,6 +60,7 @@ public class HSESetup extends SvrProcess {
 		movePersonnelText();
 		retireColumn("HSE_Permit", "Personnel"); // diganti tab Personil
 		keepEditableAfterComplete();
+		restrictIncidentPermit(tables.get("HSE_Incident"));
 		createWindows(tables);
 		arrangePersonnelTab();
 		createWorkflows(tables);
@@ -69,6 +71,22 @@ public class HSESetup extends SvrProcess {
 		CacheMgt.get().reset();
 		return "Setup HSE selesai: " + tables.size() + " tabel, " + Dictionary.WINDOWS.size() + " window."
 				+ " Logout lalu login kembali.";
+	}
+
+	/** Incident hanya boleh merujuk permit yang sudah disetujui. */
+	private void restrictIncidentPermit(MTable table) {
+		int id = find("AD_Val_Rule", "Name=?", "HSE_Permit_Approved");
+		if (id <= 0) {
+			org.compiere.model.MValRule rule = new org.compiere.model.MValRule(getCtx(), 0, get_TrxName());
+			rule.setName("HSE_Permit_Approved");
+			rule.setType("S");
+			rule.setCode("HSE_Permit.DocStatus IN ('CO','CL')");
+			rule.setEntityType(ENTITY);
+			rule.saveEx();
+			id = rule.getAD_Val_Rule_ID();
+		}
+		DB.executeUpdateEx("UPDATE AD_Column SET AD_Val_Rule_ID=? WHERE AD_Column_ID=?",
+				new Object[] { id, columnId(table, "HSE_Permit_ID") }, get_TrxName());
 	}
 
 	/** Teks Personnel lama di header menjadi satu baris Personil; aman dijalankan ulang. */
@@ -250,6 +268,7 @@ public class HSESetup extends SvrProcess {
 		process("HSE_ReviseHIRA", "Buat Revisi HIRA", org.nsoft.hse.process.ReviseHira.class);
 		process("HSE_CreateCAPA", "Buat CAPA", org.nsoft.hse.process.CreateCapa.class);
 		process("HSE_SeoToIncident", "Jadikan Incident", org.nsoft.hse.process.SeoToIncident.class);
+		process("HSE_LoadPermitData", "Ambil Data PTW", org.nsoft.hse.process.LoadPermitData.class);
 		process("HSE_InitRiskMatrix", "HSE - Isi Risk Matrix Awal", org.nsoft.hse.process.InitRiskMatrix.class);
 		process("HSE_CheckExpiry", "HSE - Cek Permit Expired dan CAPA Overdue", org.nsoft.hse.process.CheckExpiry.class);
 		for (Dictionary.Flow flow : Dictionary.FLOWS)
