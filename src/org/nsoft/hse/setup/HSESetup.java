@@ -1,5 +1,10 @@
 package org.nsoft.hse.setup;
 
+import java.nio.charset.StandardCharsets;
+import java.io.InputStreamReader;
+import java.io.InputStream;
+import java.io.IOException;
+import java.io.BufferedReader;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -64,11 +69,13 @@ public class HSESetup extends SvrProcess {
 		createWindows(tables);
 		arrangePersonnelTab();
 		configureWorkReference(tables.get("HSE_WorkReference"));
+		configureSequenceDefaults();
 		createWorkflows(tables);
 		createRoleProcess();
 		menuForRoleProcess();
 		createNumbering();
 		createMessage();
+		applyLayout(); // paling akhir supaya tidak tertimpa langkah lain
 		CacheMgt.get().reset();
 		return "Setup HSE selesai: " + tables.size() + " tabel, " + Dictionary.WINDOWS.size() + " window."
 				+ " Logout lalu login kembali.";
@@ -120,6 +127,25 @@ public class HSESetup extends SvrProcess {
 				new Object[] { reference, logic, id }, get_TrxName());
 		DB.executeUpdateEx("UPDATE AD_Field SET DisplayLogic=? WHERE AD_Column_ID=?",
 				new Object[] { logic, id }, get_TrxName());
+	}
+
+	/** Default SeqNo = nomor terakhir + 1 dalam induk yang sama; aman dijalankan ulang. */
+	private void configureSequenceDefaults() {
+		String[][] tables = {
+				{ "HSE_HIRALine", "HSE_HIRA_ID" }, { "HSE_PermitLine", "HSE_Permit_ID" },
+				{ "HSE_PermitEquipment", "HSE_Permit_ID" }, { "HSE_PermitPersonnel", "HSE_Permit_ID" },
+				{ "HSE_PermitChangeLine", "HSE_PermitChange_ID" }, { "HSE_IncidentEquipment", "HSE_Incident_ID" },
+				{ "HSE_IncidentChecklist", "HSE_Incident_ID" }, { "HSE_IncidentHIRAReview", "HSE_Incident_ID" },
+				{ "HSE_CAPAAction", "HSE_CAPA_ID" },
+				// template tidak punya induk; per Permit Type diatur SequenceCallout
+				{ "HSE_ChecklistTemplate", null }, { "HSE_EquipmentTemplate", null } };
+		for (String[] def : tables) {
+			String parent = def[1] == null ? "AD_Client_ID=@#AD_Client_ID@" : def[1] + "=@" + def[1] + "@";
+			String logic = "@SQL=SELECT COALESCE(MAX(SeqNo),0)+1 AS DefaultValue FROM " + def[0] + " WHERE " + parent;
+			DB.executeUpdateEx("UPDATE AD_Column SET DefaultValue=? WHERE ColumnName='SeqNo' AND AD_Table_ID IN"
+					+ " (SELECT AD_Table_ID FROM AD_Table WHERE TableName=?)", new Object[] { logic, def[0] },
+					get_TrxName());
+		}
 	}
 
 	/** Teks Personnel lama di header menjadi satu baris Personil; aman dijalankan ulang. */
@@ -553,6 +579,31 @@ public class HSESetup extends SvrProcess {
 		try (Statement statement = Trx.get(get_TrxName(), false).getConnection().createStatement()) {
 			statement.execute(sql);
 		}
+	}
+
+	/** Posisi field dari META-INF/HSE_layout.sql; menimpa layout yang ada. */
+	private void applyLayout() throws SQLException, IOException {
+		int applied = 0;
+		int missed = 0;
+		try (InputStream in = HSESetup.class.getResourceAsStream("/META-INF/HSE_layout.sql")) {
+			if (in == null)
+				throw new AdempiereException("META-INF/HSE_layout.sql tidak ada di bundle");
+			BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+			try (Statement statement = Trx.get(get_TrxName(), false).getConnection().createStatement()) {
+				String line;
+				while ((line = reader.readLine()) != null) {
+					if (!line.startsWith("UPDATE "))
+						continue;
+					if (statement.executeUpdate(line) > 0)
+						applied++;
+					else {
+						missed++;
+						log.warning("Layout tidak menemukan field: " + line.substring(line.indexOf(" AND w.Name=") + 5));
+					}
+				}
+			}
+		}
+		addLog("Layout diterapkan: " + applied + " field, tidak ditemukan: " + missed);
 	}
 
 	// ---------- windows & menu
