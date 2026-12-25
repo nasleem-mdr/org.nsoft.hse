@@ -120,7 +120,7 @@ final class Dictionary {
 
 	static final List<Table> TABLES = List.of(
 		doc("HSE_WorkReference", "HSE Work Reference", "HSE_WrStatus", "DR",
-			"SourceType|Source Type|l:HSE_SourceType|M",
+			"SourceType|Source Type|l:HSE_SourceType|M", "IsSOTrx|Sales Transaction|y|R",
 			"C_Order_ID|Order|fk", "C_Project_ID|Project|fk", "R_Request_ID|Request|fk", "C_BPartner_ID|Business Partner|fk",
 			"WorkLocation|Work Location|s255", "Description|Description|t|MI", "StartDate|Start Date|d", "EndDate|End Date|d"),
 		table("HSE_RiskMatrix", "HSE Risk Matrix",

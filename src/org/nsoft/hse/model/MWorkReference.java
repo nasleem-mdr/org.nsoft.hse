@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
+import org.compiere.util.DB;
 import org.compiere.util.Env;
 
 public class MWorkReference extends MHSEWorkflowDoc {
@@ -24,6 +25,57 @@ public class MWorkReference extends MHSEWorkflowDoc {
 		return userId == getCreatedBy() ? "Pembuat tidak boleh menyetujui sendiri" : null;
 	}
 
+	/** Kolom referensi untuk Source Type, atau null untuk Internal/Manual. */
+	private static String referenceColumn(String sourceType) {
+		return switch (sourceType) {
+			case "SO", "PO" -> "C_Order_ID";
+			case "PJ" -> "C_Project_ID";
+			case "RQ" -> "R_Request_ID";
+			default -> null;
+		};
+	}
+
+	/** Business Partner dan uraian dari Order/Project/Request; nilai null bila sumber tidak punya. */
+	public record SourceData(Integer bpartnerId, String description) {}
+
+	public static SourceData sourceData(String referenceColumn, int id, String trxName) {
+		String sql = switch (referenceColumn) {
+			case "C_Order_ID" -> "SELECT C_BPartner_ID, Description FROM C_Order WHERE C_Order_ID=?";
+			case "C_Project_ID" -> "SELECT C_BPartner_ID, Description FROM C_Project WHERE C_Project_ID=?";
+			case "R_Request_ID" -> "SELECT C_BPartner_ID, Summary FROM R_Request WHERE R_Request_ID=?";
+			default -> null;
+		};
+		List<Object> row = sql == null || id <= 0 ? null : DB.getSQLValueObjectsEx(trxName, sql, id);
+		if (row == null)
+			return new SourceData(null, null);
+		Integer bpartnerId = row.get(0) instanceof Number n && n.intValue() > 0 ? n.intValue() : null;
+		String text = row.get(1) == null ? "" : row.get(1).toString().trim();
+		// panjang kolom Description di HSE_WorkReference
+		return new SourceData(bpartnerId, text.isEmpty() ? null : text.substring(0, Math.min(text.length(), 2000)));
+	}
+
+	/** Untuk REST/import: hanya mengisi yang masih kosong, isian user tidak ditimpa. */
+	private void fillBlanksFromSource(String referenceColumn) {
+		SourceData data = sourceData(referenceColumn, num(referenceColumn), get_TrxName());
+		if (data.bpartnerId() != null && num("C_BPartner_ID") <= 0)
+			set("C_BPartner_ID", data.bpartnerId());
+		if (data.description() != null && str("Description").isBlank())
+			set("Description", data.description());
+	}
+
+	/** Buang referensi yang tidak sesuai Source Type (field-nya tersembunyi di window). */
+	private void clearOtherSources(String type) {
+		boolean order = type.equals("SO") || type.equals("PO");
+		set("IsSOTrx", type.equals("SO"));
+		if (!order)
+			set("C_Order_ID", null);
+		// SO/PO boleh membawa Project milik order
+		if (!order && !type.equals("PJ"))
+			set("C_Project_ID", null);
+		if (!type.equals("RQ"))
+			set("R_Request_ID", null);
+	}
+
 	@Override
 	protected void validateData() {
 		checkSameClient("C_Order_ID", "C_Order");
@@ -31,6 +83,11 @@ public class MWorkReference extends MHSEWorkflowDoc {
 		checkSameClient("R_Request_ID", "R_Request");
 		checkSameClient("C_BPartner_ID", "C_BPartner");
 		String type = str("SourceType");
+		if (get_ID() <= 0 || is_ValueChanged("SourceType"))
+			clearOtherSources(type);
+		String reference = referenceColumn(type);
+		if (reference != null && (get_ID() <= 0 || is_ValueChanged("SourceType") || is_ValueChanged(reference)))
+			fillBlanksFromSource(reference);
 		if (type.equals("PO") || type.equals("SO")) {
 			require("C_Order_ID", "Order");
 			String isSOTrx = type.equals("SO") ? "Y" : "N";

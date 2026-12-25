@@ -125,6 +125,19 @@ public class X_HSE_WorkReference extends PO implements I_HSE_WorkReference, I_Pe
 	}
 
 	@Override
+	public void setIsSOTrx (boolean IsSOTrx)
+	{
+		set_Value (COLUMNNAME_IsSOTrx, Boolean.valueOf(IsSOTrx));
+	}
+
+	@Override
+	public boolean isSOTrx()
+	{
+		Object oo = get_Value(COLUMNNAME_IsSOTrx);
+		return oo instanceof Boolean b ? b.booleanValue() : "Y".equals(oo);
+	}
+
+	@Override
 	public void setC_Order_ID (int C_Order_ID)
 	{
 		if (C_Order_ID < 1)

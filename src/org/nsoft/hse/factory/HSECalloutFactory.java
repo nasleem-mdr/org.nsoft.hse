@@ -4,12 +4,19 @@ import org.adempiere.base.IColumnCallout;
 import org.adempiere.base.IColumnCalloutFactory;
 import org.nsoft.hse.callout.EquipmentCallout;
 import org.nsoft.hse.callout.PersonnelCallout;
+import org.nsoft.hse.callout.SourceTypeCallout;
+import org.nsoft.hse.callout.WorkSourceCallout;
 
 public class HSECalloutFactory implements IColumnCalloutFactory {
 	@Override
 	public IColumnCallout[] getColumnCallouts(String tableName, String columnName) {
 		if (tableName.equals("HSE_PermitEquipment") && columnName.equals("HSE_Equipment_ID"))
 			return new IColumnCallout[] { new EquipmentCallout() };
+		if (tableName.equals("HSE_WorkReference") && columnName.equals("SourceType"))
+			return new IColumnCallout[] { new SourceTypeCallout() };
+		if (tableName.equals("HSE_WorkReference")
+				&& (columnName.equals("C_Order_ID") || columnName.equals("C_Project_ID") || columnName.equals("R_Request_ID")))
+			return new IColumnCallout[] { new WorkSourceCallout() };
 		boolean permit = tableName.equals("HSE_PermitPersonnel") && columnName.equals("HSE_PersonnelTemplate_ID");
 		boolean master = tableName.equals("HSE_PersonnelTemplate") && columnName.equals("AD_User_ID");
 		return permit || master ? new IColumnCallout[] { new PersonnelCallout() } : new IColumnCallout[0];

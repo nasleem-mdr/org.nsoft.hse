@@ -75,6 +75,11 @@ public interface I_HSE_WorkReference
 	public void setSourceType (String SourceType);
 	public String getSourceType();
 
+    /** Column name IsSOTrx */
+    public static final String COLUMNNAME_IsSOTrx = "IsSOTrx";
+	public void setIsSOTrx (boolean IsSOTrx);
+	public boolean isSOTrx();
+
     /** Column name C_Order_ID */
     public static final String COLUMNNAME_C_Order_ID = "C_Order_ID";
 	public void setC_Order_ID (int C_Order_ID);

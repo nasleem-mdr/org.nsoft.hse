@@ -49,6 +49,7 @@ CREATE TABLE HSE_WorkReference (
     DocumentNo                     VARCHAR(30),
     DateDoc                        TIMESTAMP NOT NULL,
     SourceType                     VARCHAR(3) NOT NULL,
+    IsSOTrx                        CHAR(1) DEFAULT 'N' CHECK (IsSOTrx IN ('Y','N')),
     C_Order_ID                     NUMERIC(10),
     C_Project_ID                   NUMERIC(10),
     R_Request_ID                   NUMERIC(10),

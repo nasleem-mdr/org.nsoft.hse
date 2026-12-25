@@ -63,6 +63,7 @@ public class HSESetup extends SvrProcess {
 		restrictIncidentPermit(tables.get("HSE_Incident"));
 		createWindows(tables);
 		arrangePersonnelTab();
+		configureWorkReference(tables.get("HSE_WorkReference"));
 		createWorkflows(tables);
 		createRoleProcess();
 		menuForRoleProcess();
@@ -87,6 +88,38 @@ public class HSESetup extends SvrProcess {
 		}
 		DB.executeUpdateEx("UPDATE AD_Column SET AD_Val_Rule_ID=? WHERE AD_Column_ID=?",
 				new Object[] { id, columnId(table, "HSE_Permit_ID") }, get_TrxName());
+	}
+
+	/** Field referensi mengikuti Source Type; aman dijalankan ulang. */
+	private void configureWorkReference(MTable table) {
+		int ruleId = find("AD_Val_Rule", "Name=?", "HSE_WR_Order");
+		org.compiere.model.MValRule rule = new org.compiere.model.MValRule(getCtx(), Math.max(ruleId, 0), get_TrxName());
+		rule.setName("HSE_WR_Order");
+		rule.setType("S");
+		rule.setCode("C_Order.IsSOTrx=(CASE WHEN '@SourceType@'='SO' THEN 'Y' ELSE 'N' END)"
+				+ " AND C_Order.DocStatus IN ('CO','CL')");
+		rule.setEntityType(ENTITY);
+		rule.saveEx();
+
+		sourceField(table, "C_Order_ID", DisplayType.Search, "@SourceType@='SO' | @SourceType@='PO'");
+		sourceField(table, "C_Project_ID", DisplayType.TableDir, "@SourceType@='PJ'");
+		sourceField(table, "R_Request_ID", DisplayType.Search, "@SourceType@='RQ'");
+		DB.executeUpdateEx("UPDATE AD_Column SET AD_Val_Rule_ID=? WHERE AD_Column_ID=?",
+				new Object[] { rule.getAD_Val_Rule_ID(), columnId(table, "C_Order_ID") }, get_TrxName());
+
+		// tersembunyi: hanya mengisi konteks IsSOTrx untuk info window Order
+		DB.executeUpdateEx("UPDATE AD_Field SET IsDisplayed='N', IsDisplayedGrid='N' WHERE AD_Column_ID=?",
+				new Object[] { columnId(table, "IsSOTrx") }, get_TrxName());
+		DB.executeUpdateEx("UPDATE HSE_WorkReference SET IsSOTrx=(CASE WHEN SourceType='SO' THEN 'Y' ELSE 'N' END)",
+				get_TrxName());
+	}
+
+	private void sourceField(MTable table, String columnName, int reference, String logic) {
+		int id = columnId(table, columnName);
+		DB.executeUpdateEx("UPDATE AD_Column SET AD_Reference_ID=?, MandatoryLogic=? WHERE AD_Column_ID=?",
+				new Object[] { reference, logic, id }, get_TrxName());
+		DB.executeUpdateEx("UPDATE AD_Field SET DisplayLogic=? WHERE AD_Column_ID=?",
+				new Object[] { logic, id }, get_TrxName());
 	}
 
 	/** Teks Personnel lama di header menjadi satu baris Personil; aman dijalankan ulang. */
