@@ -154,6 +154,7 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 				check(roleOf(step.responsible()) > 0, "Role untuk '" + step.responsible()
 						+ "' belum diatur (menu HSE - Set Role Workflow)");
 		}
+		clearNote();
 		set("ApprovalStep", 0);
 		set("IsApproved", false);
 		if (steps > 0)
@@ -192,6 +193,7 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 				throw new AdempiereException(error);
 			return false;
 		}
+		clearNote();
 		onApproved(index, user);
 		set("ApprovalStep", index + 1);
 		set("IsApproved", false);
@@ -229,6 +231,7 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 			String column = steps().get(index).userColumn();
 			check(column == null || Env.getAD_User_ID(getCtx()) == num(column), "Anda tidak berwenang menolak");
 		}
+		clearNote();
 		onRejected();
 		set("ApprovalStep", 0);
 		set("IsApproved", false);
@@ -247,6 +250,7 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 			String error = completionError();
 			check(error == null, error);
 		}
+		clearNote();
 		set(STATUS, completedStatus());
 		set("IsApproved", true);
 		set("Processed", true);
@@ -263,6 +267,8 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 	public boolean closeIt() {
 		byEngine = true;
 		validateClose();
+		// riwayat penutupan memakai ClosureNote, bukan catatan transisi sebelumnya
+		set("StatusNote", get_ColumnIndex("ClosureNote") >= 0 ? get_Value("ClosureNote") : null);
 		set(STATUS, closedStatus());
 		set("Processed", true);
 		set("DocAction", ACTION_None);
@@ -282,6 +288,9 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 		set("DocAction", ACTION_None);
 		return true;
 	}
+
+	/** Catatan dari transisi sebelumnya tidak boleh terbawa ke riwayat transisi approval. */
+	private void clearNote() { set("StatusNote", null); }
 
 	protected static Timestamp now() { return new Timestamp(System.currentTimeMillis()); }
 

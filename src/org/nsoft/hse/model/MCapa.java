@@ -41,9 +41,24 @@ public class MCapa extends MHSEWorkflowDoc implements org.compiere.process.DocOp
 		}
 	}
 
+	/** IP diisi otomatis begitu tindakan mulai diisi, tanpa tombol Ubah Status. */
+	@Override
+	protected boolean beforeSave(boolean newRecord) {
+		if (!super.beforeSave(newRecord))
+			return false;
+		// diisi setelah cek manualFlow di super; afterSave tetap mencatat riwayatnya
+		if (!newRecord && !is_ValueChanged(STATUS) && (status().equals("AS") || status().equals("RO"))
+				&& (is_ValueChanged("ActionPlan") || is_ValueChanged("EvidenceNote"))) {
+			set(STATUS, "IP");
+			set("StatusNote", "Otomatis: tindakan mulai diisi");
+		}
+		return true;
+	}
+
 	@Override
 	protected void validatePrepare() {
-		check(status().equals("IP") || status().equals("RO"), "CAPA harus In Progress sebelum diajukan verifikasi");
+		check(status().equals("AS") || status().equals("IP") || status().equals("RO"),
+				"CAPA harus sudah di-assign sebelum diajukan verifikasi");
 		require("PIC_ID", "PIC");
 		require("ActionPlan", "Rencana tindakan");
 		boolean attached = count("SELECT COUNT(*) FROM AD_Attachment WHERE AD_Table_ID=? AND Record_ID=?",

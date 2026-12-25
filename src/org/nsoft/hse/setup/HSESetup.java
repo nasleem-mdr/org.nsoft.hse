@@ -68,6 +68,7 @@ public class HSESetup extends SvrProcess {
 		restrictIncidentPermit(tables.get("HSE_Incident"));
 		createWindows(tables);
 		arrangePersonnelTab();
+		createHistoryTabs(tables);
 		configureWorkReference(tables.get("HSE_WorkReference"));
 		configureSequenceDefaults();
 		createWorkflows(tables);
@@ -708,6 +709,40 @@ public class HSESetup extends SvrProcess {
 				field.setSeqNoGrid(seq);
 			}
 			field.saveEx();
+		}
+	}
+
+	/**
+	 * Tab "Riwayat Status" di tiap window dokumen. HSE_StatusHistory memakai AD_Table_ID + Record_ID,
+	 * jadi link column = Record_ID, parent column = key dokumen, dan AD_Table_ID difilter di where clause.
+	 */
+	private void createHistoryTabs(Map<String, MTable> tables) {
+		MTable history = tables.get("HSE_StatusHistory");
+		for (Dictionary.Window def : Dictionary.WINDOWS) {
+			String parentName = def.tabs().get(0).table();
+			MTable parent = tables.get(parentName);
+			if (def.readOnly() || find("AD_Column", "AD_Table_ID=? AND ColumnName='DocStatus'", parent.getAD_Table_ID()) <= 0)
+				continue;
+			MWindow window = new MWindow(getCtx(), find("AD_Window", "Name=?", def.name()), get_TrxName());
+			createTab(window, new Dictionary.Tab("HSE_StatusHistory", "Riwayat Status", 1), history,
+					(def.tabs().size() + 1) * 10, true);
+			MTab tab = new MTab(getCtx(), find("AD_Tab", "AD_Window_ID=? AND AD_Table_ID=?",
+					window.getAD_Window_ID(), history.getAD_Table_ID()), get_TrxName());
+			tab.setAD_Column_ID(find("AD_Column", "AD_Table_ID=? AND ColumnName='Record_ID'", history.getAD_Table_ID()));
+			tab.setParent_Column_ID(find("AD_Column", "AD_Table_ID=? AND ColumnName=?",
+					parent.getAD_Table_ID(), parentName + "_ID"));
+			tab.setWhereClause("HSE_StatusHistory.AD_Table_ID=" + "(SELECT AD_Table_ID FROM AD_Table WHERE TableName='"
+					+ parentName + "')");
+			tab.setOrderByClause("HSE_StatusHistory.Created, HSE_StatusHistory.HSE_StatusHistory_ID");
+			tab.setIsReadOnly(true);
+			tab.setIsInsertRecord(false);
+			tab.setIsSingleRow(false);
+			tab.saveEx();
+			// kolom teknis tidak perlu tampil di dalam dokumennya sendiri
+			DB.executeUpdateEx("UPDATE AD_Field SET IsDisplayed='N', IsDisplayedGrid='N' WHERE AD_Tab_ID=?"
+					+ " AND AD_Column_ID IN (SELECT AD_Column_ID FROM AD_Column WHERE ColumnName IN"
+					+ " ('AD_Client_ID','AD_Org_ID','AD_Table_ID','Record_ID','DocumentNo','IsActive'))",
+					new Object[] { tab.getAD_Tab_ID() }, get_TrxName());
 		}
 	}
 
