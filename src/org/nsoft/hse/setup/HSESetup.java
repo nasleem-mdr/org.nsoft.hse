@@ -32,8 +32,8 @@ public class HSESetup extends SvrProcess {
 			"HSE Risk Matrix", "HSE Approval Matrix", "HSE Checklist Template",
 			"HSE Equipment Template", "HSE Equipment");
 	private static final Set<String> REPORT_WINDOWS = Set.of(
-			"HSE KPI", "HSE CAPA Overdue", "HSE Permit Aktif", "HSE Status History",
-			"HSE Sertifikat Expired");
+			"HSE KPI", "HSE CAPA Overdue", "HSE Active Permit", "HSE Status History",
+			"HSE Certificate Expiry");
 
 	private final Map<String, Integer> references = new HashMap<>();
 	private final Map<String, Integer> processes = new HashMap<>();
@@ -45,6 +45,8 @@ public class HSESetup extends SvrProcess {
 	protected String doIt() throws Exception {
 		if (getAD_Client_ID() != 0)
 			throw new AdempiereException("Jalankan setup dengan login System Administrator");
+		Localization localization = new Localization(get_TrxName());
+		localization.renameWindows(); // sebelum window dicari berdasarkan nama
 		createLists();
 		createProcesses();
 		Map<String, MTable> tables = new HashMap<>();
@@ -76,7 +78,10 @@ public class HSESetup extends SvrProcess {
 		menuForRoleProcess();
 		createNumbering();
 		createMessage();
+		localization.syncNames(); // instalasi lama; layout mencocokkan nama tab yang baru
 		applyLayout(); // paling akhir supaya tidak tertimpa langkah lain
+		if (!localization.translate("id_ID"))
+			addLog("Terjemahan id_ID dilewati: aktifkan id_ID sebagai System Language lalu jalankan ulang");
 		CacheMgt.get().reset();
 		return "Setup HSE selesai: " + tables.size() + " tabel, " + Dictionary.WINDOWS.size() + " window."
 				+ " Logout lalu login kembali.";
@@ -318,25 +323,25 @@ public class HSESetup extends SvrProcess {
 		String[][] statusProcesses = { { "HSE_Permit", "HSE_PermitAction" }, { "HSE_Incident", "HSE_IncidentAction" },
 				{ "HSE_CAPA", "HSE_CapaAction" } };
 		for (String[] s : statusProcesses) {
-			MProcess p = process(s[0] + "_Status", "Ubah Status " + s[0].substring(4), org.nsoft.hse.process.ChangeStatus.class);
-			parameter(p, 10, "ToStatus", "Status Tujuan", DisplayType.List, references.get(s[1]), true);
-			parameter(p, 20, "StatusNote", "Catatan", DisplayType.Text, 0, false);
+			MProcess p = process(s[0] + "_Status", "Change Status " + s[0].substring(4), org.nsoft.hse.process.ChangeStatus.class);
+			parameter(p, 10, "ToStatus", "Target Status", DisplayType.List, references.get(s[1]), true);
+			parameter(p, 20, "StatusNote", "Note", DisplayType.Text, 0, false);
 			// instalasi lama memakai daftar status lengkap
 			DB.executeUpdateEx("UPDATE AD_Process_Para SET AD_Reference_Value_ID=? WHERE AD_Process_ID=? AND ColumnName='ToStatus'",
 					new Object[] { references.get(s[1]), p.getAD_Process_ID() }, get_TrxName());
 		}
-		process("HSE_ReviseHIRA", "Buat Revisi HIRA", org.nsoft.hse.process.ReviseHira.class);
-		process("HSE_CreateCAPA", "Buat CAPA", org.nsoft.hse.process.CreateCapa.class);
-		process("HSE_SeoToIncident", "Jadikan Incident", org.nsoft.hse.process.SeoToIncident.class);
-		process("HSE_LoadPermitData", "Ambil Data PTW", org.nsoft.hse.process.LoadPermitData.class);
-		process("HSE_InitRiskMatrix", "HSE - Isi Risk Matrix Awal", org.nsoft.hse.process.InitRiskMatrix.class);
-		process("HSE_CheckExpiry", "HSE - Cek Permit Expired dan CAPA Overdue", org.nsoft.hse.process.CheckExpiry.class);
+		process("HSE_ReviseHIRA", "Create HIRA Revision", org.nsoft.hse.process.ReviseHira.class);
+		process("HSE_CreateCAPA", "Create CAPA", org.nsoft.hse.process.CreateCapa.class);
+		process("HSE_SeoToIncident", "Create Incident", org.nsoft.hse.process.SeoToIncident.class);
+		process("HSE_LoadPermitData", "Load PTW Data", org.nsoft.hse.process.LoadPermitData.class);
+		process("HSE_InitRiskMatrix", "HSE - Initialize Risk Matrix", org.nsoft.hse.process.InitRiskMatrix.class);
+		process("HSE_CheckExpiry", "HSE - Check Expired Permits and Overdue CAPA", org.nsoft.hse.process.CheckExpiry.class);
 		for (Dictionary.Flow flow : Dictionary.FLOWS)
 			workflowProcess(flow);
-		MProcess wr = process("HSE_CreateWorkReference", "HSE - Buat Work Reference dari Order",
+		MProcess wr = process("HSE_CreateWorkReference", "HSE - Create Work Reference from Order",
 				org.nsoft.hse.process.CreateWorkReference.class);
 		parameter(wr, 10, "C_Order_ID", "Order", DisplayType.Search, 0, true);
-		parameter(wr, 20, "Description", "Uraian Pekerjaan", DisplayType.Text, 0, true);
+		parameter(wr, 20, "Description", "Work Description", DisplayType.Text, 0, true);
 	}
 
 	// ---------- workflow
@@ -348,7 +353,7 @@ public class HSESetup extends SvrProcess {
 		MProcess p = new MProcess(getCtx(), Math.max(id, 0), get_TrxName());
 		if (id <= 0) {
 			p.setValue(value);
-			p.setName("Proses " + flow.table().substring(4));
+			p.setName("Process " + flow.table().substring(4));
 			p.setEntityType(ENTITY);
 			p.setAccessLevel(MProcess.ACCESSLEVEL_All);
 			p.saveEx();
@@ -699,7 +704,7 @@ public class HSESetup extends SvrProcess {
 			if (name.equals("Processing")) {
 				// elemen bawaan berlabel "Process Now"
 				field.setIsCentrallyMaintained(false);
-				field.setName("Ubah Status");
+				field.setName("Change Status");
 			}
 			if (column.getAD_Reference_ID() == DisplayType.Text)
 				field.setNumLines(3);
@@ -713,7 +718,7 @@ public class HSESetup extends SvrProcess {
 	}
 
 	/**
-	 * Tab "Riwayat Status" di tiap window dokumen. HSE_StatusHistory memakai AD_Table_ID + Record_ID,
+	 * Tab "Status History" di tiap window dokumen. HSE_StatusHistory memakai AD_Table_ID + Record_ID,
 	 * jadi link column = Record_ID, parent column = key dokumen, dan AD_Table_ID difilter di where clause.
 	 */
 	private void createHistoryTabs(Map<String, MTable> tables) {
@@ -724,7 +729,7 @@ public class HSESetup extends SvrProcess {
 			if (def.readOnly() || find("AD_Column", "AD_Table_ID=? AND ColumnName='DocStatus'", parent.getAD_Table_ID()) <= 0)
 				continue;
 			MWindow window = new MWindow(getCtx(), find("AD_Window", "Name=?", def.name()), get_TrxName());
-			createTab(window, new Dictionary.Tab("HSE_StatusHistory", "Riwayat Status", 1), history,
+			createTab(window, new Dictionary.Tab("HSE_StatusHistory", "Status History", 1), history,
 					(def.tabs().size() + 1) * 10, true);
 			MTab tab = new MTab(getCtx(), find("AD_Tab", "AD_Window_ID=? AND AD_Table_ID=?",
 					window.getAD_Window_ID(), history.getAD_Table_ID()), get_TrxName());
@@ -824,7 +829,7 @@ public class HSESetup extends SvrProcess {
 			return;
 		MMessage message = new MMessage(getCtx(), 0, get_TrxName());
 		message.setValue("HSE_Reminder");
-		message.setMsgText("Pengingat HSE");
+		message.setMsgText("HSE Reminder");
 		message.setMsgType(MMessage.MSGTYPE_Information);
 		message.setEntityType(ENTITY);
 		message.saveEx();

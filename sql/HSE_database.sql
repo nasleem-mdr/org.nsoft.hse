@@ -778,17 +778,20 @@ SELECT (row_number() OVER (ORDER BY AD_Client_ID, AD_Org_ID, m))::numeric(10) AS
   inc AS IncidentCount, rec AS RecordableCount, lti AS LostTimeCount, nm AS NearMissCount,
   seo AS SeoCount, rep AS SeoReporterCount, seocl AS SeoClosedCount, capa AS CapaCount, capacl AS CapaClosedCount,
   mh AS ManHours, ROUND(rec * 200000.0 / NULLIF(mh, 0), 2) AS TRIR, ROUND(lti * 1000000.0 / NULLIF(mh, 0), 2) AS LTIFR,
-  ROUND(seocl * 100.0 / NULLIF(seo, 0), 1) AS SeoClosureRate, ROUND(capacl * 100.0 / NULLIF(capa, 0), 1) AS CapaClosureRate
+  ROUND(seocl * 100.0 / NULLIF(seo, 0), 1) AS SeoClosureRate, ROUND(capacl * 100.0 / NULLIF(capa, 0), 1) AS CapaClosureRate,
+  m::timestamp AS Created, 0::numeric(10) AS CreatedBy, m::timestamp AS Updated, 0::numeric(10) AS UpdatedBy
 FROM s;
 
 CREATE OR REPLACE VIEW HSE_Overdue_V AS
 SELECT HSE_CAPA_ID AS HSE_Overdue_V_ID, AD_Client_ID, AD_Org_ID, IsActive, DocumentNo, Finding, PIC_ID, DueDate,
-  (current_date - DueDate::date)::numeric(10) AS DaysOverdue, HSEStatus
+  (current_date - DueDate::date)::numeric(10) AS DaysOverdue, HSEStatus,
+  Created, CreatedBy, Updated, UpdatedBy
 FROM HSE_CAPA WHERE IsActive='Y' AND HSEStatus<>'CL' AND DueDate::date < current_date;
 
 CREATE OR REPLACE VIEW HSE_ActivePermit_V AS
 SELECT HSE_Permit_ID AS HSE_ActivePermit_V_ID, AD_Client_ID, AD_Org_ID, IsActive, DocumentNo, PermitType,
-  WorkLocation, WorkSupervisor_ID, StartTime, EndTime
+  WorkLocation, WorkSupervisor_ID, StartTime, EndTime,
+  Created, CreatedBy, Updated, UpdatedBy
 FROM HSE_Permit WHERE IsActive='Y' AND HSEStatus='AC' AND localtimestamp BETWEEN StartTime AND EndTime;
 
 CREATE OR REPLACE VIEW HSE_CertExpiry_V AS
@@ -817,7 +820,9 @@ SELECT id::numeric(10) AS HSE_CertExpiry_V_ID, AD_Client_ID, AD_Org_ID, 'Y'::cha
         WHEN CertificateExpiry::date <= current_date+30 THEN 'C30'
         WHEN CertificateExpiry::date <= current_date+90 THEN 'C90'
         ELSE 'OK' END)::varchar(3) AS CertStatus,
-  PermitType, DocumentNo
+  PermitType, DocumentNo,
+  current_date::timestamp AS Created, 0::numeric(10) AS CreatedBy,
+  current_date::timestamp AS Updated, 0::numeric(10) AS UpdatedBy
 FROM c;
 
 COMMIT;
