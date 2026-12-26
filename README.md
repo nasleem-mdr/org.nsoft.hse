@@ -57,3 +57,31 @@ Batasan export saat ini:
 - Search Key node approval berakhiran `_old`, padahal `SeoActivityHandler` mencari `HSE_SEO_PIC`.
 - Kondisi/cabang SEO untuk Positive Observation (lewati Approval PIC) tidak ada.
 
+##DOKUMENTASI FUNGSIONAL
+Setelah Reported, tekan tombol Ubah Status dan pilih Initial Assessment. Urutan lengkapnya:
+
+Reported → Initial Assessment → Investigation → Action Open → Verification → Menunggu Approval → Closed
+
+Reported (RP)
+Pastikan waktu kejadian, lokasi, dan uraian sudah terisi. Lalu Ubah Status → Initial Assessment.
+Initial Assessment (AS)
+Isi Classification, yang wajib untuk lanjut. Tandai Recordable atau Lost Time Injury bila sesuai.
+Isi tindakan segera, lalu catat korban dan saksi di tab Personel.
+Pilih Permit to Work yang sudah disetujui, simpan, lalu tekan Ambil Data PTW. Kalau tidak ada PTW, isi Alasan Tanpa PTW.
+Ubah Status → Investigation.
+Investigation (IN)
+Tab Investigasi: isi kronologi, penyebab langsung, faktor kontribusi, dan Root Cause (wajib).
+Tab Review HIRA: nilai semua baris. Hasil "Tidak Efektif" atau "Tidak Diterapkan" wajib diberi bukti atau catatan.
+Kalau tidak ada bahaya di HIRA yang relevan, tandai Bahaya Tidak Ada di HIRA dan isi uraian bahaya baru.
+Tab Alat dan Checklist PTW: tandai alat yang terlibat dan beri catatan.
+Ubah Status → Action Open.
+Action Open (AO)
+Tekan Buat CAPA, bisa lebih dari satu. Minimal harus ada satu CAPA untuk Ubah Status → Verification.
+Verification (VF)
+Semua CAPA harus Closed. Alurnya: isi PIC dan Due Date → Assigned → isi rencana tindakan dan bukti → ajukan (Complete) → diverifikasi HSE Officer, yang bukan PIC.
+Kalau ada bahaya terlewat atau kontrol "Tidak Efektif", buat revisi HIRA dan pastikan sudah Approved.
+Bila masih ada yang kurang, status bisa dikembalikan ke Action Open.
+Ajukan penutupan
+Jalankan Document Action → Complete. Status menjadi Menunggu Approval, lalu HSE Manager menyetujui, dan orang itu tidak boleh pembuat laporannya. Disetujui menjadi Closed, ditolak kembali ke Verification.
+
+Role HSE Manager dan HSE Officer harus sudah dipetakan lewat menu HSE - Set Role Workflow. Proses ini dijalankan di window HSE Incident iDempiere. FlowPiere belum punya halaman Incident.
