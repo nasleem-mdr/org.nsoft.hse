@@ -30,7 +30,7 @@ public class HSESetup extends SvrProcess {
 	/** Window selain dua daftar ini masuk grup Transaction. */
 	private static final Set<String> MASTER_WINDOWS = Set.of(
 			"HSE Risk Matrix", "HSE Approval Matrix", "HSE Checklist Template",
-			"HSE Equipment Template", "HSE Equipment");
+			"HSE Equipment Template", "HSE Equipment", "HSE Man Hours Standard");
 	private static final Set<String> REPORT_WINDOWS = Set.of(
 			"HSE KPI", "HSE CAPA Overdue", "HSE Active Permit", "HSE Status History",
 			"HSE Certificate Expiry");
@@ -336,6 +336,10 @@ public class HSESetup extends SvrProcess {
 		process("HSE_LoadPermitData", "Load PTW Data", org.nsoft.hse.process.LoadPermitData.class);
 		process("HSE_InitRiskMatrix", "HSE - Initialize Risk Matrix", org.nsoft.hse.process.InitRiskMatrix.class);
 		process("HSE_CheckExpiry", "HSE - Check Expired Permits and Overdue CAPA", org.nsoft.hse.process.CheckExpiry.class);
+		MProcess mh = process("HSE_GenerateManHours", "HSE - Generate Daily Man Hours",
+				org.nsoft.hse.process.GenerateManHours.class);
+		parameter(mh, 10, "DateFrom", "Date From", DisplayType.Date, 0, false);
+		parameter(mh, 20, "DateTo", "Date To", DisplayType.Date, 0, false);
 		for (Dictionary.Flow flow : Dictionary.FLOWS)
 			workflowProcess(flow);
 		MProcess wr = process("HSE_CreateWorkReference", "HSE - Create Work Reference from Order",
@@ -657,7 +661,8 @@ public class HSESetup extends SvrProcess {
 			menuItem("W", def.name(), window.getAD_Window_ID(), parent, seq);
 			seq += 10;
 		}
-		for (String value : new String[] { "HSE_CreateWorkReference", "HSE_InitRiskMatrix", "HSE_CheckExpiry" }) {
+		for (String value : new String[] { "HSE_CreateWorkReference", "HSE_InitRiskMatrix", "HSE_CheckExpiry",
+				"HSE_GenerateManHours" }) {
 			MProcess p = new MProcess(getCtx(), processes.get(value), get_TrxName());
 			menuItem("P", p.getName(), p.getAD_Process_ID(),
 					value.equals("HSE_InitRiskMatrix") ? master : transaction, seq);

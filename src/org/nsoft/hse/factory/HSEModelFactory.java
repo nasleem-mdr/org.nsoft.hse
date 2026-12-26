@@ -33,6 +33,8 @@ public class HSEModelFactory implements IModelFactory {
 		Map.entry("HSE_SEO", MSeo.class),
 		Map.entry("HSE_CAPA", MCapa.class),
 		Map.entry("HSE_CAPAAction", MCapaAction.class),
+		Map.entry("HSE_ManHours", MManHours.class),
+		Map.entry("HSE_ManHoursStandard", MManHoursStandard.class),
 		Map.entry("HSE_StatusHistory", MStatusHistory.class));
 
 	@Override

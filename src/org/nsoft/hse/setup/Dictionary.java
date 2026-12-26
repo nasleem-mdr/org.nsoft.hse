@@ -52,6 +52,7 @@ final class Dictionary {
 		{ "HSE_Category", "PP=PPE", "HK=Housekeeping", "EL=Electrical", "WH=Work at Height", "FR=Fire", "MC=Machine", "EV=Environment", "OT=Other" },
 		{ "HSE_CapaSource", "SEO=SEO", "HIR=HIRA", "PTW=Permit", "INC=Incident", "AUD=Audit / Inspection" },
 		{ "HSE_ActionType", "C=Corrective", "P=Preventive" },
+		{ "HSE_ManHourSource", "AU=Automatic", "MN=Manual" },
 		{ "HSE_Effectiveness", "EF=Effective", "PA=Partial", "NE=Not Effective" },
 		{ "HSE_WrStatus", "DR=Draft", "RV=Awaiting HSE Review", "AP=Approved", "CL=Closed" },
 		{ "HSE_HiraStatus", "DR=Draft", "IR=Awaiting HSE Review", "MG=Awaiting HSE Manager", "AP=Approved / Active", "OB=Obsolete" },
@@ -144,7 +145,12 @@ final class Dictionary {
 			"CertificateName|Certificate Name|s120|I", "CertificateNo|Certificate No|s60",
 			"CertificateExpiry|Valid Until|d"),
 		table("HSE_ManHours", "HSE Man Hours",
-			"DateDoc|Document Date|d|MI", "ManHours|Man Hours|n|M", "Description|Description|s255"),
+			"DateDoc|Document Date|d|MI", "ManHours|Man Hours|n|M", "Description|Description|s255",
+			"Headcount|Headcount|i", "HoursPerPerson|Hours per Person|n", "OvertimeHours|Overtime Hours|n",
+			"AbsentHours|Absent Hours|n", "ManHourSource|Source|l:HSE_ManHourSource|D=MN", "IsReviewed|Reviewed|y| D=N",
+			"ReviewedBy_ID|Reviewed By|ref:HSE_User|R", "DateReviewed|Date Reviewed|dt|R"),
+		table("HSE_ManHoursStandard", "HSE Man Hours Standard",
+			"Headcount|Headcount|i|M", "HoursPerPerson|Hours per Person|n|M D=8", "Description|Description|s255"),
 		doc("HSE_HIRA", "HIRA", "HSE_HiraStatus", "DR",
 			"Name|Name|s255|MI", "Activity|Activity|t", "WorkLocation|Work Location|s255", "HSE_WorkReference_ID|Work Reference|fk",
 			"Owner_ID|Owner|ref:HSE_User", "RevisionNo|Revision|i|R D=0", "PreviousHIRA_ID|Previous HIRA|ref:HSE_HIRA_Ref|R",
@@ -282,7 +288,8 @@ final class Dictionary {
 		w("HSE Equipment Template", false, "HSE_EquipmentTemplate", "Template"),
 		w("HSE Equipment", false, "HSE_Equipment", "Equipment"),
 		w("HSE Personnel Template", false, "HSE_PersonnelTemplate", "Personnel"),
-		w("HSE Man Hours", false, "HSE_ManHours", "Man Hours"));
+		w("HSE Man Hours", false, "HSE_ManHours", "Man Hours"),
+		w("HSE Man Hours Standard", false, "HSE_ManHoursStandard", "Standard"));
 
 	/** Tabel bernomor dokumen -> prefix. */
 	static final String[][] NUMBERING = {
