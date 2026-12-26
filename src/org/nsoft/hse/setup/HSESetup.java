@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 
 import org.adempiere.exceptions.AdempiereException;
@@ -22,6 +23,7 @@ import org.compiere.util.CacheMgt;
 import org.compiere.util.DB;
 import org.compiere.util.DisplayType;
 import org.compiere.util.Trx;
+import org.nsoft.hse.model.MHSEWorkflowDoc;
 
 /** Membuat kamus data HSE. Aman dijalankan ulang; jalankan sebagai System Administrator. */
 public class HSESetup extends SvrProcess {
@@ -76,12 +78,15 @@ public class HSESetup extends SvrProcess {
 		createWorkflows(tables);
 		createRoleProcess();
 		menuForRoleProcess();
+		createDocBaseTypes();
 		createNumbering();
+		configureDocTypeColumns(tables);
 		createMessage();
 		localization.syncNames(); // instalasi lama; layout mencocokkan nama tab yang baru
 		applyLayout(); // paling akhir supaya tidak tertimpa langkah lain
-		if (!localization.translate("id_ID"))
-			addLog("Terjemahan id_ID dilewati: aktifkan id_ID sebagai System Language lalu jalankan ulang");
+		arrangeDocTypeField(); // setelah layout: posisinya mengikuti Document No
+		if (!localization.translate("in_ID"))
+			addLog("Terjemahan in_ID dilewati: aktifkan in_ID sebagai System Language lalu jalankan ulang");
 		CacheMgt.get().reset();
 		return "Setup HSE selesai: " + tables.size() + " tabel, " + Dictionary.WINDOWS.size() + " window."
 				+ " Logout lalu login kembali.";
@@ -812,20 +817,115 @@ public class HSESetup extends SvrProcess {
 
 	// ---------- numbering & message
 
+	/** Kode HSE pada referensi bawaan "C_DocType DocBaseType" (AD_Reference_ID=183). */
+	private void createDocBaseTypes() {
+		for (String[] n : Dictionary.NUMBERING) {
+			String code = MHSEWorkflowDoc.DOC_BASE_TYPES.get(n[0]);
+			if (DB.getSQLValueEx(get_TrxName(), "SELECT COUNT(*) FROM AD_Ref_List WHERE AD_Reference_ID=183 AND Value=?",
+					code) > 0)
+				continue;
+			MRefList entry = new MRefList(getCtx(), 0, get_TrxName());
+			entry.setAD_Reference_ID(183);
+			entry.setValue(code);
+			entry.setName(docTypeName(n[0]));
+			entry.setEntityType(ENTITY);
+			entry.saveEx();
+		}
+	}
+
+	private String docTypeName(String tableName) {
+		for (Dictionary.Table def : Dictionary.TABLES)
+			if (def.name().equals(tableName))
+				return def.label().startsWith("HSE ") ? def.label() : "HSE " + def.label();
+		throw new AdempiereException("Tabel tidak dikenal: " + tableName);
+	}
+
+	/**
+	 * Per tenant: sequence DocumentNo_&lt;tabel&gt; (cadangan) dan satu document type yang memakai sequence
+	 * tersebut, sehingga nomor lama berlanjut. Data yang sudah ada tidak diubah.
+	 */
 	private void createNumbering() {
 		for (int clientId : DB.getIDsEx(get_TrxName(), "SELECT AD_Client_ID FROM AD_Client WHERE AD_Client_ID>0 AND IsActive='Y'")) {
 			for (String[] n : Dictionary.NUMBERING) {
-				if (DB.getSQLValueEx(get_TrxName(), "SELECT COUNT(*) FROM AD_Sequence WHERE AD_Client_ID=? AND Name=?",
-						clientId, "DocumentNo_" + n[0]) > 0)
-					continue;
-				MSequence seq = new MSequence(getCtx(), clientId, "DocumentNo_" + n[0], 1, get_TrxName());
-				seq.setPrefix(n[1] + "-@DateDoc<yyyy>@-");
-				seq.setDecimalPattern("000000");
-				seq.setIsAutoSequence(true);
-				seq.setStartNewYear(true);
-				seq.setDateColumn("DateDoc");
-				seq.saveEx();
+				int sequenceId = DB.getSQLValueEx(get_TrxName(),
+						"SELECT COALESCE(MAX(AD_Sequence_ID),0) FROM AD_Sequence WHERE AD_Client_ID=? AND Name=?",
+						clientId, "DocumentNo_" + n[0]);
+				if (sequenceId <= 0) {
+					MSequence seq = new MSequence(getCtx(), clientId, "DocumentNo_" + n[0], 1, get_TrxName());
+					seq.setPrefix(n[1] + "-@DateDoc<yyyy>@-");
+					seq.setDecimalPattern("000000");
+					seq.setIsAutoSequence(true);
+					seq.setStartNewYear(true);
+					seq.setDateColumn("DateDoc");
+					seq.saveEx();
+					sequenceId = seq.getAD_Sequence_ID();
+				}
+				createDocType(clientId, n[0], sequenceId);
 			}
+		}
+	}
+
+	private void createDocType(int clientId, String tableName, int sequenceId) {
+		String baseType = MHSEWorkflowDoc.DOC_BASE_TYPES.get(tableName);
+		if (DB.getSQLValueEx(get_TrxName(), "SELECT COUNT(*) FROM C_DocType WHERE AD_Client_ID=? AND DocBaseType=?",
+				clientId, baseType) == 0) {
+			if (DB.getSQLValueEx(get_TrxName(), "SELECT COUNT(*) FROM GL_Category WHERE AD_Client_ID=?", clientId) == 0) {
+				addLog("Document type " + tableName + " dilewati: tenant " + clientId + " belum punya GL Category");
+				return;
+			}
+			// context tenant: client, GL Category dan akses Document Action mengikuti tenant, bukan System
+			Properties tenant = new Properties();
+			tenant.setProperty("#AD_Client_ID", String.valueOf(clientId));
+			tenant.setProperty("#AD_User_ID", String.valueOf(getAD_User_ID()));
+			MDocType docType = new MDocType(tenant, baseType, docTypeName(tableName), get_TrxName());
+			docType.setIsSOTrx(false);
+			docType.setIsDefault(true);
+			docType.setIsDocNoControlled(true);
+			docType.setDocNoSequence_ID(sequenceId);
+			docType.saveEx();
+		}
+		// dokumen lama belum punya document type; nomor yang sudah terbit tidak berubah
+		DB.executeUpdateEx("UPDATE " + tableName + " SET C_DocType_ID=(SELECT C_DocType_ID FROM C_DocType"
+				+ " WHERE AD_Client_ID=? AND DocBaseType=? AND IsActive='Y' AND AD_Org_ID=0"
+				+ " ORDER BY IsDefault DESC, C_DocType_ID FETCH FIRST 1 ROWS ONLY)"
+				+ " WHERE AD_Client_ID=? AND C_DocType_ID IS NULL",
+				new Object[] { clientId, baseType, clientId }, get_TrxName());
+	}
+
+	/** Pilihan dibatasi per jenis dokumen, terisi default, dan tidak bisa diganti setelah nomor terbit. */
+	private void configureDocTypeColumns(Map<String, MTable> tables) {
+		for (String[] n : Dictionary.NUMBERING) {
+			String baseType = MHSEWorkflowDoc.DOC_BASE_TYPES.get(n[0]);
+			String ruleName = "HSE_DocType_" + baseType;
+			int ruleId = find("AD_Val_Rule", "Name=?", ruleName);
+			if (ruleId <= 0) {
+				MValRule rule = new MValRule(getCtx(), 0, get_TrxName());
+				rule.setName(ruleName);
+				rule.setType("S");
+				rule.setCode("C_DocType.DocBaseType='" + baseType + "'");
+				rule.setEntityType(ENTITY);
+				rule.saveEx();
+				ruleId = rule.getAD_Val_Rule_ID();
+			}
+			String defaultLogic = "@SQL=SELECT C_DocType_ID AS DefaultValue FROM C_DocType WHERE DocBaseType='" + baseType
+					+ "' AND IsActive='Y' AND AD_Client_ID=@#AD_Client_ID@ AND AD_Org_ID IN (0,@#AD_Org_ID@)"
+					+ " ORDER BY IsDefault DESC, AD_Org_ID DESC, C_DocType_ID";
+			DB.executeUpdateEx("UPDATE AD_Column SET AD_Val_Rule_ID=?, DefaultValue=?, IsUpdateable='N' WHERE AD_Column_ID=?",
+					new Object[] { ruleId, defaultLogic, columnId(tables.get(n[0]), "C_DocType_ID") }, get_TrxName());
+		}
+	}
+
+	/** Document Type berada di baris sendiri, tepat di atas Document No. */
+	private void arrangeDocTypeField() {
+		for (String[] n : Dictionary.NUMBERING) {
+			String columnOf = "(SELECT c.AD_Column_ID FROM AD_Column c JOIN AD_Table t ON (t.AD_Table_ID=c.AD_Table_ID)"
+					+ " WHERE t.TableName=? AND c.ColumnName=?)";
+			String documentNo = " FROM AD_Field d WHERE d.AD_Tab_ID=f.AD_Tab_ID AND d.AD_Column_ID IN " + columnOf + ")";
+			DB.executeUpdateEx("UPDATE AD_Field f SET XPosition=1, ColumnSpan=2, IsDisplayed='Y', IsDisplayedGrid='Y',"
+					+ " SeqNo=COALESCE((SELECT MIN(d.SeqNo)-5" + documentNo + ", f.SeqNo),"
+					+ " SeqNoGrid=COALESCE((SELECT MIN(d.SeqNoGrid)-5" + documentNo + ", f.SeqNoGrid)"
+					+ " WHERE f.AD_Column_ID IN " + columnOf,
+					new Object[] { n[0], "DocumentNo", n[0], "DocumentNo", n[0], "C_DocType_ID" }, get_TrxName());
 		}
 	}
 

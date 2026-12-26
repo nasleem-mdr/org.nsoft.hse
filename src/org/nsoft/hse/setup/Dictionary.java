@@ -108,6 +108,7 @@ final class Dictionary {
 	/** Header dokumen: nomor, tanggal, kolom khusus, workflow. */
 	private static Table doc(String name, String label, String statusList, String initial, String... columns) {
 		List<String> all = new ArrayList<>();
+		all.add("C_DocType_ID|Document Type|fk");
 		all.add("DocumentNo|Document No|s30|IR");
 		all.add("DateDoc|Document Date|d|M D=@#Date@");
 		all.addAll(List.of(columns));
@@ -291,7 +292,7 @@ final class Dictionary {
 		w("HSE Man Hours", false, "HSE_ManHours", "Man Hours"),
 		w("HSE Man Hours Standard", false, "HSE_ManHoursStandard", "Standard"));
 
-	/** Tabel bernomor dokumen -> prefix. */
+	/** Tabel bernomor dokumen -> prefix. Nama & DocBaseType document type: lihat MHSEWorkflowDoc.DOC_BASE_TYPES. */
 	static final String[][] NUMBERING = {
 		{ "HSE_WorkReference", "WR" }, { "HSE_HIRA", "HIRA" }, { "HSE_Permit", "PTW" },
 		{ "HSE_PermitChange", "PTC" }, { "HSE_Incident", "INC" }, { "HSE_SEO", "SEO" }, { "HSE_CAPA", "CAPA" } };

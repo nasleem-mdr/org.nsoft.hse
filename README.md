@@ -36,6 +36,28 @@ Skrip diuji di PostgreSQL 16 dengan tabel inti tiruan, belum di database iDempie
    (baris dengan PermitType: Permit, status SB atau RV).
 4. Scheduler: *Cek Permit Expired dan CAPA Overdue*.
 
+## Penomoran dokumen (Document Type)
+`HSE_Setup` membuat satu Document Type per tenant untuk tiap dokumen:
+
+| Dokumen | DocBaseType | Prefix awal |
+|---|---|---|
+| Work Reference | HSW | WR |
+| HIRA | HSH | HIRA |
+| Permit to Work | HSP | PTW |
+| Permit Change | HSC | PTC |
+| Incident | HSI | INC |
+| SEO | HSS | SEO |
+| CAPA | HSA | CAPA |
+
+- Ubah format nomor: login ke tenant, window *Document Type*, buka sequence-nya (`DocumentNo_HSE_...`), lalu atur
+  *Prefix*, *Suffix*, *Decimal Pattern*, *Current Next*, atau *Restart sequence every Year*. Contoh prefix:
+  `PTW/@DateDoc<yyyy>@/@DateDoc<MM>@/`.
+- Format lain (misalnya Hot Work terpisah): buat sequence dan Document Type baru dengan DocBaseType yang sama,
+  centang *Document is Number Controlled*. User memilihnya di field *Document Type* sebelum menyimpan.
+- Tanpa pilihan, dipakai Document Type *Default* (juga untuk REST, import, dan process).
+- Setelah upgrade: update bundle, jalankan ulang `HSE_Setup` (System), lalu *Role Access Update*.
+  Role *Manual* perlu diberi Document Action Access sendiri.
+
 ## Workflow (menggunakan Workflow engine IDempiere)
 - Seperti sudah dijelaskan sebelumnya gunakan HSE_Workflow_Standard.sql untuk membentuk Workflow(AD_Workflow) sample Workflow diambil dari Process_add_asset, jika process ini sudah anda modifikasi akan ada peringatan pada saat anda eksekusi langsung di database.Worklow tetap terbentuk.
 - Semua dokumen transaksi memakai DocAction + AD_Workflow; `HSEStatus` menunjukkan tahap.

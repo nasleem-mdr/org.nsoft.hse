@@ -24,6 +24,11 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 	private static final long serialVersionUID = 1L;
 	public static final String STATUS = "HSEStatus";
 
+	/** Tabel dokumen -> DocBaseType pada C_DocType (tiga karakter). */
+	public static final Map<String, String> DOC_BASE_TYPES = Map.of(
+			"HSE_WorkReference", "HSW", "HSE_HIRA", "HSH", "HSE_Permit", "HSP", "HSE_PermitChange", "HSC",
+			"HSE_Incident", "HSI", "HSE_SEO", "HSS", "HSE_CAPA", "HSA");
+
 	/** Satu tahap approval: role (nama responsible) atau user dari kolom dokumen. */
 	public record Step(String responsible, String waitingStatus, String userColumn) {}
 
@@ -81,6 +86,7 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 	protected boolean beforeSave(boolean newRecord) {
 		super.beforeSave(newRecord);
 		if (newRecord) {
+			applyDocType();
 			set(STATUS, initialStatus());
 			set("DocStatus", STATUS_Drafted);
 			set("DocAction", ACTION_Complete);
@@ -109,6 +115,27 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 		}
 		validateData();
 		return true;
+	}
+
+	/**
+	 * Isi atau validasi C_DocType_ID sebelum PO membuat DocumentNo. Diletakkan di model agar berlaku
+	 * juga untuk REST, import dan process. Tanpa document type, nomor diambil dari sequence DocumentNo_&lt;tabel&gt;.
+	 */
+	private void applyDocType() {
+		if (get_ColumnIndex("C_DocType_ID") < 0) // HSE_Setup versi ini belum dijalankan
+			return;
+		String baseType = DOC_BASE_TYPES.get(tableName());
+		int id = num("C_DocType_ID");
+		if (id > 0) {
+			check(count("SELECT COUNT(*) FROM C_DocType WHERE C_DocType_ID=? AND AD_Client_ID=? AND DocBaseType=?"
+					+ " AND IsActive='Y'", id, getAD_Client_ID(), baseType) == 1,
+					"Document Type tidak sesuai untuk dokumen ini");
+			return;
+		}
+		id = count("SELECT C_DocType_ID FROM C_DocType WHERE AD_Client_ID=? AND AD_Org_ID IN (0,?) AND DocBaseType=?"
+				+ " AND IsActive='Y' ORDER BY IsDefault DESC, AD_Org_ID DESC, C_DocType_ID",
+				getAD_Client_ID(), getAD_Org_ID(), baseType);
+		set("C_DocType_ID", id > 0 ? id : null);
 	}
 
 	@Override

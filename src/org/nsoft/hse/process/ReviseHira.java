@@ -23,7 +23,7 @@ public class ReviseHira extends SvrProcess {
 			throw new AdempiereException("Revisi untuk HIRA ini sudah ada");
 		MHira rev = new MHira(getCtx(), 0, get_TrxName());
 		rev.setAD_Org_ID(old.getAD_Org_ID());
-		for (String c : new String[] { "Name", "Activity", "WorkLocation", "HSE_WorkReference_ID", "Owner_ID" })
+		for (String c : new String[] { "C_DocType_ID", "Name", "Activity", "WorkLocation", "HSE_WorkReference_ID", "Owner_ID" })
 			rev.set(c, old.get_Value(c));
 		rev.set("DateDoc", new java.sql.Timestamp(System.currentTimeMillis()));
 		rev.set("RevisionNo", old.num("RevisionNo") + 1);
