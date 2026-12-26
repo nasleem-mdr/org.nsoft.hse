@@ -80,7 +80,37 @@ Batasan export saat ini:
 - Kondisi/cabang SEO untuk Positive Observation (lewati Approval PIC) tidak ada.
 
 # DOKUMENTASI FUNGSIONAL
-## HSE Incident
+## MENU DAN FITUR
+--HSE
+----Setup/Master
+------Risk Matrix
+------Approval Matrix
+------Checklist Template
+------Equipment Template
+------Equipment
+------Man Hours Standard
+------*Initialize Risk Matrix
+------*Set Role Workflow
+----Transaction
+------Work Reference
+------Hira
+------Permit to Work
+------Permit Change
+------Incident
+------SEO
+------CAPA
+----Report
+------HSE KPI
+------HSE CAPA Overdue
+------HSE Active Permit
+------HSE Certificate Expiry
+### Risk Matrix
+Menu ini digunakan untuk mengatur konfigurasi Risk Matrix dalam memetakan potensi risiko berdasarkan dua parameter utama, yaitu Tingkat Kekerapan (Likelihood) dan Tingkat Keparahan (Severity). Anda dapat menentukan skala nilai (misalnya 1–5) untuk mengukur seberapa sering suatu kejadian berulang serta seberapa besar dampak yang ditimbulkan, guna menentukan tingkat prioritas risiko secara akurat.
+
+### Approval Matrix
+Menu ini digunakan untuk mengatur konfigurasi Approval Matrix guna menentukan pihak atau role yang berwenang dalam menjalankan maupun menyetujui suatu proses tertentu, seperti menangguhkan (suspend) Permit to Work, menutup laporan insiden (Incident), serta tindakan operasional lainnya.
+
+### HSE Incident
 Ini adalah formulir untuk melakukan Investigasi terhadap Incident, setelah Insiden dilaporkan (Reported), 
 Anda bisa merubah status (tekan tombol Ubah Status) dan pilih Initial Assessment. Urutan lengkapnya:
 
