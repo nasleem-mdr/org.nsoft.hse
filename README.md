@@ -138,5 +138,51 @@ Kalau ada bahaya terlewat atau kontrol "Tidak Efektif", buat revisi HIRA dan pas
 Bila masih ada yang kurang, status bisa dikembalikan ke Action Open.
 - Ajukan penutupan
 Jalankan Document Action → Complete. Status menjadi Menunggu Approval, lalu HSE Manager menyetujui, dan orang itu tidak boleh pembuat laporannya. Disetujui menjadi Closed, ditolak kembali ke - --Verification.
+- Role HSE Manager dan HSE Officer harus sudah dipetakan lewat menu HSE - Set Role Workflow. Proses ini dijalankan di window HSE Incident iDempiere. FlowPiere belum punya halaman Incident.
 
-Role HSE Manager dan HSE Officer harus sudah dipetakan lewat menu HSE - Set Role Workflow. Proses ini dijalankan di window HSE Incident iDempiere. FlowPiere belum punya halaman Incident.
+# CAPA (Corrective and Preventive Action)
+
+**CAPA (Corrective and Preventive Action)** adalah modul untuk menindaklanjuti temuan hingga terbukti selesai. Setiap dokumen CAPA memiliki satu pemilik (**PIC**), tenggat waktu (**Due Date**), bukti penyelesaian, serta proses verifikasi oleh pihak lain yang independen.
+
+---
+
+## Cara Kerja
+
+### 1. Asal CAPA
+* **Otomatis (dari SEO atau Incident):** Dibuat melalui tombol **Create CAPA**. Uraian dari dokumen sumber akan disalin ke kolom *Finding*. Khusus dari *Incident*, referensi *Permit* serta *HIRA* akan ikut tersalin.
+* **Manual (dari HIRA, Permit, atau Audit):** Dibuat secara manual langsung di dalam *window* CAPA.
+
+### 2. Alur Status
+
+| Status | Keterangan / Proses yang Terjadi |
+| :--- | :--- |
+| **Open** | Dokumen CAPA baru dibuat. |
+| **Assigned** | Diubah secara manual. **PIC** dan **Due Date** wajib diisi. |
+| **In Progress** | Berubah otomatis saat *Action Plan* atau catatan bukti mulai diisi. |
+| **Pending Verification** | PIC menjalankan aksi **Complete**. Wajib sudah memiliki *Action Plan* serta lampiran atau catatan bukti. |
+| **Closed** | HSE Officer (bukan PIC) mengisi *Verification Result* dan *Effectiveness*, lalu melakukan **Approve**. |
+| **Reopened** | Verifikasi ditolak, atau CAPA yang sudah *Closed* diaktifkan kembali dengan alasan tertentu. |
+
+> **Catatan:** Tab **Activities** berisi daftar langkah kerja. Langkah yang belum ditandai selesai tidak menghalangi pengajuan verifikasi.
+
+### 3. Pengaruh terhadap Dokumen Lain
+* **Incident:** Tidak dapat diajukan untuk ditutup selama CAPA terkait belum berstatus **Closed**.
+* **SEO:** Status akan tetap **Follow Up** selama masih terdapat CAPA yang terbuka.
+
+---
+
+## Informasi untuk Pengambilan Keputusan
+
+Gunakan data dari modul CAPA untuk memantau performa dan mengambil keputusan manajerial berdasarkan panduan berikut:
+
+| Pertanyaan | Sumber Data | Keputusan / Tindak Lanjut |
+| :--- | :--- | :--- |
+| **Apa yang terlambat, dan di siapa?** | *Due Date*, *PIC* (view `HSE_Overdue_V`) | Lakukan eskalasi atau distribusi ulang beban kerja. |
+| **Macet di tahap mana?** | *Status* dan *Status History* | Lama di **Assigned** berarti PIC belum mulai. Lama di **Pending Verification** berarti proses verifikasi tertahan. |
+| **Selesai tepat waktu?** | *Date Approved* dibanding *Due Date* | Evaluasi kewajaran tenggat waktu dan kedisiplinan PIC. |
+| **Tindakannya berhasil?** | *Effectiveness* | Hasil *Partial* atau *Not Effective* memerlukan kontrol yang lebih kuat. |
+| **Sering ditolak atau dibuka lagi?** | *Status History* (*Reopened*) | Perbaiki kualitas tindakan perbaikan dan kelengkapan bukti. |
+| **Kita reaktif atau proaktif?** | *CAPA Source*, *Action Type* | Jika didominasi *Incident* dan *Corrective*, perkuat pelaksanaan SEO, inspeksi, dan tindakan preventif. |
+
+### Catatan KPI (`HSE_KPI_V`)
+View `HSE_KPI_V` menyajikan persentase penutupan CAPA per bulan pembuatan. Angka pada bulan terbaru wajar terlihat lebih rendah karena sebagian besar CAPA pada bulan tersebut belum mencapai jatuh tempo.
