@@ -47,6 +47,13 @@ public class MPermitEquipment extends MHSEChild {
 			// disalin di sini juga karena callout tidak jalan lewat REST API
 			MEquipment unit = new MEquipment(getCtx(), unitId, get_TrxName());
 			unit.values().forEach(this::set);
+			int category = unit.num("HSE_EquipmentTemplate_ID");
+			if (num("HSE_EquipmentTemplate_ID") <= 0) {
+				if (category > 0)
+					set("HSE_EquipmentTemplate_ID", category);
+			} else if (unitChanged || is_ValueChanged("HSE_EquipmentTemplate_ID")) {
+				check(num("HSE_EquipmentTemplate_ID") == category, "Unit alat bukan bagian dari Equipment Template ini");
+			}
 			if (unit.yes("IsCertificateRequired"))
 				set("IsCertificateRequired", true);
 			set("IsCertified", !unit.str("CertificateNo").isEmpty());

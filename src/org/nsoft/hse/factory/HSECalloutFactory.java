@@ -4,6 +4,7 @@ import org.adempiere.base.IColumnCallout;
 import org.nsoft.hse.callout.SequenceCallout;
 import org.adempiere.base.IColumnCalloutFactory;
 import org.nsoft.hse.callout.EquipmentCallout;
+import org.nsoft.hse.callout.EquipmentTemplateCallout;
 import org.nsoft.hse.callout.PersonnelCallout;
 import org.nsoft.hse.callout.SourceTypeCallout;
 import org.nsoft.hse.callout.WorkSourceCallout;
@@ -13,6 +14,8 @@ public class HSECalloutFactory implements IColumnCalloutFactory {
 	public IColumnCallout[] getColumnCallouts(String tableName, String columnName) {
 		if (tableName.equals("HSE_PermitEquipment") && columnName.equals("HSE_Equipment_ID"))
 			return new IColumnCallout[] { new EquipmentCallout() };
+		if (tableName.equals("HSE_PermitEquipment") && columnName.equals("HSE_EquipmentTemplate_ID"))
+			return new IColumnCallout[] { new EquipmentTemplateCallout() };
 		if (tableName.equals("HSE_WorkReference") && columnName.equals("SourceType"))
 			return new IColumnCallout[] { new SourceTypeCallout() };
 		if (tableName.equals("HSE_WorkReference")

@@ -368,6 +368,7 @@ CREATE TABLE HSE_Equipment (
     AD_Client_ID                   NUMERIC(10) NOT NULL,
     AD_Org_ID                      NUMERIC(10) NOT NULL,
     IsActive                       CHAR(1) DEFAULT 'Y' CHECK (IsActive IN ('Y','N')),
+    HSE_EquipmentTemplate_ID       NUMERIC(10),
     Value                          VARCHAR(40) NOT NULL,
     Name                           VARCHAR(255) NOT NULL,
     IsCertificateRequired          CHAR(1) DEFAULT 'Y' CHECK (IsCertificateRequired IN ('Y','N')),
@@ -383,6 +384,7 @@ CREATE TABLE HSE_Equipment (
     CONSTRAINT hse_equipment_key PRIMARY KEY (HSE_Equipment_ID),
     CONSTRAINT fk_hse_equipment_ad_client_id FOREIGN KEY (AD_Client_ID) REFERENCES AD_Client(AD_Client_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT fk_hse_equipment_ad_org_id FOREIGN KEY (AD_Org_ID) REFERENCES AD_Org(AD_Org_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_equipment_template FOREIGN KEY (HSE_EquipmentTemplate_ID) REFERENCES HSE_EquipmentTemplate(HSE_EquipmentTemplate_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT hse_equipment_uuidx UNIQUE (HSE_Equipment_UU)
 );
 
@@ -393,6 +395,7 @@ CREATE TABLE HSE_PermitEquipment (
     IsActive                       CHAR(1) DEFAULT 'Y' CHECK (IsActive IN ('Y','N')),
     HSE_Permit_ID                  NUMERIC(10) NOT NULL,
     SeqNo                          NUMERIC(10) NOT NULL,
+    HSE_EquipmentTemplate_ID       NUMERIC(10),
     HSE_Equipment_ID               NUMERIC(10),
     Name                           VARCHAR(255) NOT NULL,
     IsCertificateRequired          CHAR(1) CHECK (IsCertificateRequired IN ('Y','N')),
@@ -412,6 +415,7 @@ CREATE TABLE HSE_PermitEquipment (
     CONSTRAINT fk_hse_permitequipment_createdby FOREIGN KEY (CreatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT fk_hse_permitequipment_updatedby FOREIGN KEY (UpdatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT fk_hse_permitequipment_equipment FOREIGN KEY (HSE_Equipment_ID) REFERENCES HSE_Equipment(HSE_Equipment_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_permitequipment_template FOREIGN KEY (HSE_EquipmentTemplate_ID) REFERENCES HSE_EquipmentTemplate(HSE_EquipmentTemplate_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT hse_permitequipment_uuidx UNIQUE (HSE_PermitEquipment_UU)
 );
 

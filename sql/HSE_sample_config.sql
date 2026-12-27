@@ -33,7 +33,10 @@ BEGIN
 
     -- RESET konfigurasi HSE milik client ini
     DELETE FROM HSE_ChecklistTemplate WHERE AD_Client_ID = v_client;
-    DELETE FROM HSE_EquipmentTemplate WHERE AD_Client_ID = v_client;
+    -- template yang sudah dipakai unit alat / permit tidak dihapus
+    DELETE FROM HSE_EquipmentTemplate t WHERE t.AD_Client_ID = v_client
+        AND NOT EXISTS (SELECT 1 FROM HSE_Equipment u WHERE u.HSE_EquipmentTemplate_ID = t.HSE_EquipmentTemplate_ID)
+        AND NOT EXISTS (SELECT 1 FROM HSE_PermitEquipment e WHERE e.HSE_EquipmentTemplate_ID = t.HSE_EquipmentTemplate_ID);
     DELETE FROM HSE_ApprovalMatrix WHERE AD_Client_ID = v_client;
     DELETE FROM HSE_RiskMatrix WHERE AD_Client_ID = v_client;
 
@@ -87,7 +90,9 @@ BEGIN
         ('CS', 10, 'Gas detector', 'Y'), ('CS', 20, 'Blower ventilasi', 'N'),
         ('EL', 10, 'Voltage tester', 'Y'), ('EX', 10, 'Excavator', 'Y'),
         ('LF', 10, 'Crane / hoist', 'Y'), ('LF', 20, 'Sling dan shackle', 'Y')
-    ) AS x(ptype, seqno, name, cert);
+    ) AS x(ptype, seqno, name, cert)
+    WHERE NOT EXISTS (SELECT 1 FROM HSE_EquipmentTemplate t WHERE t.AD_Client_ID = v_client AND t.AD_Org_ID = v_org
+        AND t.PermitType = x.ptype AND t.Name = x.name);
 END $$;
 
 COMMIT;

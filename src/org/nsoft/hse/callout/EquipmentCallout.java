@@ -15,6 +15,9 @@ public class EquipmentCallout implements IColumnCallout {
 		if (id > 0) {
 			MEquipment unit = new MEquipment(ctx, id, null);
 			unit.values().forEach(tab::setValue);
+			int category = unit.num("HSE_EquipmentTemplate_ID");
+			if (category > 0 && tab.getValue("HSE_EquipmentTemplate_ID") == null)
+				tab.setValue("HSE_EquipmentTemplate_ID", category);
 			if (unit.yes("IsCertificateRequired"))
 				tab.setValue("IsCertificateRequired", true);
 			tab.setValue("IsCertified", !unit.str("CertificateNo").isEmpty());

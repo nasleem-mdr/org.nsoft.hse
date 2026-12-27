@@ -166,7 +166,7 @@ public class MPermit extends MHSEWorkflowDoc {
 				}
 			}
 			List<List<Object>> tools = org.compiere.util.DB.getSQLArrayObjectsEx(get_TrxName(),
-					"SELECT SeqNo, Name, IsCertificateRequired FROM HSE_EquipmentTemplate WHERE IsActive='Y' AND AD_Client_ID=?"
+					"SELECT SeqNo, Name, IsCertificateRequired, HSE_EquipmentTemplate_ID FROM HSE_EquipmentTemplate WHERE IsActive='Y' AND AD_Client_ID=?"
 					+ " AND AD_Org_ID IN (0,?) AND PermitType=? ORDER BY SeqNo",
 					getAD_Client_ID(), getAD_Org_ID(), str("PermitType"));
 			if (tools != null) {
@@ -177,6 +177,7 @@ public class MPermit extends MHSEWorkflowDoc {
 					tool.set("SeqNo", ((Number) row.get(0)).intValue());
 					tool.set("Name", row.get(1));
 					tool.set("IsCertificateRequired", "Y".equals(row.get(2).toString()));
+					tool.set("HSE_EquipmentTemplate_ID", ((Number) row.get(3)).intValue());
 					tool.set("IsCertified", false);
 					tool.saveEx();
 				}

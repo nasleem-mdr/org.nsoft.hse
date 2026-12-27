@@ -52,6 +52,11 @@ public class MPermitChangeLine extends MHSEChild {
 					: new MPersonnelTemplate(getCtx(), masterId, get_TrxName());
 			if (master.get_ID() <= 0 || !master.isActive() || (equipment() && master.yes("IsOutOfService")))
 				return "pengganti tidak aktif / rusak";
+			if (equipment() && removesOld()) {
+				int category = new MPermitEquipment(getCtx(), num(oldColumn()), get_TrxName()).num("HSE_EquipmentTemplate_ID");
+				if (category > 0 && category != master.num("HSE_EquipmentTemplate_ID"))
+					return "pengganti harus dari Equipment Template yang sama";
+			}
 			expiry = master.time("CertificateExpiry");
 			certificateNo = master.str("CertificateNo");
 			required |= equipment() && master.yes("IsCertificateRequired");
@@ -93,6 +98,9 @@ public class MPermitChangeLine extends MHSEChild {
 			e.byChange = true;
 			e.set("IsCertificateRequired", old != null && old.yes("IsCertificateRequired"));
 			e.set("IsCertified", !str("CertificateNo").isEmpty());
+			// pengganti manual mewarisi kategori; unit master mengisinya sendiri
+			if (old != null && num(masterColumn()) <= 0 && old.num("HSE_EquipmentTemplate_ID") > 0)
+				e.set("HSE_EquipmentTemplate_ID", old.num("HSE_EquipmentTemplate_ID"));
 			row = e;
 		} else {
 			MPermitPersonnel p = new MPermitPersonnel(getCtx(), 0, get_TrxName());

@@ -33,7 +33,7 @@ public class HSESetup extends SvrProcess {
 	/** Window selain dua daftar ini masuk grup Transaction. */
 	private static final Set<String> MASTER_WINDOWS = Set.of(
 			"HSE Risk Setup", "HSE Approval Matrix", "HSE Checklist Template",
-			"HSE Equipment Template", "HSE Equipment", "HSE Man Hours Standard");
+			"HSE Equipment Template", "HSE Man Hours Standard");
 	private static final Set<String> REPORT_WINDOWS = Set.of(
 			"HSE KPI", "HSE CAPA Overdue", "HSE Active Permit", "HSE Status History",
 			"HSE Certificate Expiry");
@@ -86,6 +86,7 @@ public class HSESetup extends SvrProcess {
 		createMessage();
 		localization.syncNames(); // instalasi lama; layout mencocokkan nama tab yang baru
 		applyLayout(); // paling akhir supaya tidak tertimpa langkah lain
+		configureEquipmentCategory(tables); // setelah layout: mengatur posisi field baru
 		arrangeDocTypeField(); // setelah layout: posisinya mengikuti Document No
 		if (!localization.translate("in_ID"))
 			addLog("Terjemahan in_ID dilewati: aktifkan in_ID sebagai System Language lalu jalankan ulang");
@@ -143,6 +144,89 @@ public class HSESetup extends SvrProcess {
 				new Object[] { reference, logic, id }, get_TrxName());
 		DB.executeUpdateEx("UPDATE AD_Field SET DisplayLogic=? WHERE AD_Column_ID=?",
 				new Object[] { logic, id }, get_TrxName());
+	}
+
+	/** Equipment Template menjadi kategori: unit alat jadi tab anaknya dan PTW difilter per kategori. */
+	private void configureEquipmentCategory(Map<String, MTable> tables) {
+		MTable category = tables.get("HSE_EquipmentTemplate");
+		MTable unit = tables.get("HSE_Equipment");
+		MTable line = tables.get("HSE_PermitEquipment");
+		int windowId = find("AD_Window", "Name=?", "HSE Equipment Template");
+
+		// Nama template bisa sama antar Permit Type, jadi keduanya tampil di lookup
+		DB.executeUpdateEx("UPDATE AD_Column SET IsIdentifier='Y', SeqNo=1 WHERE AD_Column_ID=?",
+				new Object[] { columnId(category, "Name") }, get_TrxName());
+		DB.executeUpdateEx("UPDATE AD_Column SET IsIdentifier='Y', SeqNo=2 WHERE AD_Column_ID=?",
+				new Object[] { columnId(category, "PermitType") }, get_TrxName());
+
+		DB.executeUpdateEx("UPDATE AD_Tab SET AD_Column_ID=?, Parent_Column_ID=?, TabLevel=1, IsSingleRow='N'"
+				+ " WHERE AD_Window_ID=? AND AD_Table_ID=?",
+				new Object[] { columnId(unit, "HSE_EquipmentTemplate_ID"),
+						columnId(category, "HSE_EquipmentTemplate_ID"), windowId, unit.getAD_Table_ID() },
+				get_TrxName());
+		DB.executeUpdateEx("UPDATE AD_Table SET AD_Window_ID=? WHERE AD_Table_ID=?",
+				new Object[] { windowId, unit.getAD_Table_ID() }, get_TrxName());
+		// link ke induk tidak perlu tampil di tab anak
+		DB.executeUpdateEx("UPDATE AD_Field SET IsDisplayed='N', IsDisplayedGrid='N' WHERE AD_Column_ID=?"
+				+ " AND AD_Tab_ID IN (SELECT AD_Tab_ID FROM AD_Tab WHERE AD_Window_ID=?)",
+				new Object[] { columnId(unit, "HSE_EquipmentTemplate_ID"), windowId }, get_TrxName());
+
+		columnRule(line, "HSE_EquipmentTemplate_ID", "HSE_EquipmentTemplate_PermitType",
+				"HSE_EquipmentTemplate.PermitType='@PermitType@'");
+		columnRule(line, "HSE_Equipment_ID", "HSE_Equipment_ByTemplate",
+				"(@HSE_EquipmentTemplate_ID:0@=0 OR HSE_Equipment.HSE_EquipmentTemplate_ID=@HSE_EquipmentTemplate_ID:0@)");
+		String old = "(SELECT x.HSE_EquipmentTemplate_ID FROM HSE_PermitEquipment x"
+				+ " WHERE x.HSE_PermitEquipment_ID=@HSE_PermitEquipment_ID:0@)";
+		columnRule(tables.get("HSE_PermitChangeLine"), "HSE_Equipment_ID", "HSE_Equipment_SameTemplate",
+				"(COALESCE(" + old + ",0)=0 OR HSE_Equipment.HSE_EquipmentTemplate_ID=" + old + ")");
+
+		// PTW: template dipilih dulu, lalu unitnya
+		placeField("HSE Permit to Work", line, "HSE_EquipmentTemplate_ID", 45, 1);
+		placeField("HSE Permit to Work", line, "HSE_Equipment_ID", 50, 4);
+
+		retireEquipmentWindow(unit);
+	}
+
+	/**
+	 * Window "HSE Equipment" versi lama tetap aktif selama masih ada unit tanpa template (tidak
+	 * terlihat di tab anak). Setelah semua diisi, jalankan HSE_Setup lagi untuk menonaktifkannya.
+	 */
+	private void retireEquipmentWindow(MTable unit) {
+		int oldId = find("AD_Window", "Name=?", "HSE Equipment");
+		if (oldId <= 0)
+			return;
+		int orphans = DB.getSQLValueEx(get_TrxName(),
+				"SELECT COUNT(*) FROM HSE_Equipment WHERE IsActive='Y' AND HSE_EquipmentTemplate_ID IS NULL");
+		createTab(new MWindow(getCtx(), oldId, get_TrxName()), new Dictionary.Tab("HSE_Equipment", "Equipment", 0),
+				unit, 10, false);
+		placeField("HSE Equipment", unit, "HSE_EquipmentTemplate_ID", 25, 1);
+		String active = orphans > 0 ? "Y" : "N";
+		DB.executeUpdateEx("UPDATE AD_Window SET IsActive=? WHERE AD_Window_ID=?",
+				new Object[] { active, oldId }, get_TrxName());
+		DB.executeUpdateEx("UPDATE AD_Menu SET IsActive=? WHERE AD_Window_ID=?",
+				new Object[] { active, oldId }, get_TrxName());
+		if (orphans > 0)
+			addLog(orphans + " unit alat belum punya Equipment Template: isi lewat window HSE Equipment,"
+					+ " lalu jalankan HSE_Setup lagi");
+	}
+
+	private void columnRule(MTable table, String columnName, String ruleName, String code) {
+		int id = find("AD_Val_Rule", "Name=?", ruleName);
+		MValRule rule = new MValRule(getCtx(), Math.max(id, 0), get_TrxName());
+		rule.setName(ruleName);
+		rule.setType("S");
+		rule.setCode(code);
+		rule.setEntityType(ENTITY);
+		rule.saveEx();
+		DB.executeUpdateEx("UPDATE AD_Column SET AD_Val_Rule_ID=? WHERE AD_Column_ID=?",
+				new Object[] { rule.getAD_Val_Rule_ID(), columnId(table, columnName) }, get_TrxName());
+	}
+
+	private void placeField(String windowName, MTable table, String columnName, int seqNo, int xPosition) {
+		DB.executeUpdateEx("UPDATE AD_Field SET SeqNo=?, SeqNoGrid=?, XPosition=?, ColumnSpan=2, IsDisplayed='Y',"
+				+ " IsDisplayedGrid='Y' WHERE AD_Column_ID=? AND AD_Tab_ID IN (SELECT t.AD_Tab_ID FROM AD_Tab t"
+				+ " JOIN AD_Window w ON (w.AD_Window_ID=t.AD_Window_ID) WHERE w.Name=?)",
+				new Object[] { seqNo, seqNo, xPosition, columnId(table, columnName), windowName }, get_TrxName());
 	}
 
 	/** Default SeqNo = nomor terakhir + 1 dalam induk yang sama; aman dijalankan ulang. */

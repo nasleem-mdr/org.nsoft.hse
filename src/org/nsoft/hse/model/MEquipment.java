@@ -27,6 +27,9 @@ public class MEquipment extends MHSE {
 		super.beforeSave(newRecord);
 		require("Value", "Kode");
 		require("Name", "Nama alat");
+		// unit lama tanpa template masih boleh diubah (mis. ditandai rusak)
+		check(num("HSE_EquipmentTemplate_ID") > 0 || (!newRecord && !is_ValueChanged("HSE_EquipmentTemplate_ID")),
+				"Equipment Template wajib dipilih");
 		check(count("SELECT COUNT(*) FROM HSE_Equipment WHERE AD_Client_ID=? AND Value=? AND HSE_Equipment_ID<>?",
 				getAD_Client_ID(), str("Value"), get_ID()) == 0, "Kode alat sudah dipakai");
 		return true;
