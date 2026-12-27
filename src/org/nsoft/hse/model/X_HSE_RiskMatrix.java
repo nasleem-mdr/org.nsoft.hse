@@ -44,6 +44,7 @@ public class X_HSE_RiskMatrix extends PO implements I_HSE_RiskMatrix, I_Persiste
 // N
 			setLikelihood (0);
 			setRiskLevel (null);
+// @RiskLevel@
 			setSeverity (0);
         } */
     }
@@ -59,6 +60,7 @@ public class X_HSE_RiskMatrix extends PO implements I_HSE_RiskMatrix, I_Persiste
 // N
 			setLikelihood (0);
 			setRiskLevel (null);
+// @RiskLevel@
 			setSeverity (0);
         } */
     }
@@ -74,6 +76,7 @@ public class X_HSE_RiskMatrix extends PO implements I_HSE_RiskMatrix, I_Persiste
 // N
 			setLikelihood (0);
 			setRiskLevel (null);
+// @RiskLevel@
 			setSeverity (0);
         } */
     }
@@ -89,6 +92,7 @@ public class X_HSE_RiskMatrix extends PO implements I_HSE_RiskMatrix, I_Persiste
 // N
 			setLikelihood (0);
 			setRiskLevel (null);
+// @RiskLevel@
 			setSeverity (0);
         } */
     }
@@ -120,6 +124,34 @@ public class X_HSE_RiskMatrix extends PO implements I_HSE_RiskMatrix, I_Persiste
         .append(get_ID()).append("]");
       return sb.toString();
     }
+
+	@Deprecated(since="13") // use better methods with cache
+	public I_HSE_RiskBand getHSE_RiskBand() throws RuntimeException
+	{
+		return (I_HSE_RiskBand)MTable.get(getCtx(), I_HSE_RiskBand.Table_ID)
+			.getPO(getHSE_RiskBand_ID(), get_TrxName());
+	}
+
+	/** Set Risk Level Setup.
+		@param HSE_RiskBand_ID Risk Level Setup
+	*/
+	public void setHSE_RiskBand_ID (int HSE_RiskBand_ID)
+	{
+		if (HSE_RiskBand_ID < 1)
+			set_ValueNoCheck (COLUMNNAME_HSE_RiskBand_ID, null);
+		else
+			set_ValueNoCheck (COLUMNNAME_HSE_RiskBand_ID, Integer.valueOf(HSE_RiskBand_ID));
+	}
+
+	/** Get Risk Level Setup.
+		@return Risk Level Setup	  */
+	public int getHSE_RiskBand_ID()
+	{
+		Integer ii = (Integer)get_Value(COLUMNNAME_HSE_RiskBand_ID);
+		if (ii == null)
+			 return 0;
+		return ii.intValue();
+	}
 
 	/** Set HSE Risk Matrix.
 		@param HSE_RiskMatrix_ID HSE Risk Matrix

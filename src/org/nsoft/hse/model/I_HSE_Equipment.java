@@ -120,6 +120,18 @@ public interface I_HSE_Equipment
 	  */
 	public String getDescription();
 
+    /** Column name HSE_EquipmentTemplate_ID */
+    public static final String COLUMNNAME_HSE_EquipmentTemplate_ID = "HSE_EquipmentTemplate_ID";
+
+	/** Set Equipment Template	  */
+	public void setHSE_EquipmentTemplate_ID (int HSE_EquipmentTemplate_ID);
+
+	/** Get Equipment Template	  */
+	public int getHSE_EquipmentTemplate_ID();
+
+	@Deprecated(since="13") // use better methods with cache
+	public I_HSE_EquipmentTemplate getHSE_EquipmentTemplate() throws RuntimeException;
+
     /** Column name HSE_Equipment_ID */
     public static final String COLUMNNAME_HSE_Equipment_ID = "HSE_Equipment_ID";
 

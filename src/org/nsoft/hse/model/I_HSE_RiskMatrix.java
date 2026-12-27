@@ -80,6 +80,18 @@ public interface I_HSE_RiskMatrix
 	  */
 	public int getCreatedBy();
 
+    /** Column name HSE_RiskBand_ID */
+    public static final String COLUMNNAME_HSE_RiskBand_ID = "HSE_RiskBand_ID";
+
+	/** Set Risk Level Setup	  */
+	public void setHSE_RiskBand_ID (int HSE_RiskBand_ID);
+
+	/** Get Risk Level Setup	  */
+	public int getHSE_RiskBand_ID();
+
+	@Deprecated(since="13") // use better methods with cache
+	public I_HSE_RiskBand getHSE_RiskBand() throws RuntimeException;
+
     /** Column name HSE_RiskMatrix_ID */
     public static final String COLUMNNAME_HSE_RiskMatrix_ID = "HSE_RiskMatrix_ID";
 

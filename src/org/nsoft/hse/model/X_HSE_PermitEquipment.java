@@ -165,6 +165,34 @@ public class X_HSE_PermitEquipment extends PO implements I_HSE_PermitEquipment, 
 	}
 
 	@Deprecated(since="13") // use better methods with cache
+	public I_HSE_EquipmentTemplate getHSE_EquipmentTemplate() throws RuntimeException
+	{
+		return (I_HSE_EquipmentTemplate)MTable.get(getCtx(), I_HSE_EquipmentTemplate.Table_ID)
+			.getPO(getHSE_EquipmentTemplate_ID(), get_TrxName());
+	}
+
+	/** Set Equipment Template.
+		@param HSE_EquipmentTemplate_ID Equipment Template
+	*/
+	public void setHSE_EquipmentTemplate_ID (int HSE_EquipmentTemplate_ID)
+	{
+		if (HSE_EquipmentTemplate_ID < 1)
+			set_Value (COLUMNNAME_HSE_EquipmentTemplate_ID, null);
+		else
+			set_Value (COLUMNNAME_HSE_EquipmentTemplate_ID, Integer.valueOf(HSE_EquipmentTemplate_ID));
+	}
+
+	/** Get Equipment Template.
+		@return Equipment Template	  */
+	public int getHSE_EquipmentTemplate_ID()
+	{
+		Integer ii = (Integer)get_Value(COLUMNNAME_HSE_EquipmentTemplate_ID);
+		if (ii == null)
+			 return 0;
+		return ii.intValue();
+	}
+
+	@Deprecated(since="13") // use better methods with cache
 	public I_HSE_Equipment getHSE_Equipment() throws RuntimeException
 	{
 		return (I_HSE_Equipment)MTable.get(getCtx(), I_HSE_Equipment.Table_ID)

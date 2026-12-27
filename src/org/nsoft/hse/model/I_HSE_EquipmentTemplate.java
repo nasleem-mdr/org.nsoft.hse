@@ -83,10 +83,10 @@ public interface I_HSE_EquipmentTemplate
     /** Column name HSE_EquipmentTemplate_ID */
     public static final String COLUMNNAME_HSE_EquipmentTemplate_ID = "HSE_EquipmentTemplate_ID";
 
-	/** Set HSE Equipment Template	  */
+	/** Set Equipment Template	  */
 	public void setHSE_EquipmentTemplate_ID (int HSE_EquipmentTemplate_ID);
 
-	/** Get HSE Equipment Template	  */
+	/** Get Equipment Template	  */
 	public int getHSE_EquipmentTemplate_ID();
 
     /** Column name HSE_EquipmentTemplate_UU */

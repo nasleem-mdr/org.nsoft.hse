@@ -20,6 +20,7 @@ package org.nsoft.hse.model;
 import java.sql.ResultSet;
 import java.util.Properties;
 import org.compiere.model.*;
+import org.compiere.util.KeyNamePair;
 
 /** Generated Model for HSE_EquipmentTemplate
  *  @author iDempiere (generated)
@@ -125,8 +126,8 @@ public class X_HSE_EquipmentTemplate extends PO implements I_HSE_EquipmentTempla
       return sb.toString();
     }
 
-	/** Set HSE Equipment Template.
-		@param HSE_EquipmentTemplate_ID HSE Equipment Template
+	/** Set Equipment Template.
+		@param HSE_EquipmentTemplate_ID Equipment Template
 	*/
 	public void setHSE_EquipmentTemplate_ID (int HSE_EquipmentTemplate_ID)
 	{
@@ -136,8 +137,8 @@ public class X_HSE_EquipmentTemplate extends PO implements I_HSE_EquipmentTempla
 			set_ValueNoCheck (COLUMNNAME_HSE_EquipmentTemplate_ID, Integer.valueOf(HSE_EquipmentTemplate_ID));
 	}
 
-	/** Get HSE Equipment Template.
-		@return HSE Equipment Template	  */
+	/** Get Equipment Template.
+		@return Equipment Template	  */
 	public int getHSE_EquipmentTemplate_ID()
 	{
 		Integer ii = (Integer)get_Value(COLUMNNAME_HSE_EquipmentTemplate_ID);
@@ -198,6 +199,14 @@ public class X_HSE_EquipmentTemplate extends PO implements I_HSE_EquipmentTempla
 	{
 		return (String)get_Value(COLUMNNAME_Name);
 	}
+
+    /** Get Record ID/ColumnName
+        @return ID/ColumnName pair
+      */
+    public KeyNamePair getKeyNamePair()
+    {
+        return new KeyNamePair(get_ID(), getName());
+    }
 
 	/** Confined Space = CS */
 	public static final String PERMITTYPE_ConfinedSpace = "CS";
