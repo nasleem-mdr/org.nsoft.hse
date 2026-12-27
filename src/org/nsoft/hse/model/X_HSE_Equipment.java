@@ -1,53 +1,195 @@
-/** Model PO untuk HSE_Equipment (iDempiere 13) */
+/******************************************************************************
+ * Product: iDempiere ERP & CRM Smart Business Solution                       *
+ * Copyright (C) 1999-2012 ComPiere, Inc. All Rights Reserved.                *
+ * This program is free software, you can redistribute it and/or modify it    *
+ * under the terms version 2 of the GNU General Public License as published   *
+ * by the Free Software Foundation. This program is distributed in the hope   *
+ * that it will be useful, but WITHOUT ANY WARRANTY, without even the implied *
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.           *
+ * See the GNU General Public License for more details.                       *
+ * You should have received a copy of the GNU General Public License along    *
+ * with this program, if not, write to the Free Software Foundation, Inc.,    *
+ * 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA.                     *
+ * For the text or an alternative of this public license, you may reach us    *
+ * ComPiere, Inc., 2620 Augustine Dr. #245, Santa Clara, CA 95054, USA        *
+ * or via info@compiere.org or http://www.compiere.org/license.html           *
+ *****************************************************************************/
+/** Generated Model - DO NOT CHANGE */
 package org.nsoft.hse.model;
 
 import java.sql.ResultSet;
 import java.sql.Timestamp;
 import java.util.Properties;
-import org.compiere.model.I_Persistent;
-import org.compiere.model.MTable;
-import org.compiere.model.PO;
-import org.compiere.model.POInfo;
+import org.compiere.model.*;
 
-@SuppressWarnings("all")
+/** Generated Model for HSE_Equipment
+ *  @author iDempiere (generated)
+ *  @version Release 13 - $Id$ */
+@org.adempiere.base.Model(table="HSE_Equipment")
 public class X_HSE_Equipment extends PO implements I_HSE_Equipment, I_Persistent
 {
-	private static final long serialVersionUID = 20261222L;
 
-	public X_HSE_Equipment (Properties ctx, int HSE_Equipment_ID, String trxName)
+	/**
+	 *
+	 */
+	private static final long serialVersionUID = 20261227L;
+
+    /** Standard Constructor */
+    public X_HSE_Equipment (Properties ctx, int HSE_Equipment_ID, String trxName)
+    {
+      super (ctx, HSE_Equipment_ID, trxName);
+      /** if (HSE_Equipment_ID == 0)
+        {
+			setHSE_Equipment_ID (0);
+			setIsCertificateRequired (true);
+// Y
+			setIsOutOfService (false);
+// N
+			setName (null);
+			setValue (null);
+        } */
+    }
+
+    /** Standard Constructor */
+    public X_HSE_Equipment (Properties ctx, int HSE_Equipment_ID, String trxName, String ... virtualColumns)
+    {
+      super (ctx, HSE_Equipment_ID, trxName, virtualColumns);
+      /** if (HSE_Equipment_ID == 0)
+        {
+			setHSE_Equipment_ID (0);
+			setIsCertificateRequired (true);
+// Y
+			setIsOutOfService (false);
+// N
+			setName (null);
+			setValue (null);
+        } */
+    }
+
+    /** Standard Constructor */
+    public X_HSE_Equipment (Properties ctx, String HSE_Equipment_UU, String trxName)
+    {
+      super (ctx, HSE_Equipment_UU, trxName);
+      /** if (HSE_Equipment_UU == null)
+        {
+			setHSE_Equipment_ID (0);
+			setIsCertificateRequired (true);
+// Y
+			setIsOutOfService (false);
+// N
+			setName (null);
+			setValue (null);
+        } */
+    }
+
+    /** Standard Constructor */
+    public X_HSE_Equipment (Properties ctx, String HSE_Equipment_UU, String trxName, String ... virtualColumns)
+    {
+      super (ctx, HSE_Equipment_UU, trxName, virtualColumns);
+      /** if (HSE_Equipment_UU == null)
+        {
+			setHSE_Equipment_ID (0);
+			setIsCertificateRequired (true);
+// Y
+			setIsOutOfService (false);
+// N
+			setName (null);
+			setValue (null);
+        } */
+    }
+
+    /** Load Constructor */
+    public X_HSE_Equipment (Properties ctx, ResultSet rs, String trxName)
+    {
+      super (ctx, rs, trxName);
+    }
+
+    /** AccessLevel
+      * @return 3 - Client - Org
+      */
+    protected int get_AccessLevel()
+    {
+      return accessLevel.intValue();
+    }
+
+    /** Load Meta Data */
+    protected POInfo initPO (Properties ctx)
+    {
+      POInfo poi = POInfo.getPOInfo (ctx, Table_ID, get_TrxName());
+      return poi;
+    }
+
+    public String toString()
+    {
+      StringBuilder sb = new StringBuilder ("X_HSE_Equipment[")
+        .append(get_ID()).append(",Name=").append(getName()).append("]");
+      return sb.toString();
+    }
+
+	/** Set Valid Until.
+		@param CertificateExpiry Valid Until
+	*/
+	public void setCertificateExpiry (Timestamp CertificateExpiry)
 	{
-		super (ctx, HSE_Equipment_ID, trxName);
+		set_Value (COLUMNNAME_CertificateExpiry, CertificateExpiry);
 	}
 
-	public X_HSE_Equipment (Properties ctx, String HSE_Equipment_UU, String trxName)
+	/** Get Valid Until.
+		@return Valid Until	  */
+	public Timestamp getCertificateExpiry()
 	{
-		super (ctx, HSE_Equipment_UU, trxName);
+		return (Timestamp)get_Value(COLUMNNAME_CertificateExpiry);
 	}
 
-	public X_HSE_Equipment (Properties ctx, ResultSet rs, String trxName)
+	/** Set Certificate Name.
+		@param CertificateName Certificate Name
+	*/
+	public void setCertificateName (String CertificateName)
 	{
-		super (ctx, rs, trxName);
+		set_Value (COLUMNNAME_CertificateName, CertificateName);
 	}
 
-	@Override
-	protected int get_AccessLevel()
+	/** Get Certificate Name.
+		@return Certificate Name	  */
+	public String getCertificateName()
 	{
-		return accessLevel.intValue();
+		return (String)get_Value(COLUMNNAME_CertificateName);
 	}
 
-	@Override
-	protected POInfo initPO (Properties ctx)
+	/** Set Certificate No.
+		@param CertificateNo Certificate No
+	*/
+	public void setCertificateNo (String CertificateNo)
 	{
-		return POInfo.getPOInfo (ctx, Table_ID, get_TrxName());
+		set_Value (COLUMNNAME_CertificateNo, CertificateNo);
 	}
 
-	@Override
-	public String toString()
+	/** Get Certificate No.
+		@return Certificate No	  */
+	public String getCertificateNo()
 	{
-		return "X_HSE_Equipment[" + get_ID() + "]";
+		return (String)get_Value(COLUMNNAME_CertificateNo);
 	}
 
-	@Override
+	/** Set Description.
+		@param Description Optional short description of the record
+	*/
+	public void setDescription (String Description)
+	{
+		set_Value (COLUMNNAME_Description, Description);
+	}
+
+	/** Get Description.
+		@return Optional short description of the record
+	  */
+	public String getDescription()
+	{
+		return (String)get_Value(COLUMNNAME_Description);
+	}
+
+	/** Set Replacement Unit.
+		@param HSE_Equipment_ID Replacement Unit
+	*/
 	public void setHSE_Equipment_ID (int HSE_Equipment_ID)
 	{
 		if (HSE_Equipment_ID < 1)
@@ -56,117 +198,104 @@ public class X_HSE_Equipment extends PO implements I_HSE_Equipment, I_Persistent
 			set_ValueNoCheck (COLUMNNAME_HSE_Equipment_ID, Integer.valueOf(HSE_Equipment_ID));
 	}
 
-	@Override
+	/** Get Replacement Unit.
+		@return Replacement Unit	  */
 	public int getHSE_Equipment_ID()
 	{
-		return get_ValueAsInt(COLUMNNAME_HSE_Equipment_ID);
+		Integer ii = (Integer)get_Value(COLUMNNAME_HSE_Equipment_ID);
+		if (ii == null)
+			 return 0;
+		return ii.intValue();
 	}
 
-	@Override
+	/** Set HSE_Equipment_UU.
+		@param HSE_Equipment_UU HSE_Equipment_UU
+	*/
 	public void setHSE_Equipment_UU (String HSE_Equipment_UU)
 	{
 		set_Value (COLUMNNAME_HSE_Equipment_UU, HSE_Equipment_UU);
 	}
 
-	@Override
+	/** Get HSE_Equipment_UU.
+		@return HSE_Equipment_UU	  */
 	public String getHSE_Equipment_UU()
 	{
 		return (String)get_Value(COLUMNNAME_HSE_Equipment_UU);
 	}
 
-	@Override
-	public void setValue (String Value)
-	{
-		set_Value (COLUMNNAME_Value, Value);
-	}
-
-	@Override
-	public String getValue()
-	{
-		return (String)get_Value(COLUMNNAME_Value);
-	}
-
-	@Override
-	public void setName (String Name)
-	{
-		set_Value (COLUMNNAME_Name, Name);
-	}
-
-	@Override
-	public String getName()
-	{
-		return (String)get_Value(COLUMNNAME_Name);
-	}
-
-	@Override
+	/** Set Certificate Required.
+		@param IsCertificateRequired Certificate Required
+	*/
 	public void setIsCertificateRequired (boolean IsCertificateRequired)
 	{
 		set_Value (COLUMNNAME_IsCertificateRequired, Boolean.valueOf(IsCertificateRequired));
 	}
 
-	@Override
+	/** Get Certificate Required.
+		@return Certificate Required	  */
 	public boolean isCertificateRequired()
 	{
-		return get_ValueAsBoolean(COLUMNNAME_IsCertificateRequired);
+		Object oo = get_Value(COLUMNNAME_IsCertificateRequired);
+		if (oo != null)
+		{
+			 if (oo instanceof Boolean)
+				 return ((Boolean)oo).booleanValue();
+			return "Y".equals(oo);
+		}
+		return false;
 	}
 
-	@Override
-	public void setCertificateName (String CertificateName)
-	{
-		set_Value (COLUMNNAME_CertificateName, CertificateName);
-	}
-
-	@Override
-	public String getCertificateName()
-	{
-		return (String)get_Value(COLUMNNAME_CertificateName);
-	}
-
-	@Override
-	public void setCertificateNo (String CertificateNo)
-	{
-		set_Value (COLUMNNAME_CertificateNo, CertificateNo);
-	}
-
-	@Override
-	public String getCertificateNo()
-	{
-		return (String)get_Value(COLUMNNAME_CertificateNo);
-	}
-
-	@Override
-	public void setCertificateExpiry (Timestamp CertificateExpiry)
-	{
-		set_Value (COLUMNNAME_CertificateExpiry, CertificateExpiry);
-	}
-
-	@Override
-	public Timestamp getCertificateExpiry()
-	{
-		return (Timestamp)get_Value(COLUMNNAME_CertificateExpiry);
-	}
-
-	@Override
-	public void setDescription (String Description)
-	{
-		set_Value (COLUMNNAME_Description, Description);
-	}
-
-	@Override
-	public String getDescription()
-	{
-		return (String)get_Value(COLUMNNAME_Description);
-	}
-
-	@Override
+	/** Set Out of Service.
+		@param IsOutOfService Out of Service
+	*/
 	public void setIsOutOfService (boolean IsOutOfService)
 	{
 		set_Value (COLUMNNAME_IsOutOfService, Boolean.valueOf(IsOutOfService));
 	}
 
-	@Override
+	/** Get Out of Service.
+		@return Out of Service	  */
 	public boolean isOutOfService()
 	{
-		return get_ValueAsBoolean(COLUMNNAME_IsOutOfService);
+		Object oo = get_Value(COLUMNNAME_IsOutOfService);
+		if (oo != null)
+		{
+			 if (oo instanceof Boolean)
+				 return ((Boolean)oo).booleanValue();
+			return "Y".equals(oo);
+		}
+		return false;
+	}
+
+	/** Set Name.
+		@param Name Alphanumeric identifier of the entity
+	*/
+	public void setName (String Name)
+	{
+		set_Value (COLUMNNAME_Name, Name);
+	}
+
+	/** Get Name.
+		@return Alphanumeric identifier of the entity
+	  */
+	public String getName()
+	{
+		return (String)get_Value(COLUMNNAME_Name);
+	}
+
+	/** Set Search Key.
+		@param Value Search key for the record in the format required - must be unique
+	*/
+	public void setValue (String Value)
+	{
+		set_Value (COLUMNNAME_Value, Value);
+	}
+
+	/** Get Search Key.
+		@return Search key for the record in the format required - must be unique
+	  */
+	public String getValue()
+	{
+		return (String)get_Value(COLUMNNAME_Value);
 	}
 }
