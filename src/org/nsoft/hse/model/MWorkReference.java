@@ -35,23 +35,27 @@ public class MWorkReference extends MHSEWorkflowDoc {
 		};
 	}
 
-	/** Business Partner dan uraian dari Order/Project/Request; nilai null bila sumber tidak punya. */
-	public record SourceData(Integer bpartnerId, String description) {}
+	/** Business Partner, uraian, dan lokasi kerja dari sumbernya; nilai null bila sumber tidak punya. */
+	public record SourceData(Integer bpartnerId, String description, String workLocation) {}
 
 	public static SourceData sourceData(String referenceColumn, int id, String trxName) {
 		String sql = switch (referenceColumn) {
-			case "C_Order_ID" -> "SELECT C_BPartner_ID, Description FROM C_Order WHERE C_Order_ID=?";
-			case "C_Project_ID" -> "SELECT C_BPartner_ID, Description FROM C_Project WHERE C_Project_ID=?";
-			case "R_Request_ID" -> "SELECT C_BPartner_ID, Summary FROM R_Request WHERE R_Request_ID=?";
+			case "C_Order_ID" -> "SELECT C_BPartner_ID, Description, NULL FROM C_Order WHERE C_Order_ID=?";
+			case "C_Project_ID" -> "SELECT C_BPartner_ID, Description, NULL FROM C_Project WHERE C_Project_ID=?";
+			case "R_Request_ID" -> "SELECT C_BPartner_ID, Summary, NULL FROM R_Request WHERE R_Request_ID=?";
+			case "HSE_WorkReference_ID" ->
+				"SELECT C_BPartner_ID, Description, WorkLocation FROM HSE_WorkReference WHERE HSE_WorkReference_ID=?";
 			default -> null;
 		};
 		List<Object> row = sql == null || id <= 0 ? null : DB.getSQLValueObjectsEx(trxName, sql, id);
 		if (row == null)
-			return new SourceData(null, null);
+			return new SourceData(null, null, null);
 		Integer bpartnerId = row.get(0) instanceof Number n && n.intValue() > 0 ? n.intValue() : null;
 		String text = row.get(1) == null ? "" : row.get(1).toString().trim();
-		// panjang kolom Description di HSE_WorkReference
-		return new SourceData(bpartnerId, text.isEmpty() ? null : text.substring(0, Math.min(text.length(), 2000)));
+		String location = row.get(2) == null ? "" : row.get(2).toString().trim();
+		// batas panjang Description HSE
+		return new SourceData(bpartnerId, text.isEmpty() ? null : text.substring(0, Math.min(text.length(), 2000)),
+				location.isEmpty() ? null : location);
 	}
 
 	/** Untuk REST/import: hanya mengisi yang masih kosong, isian user tidak ditimpa. */

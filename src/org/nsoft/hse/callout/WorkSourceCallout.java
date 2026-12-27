@@ -7,7 +7,7 @@ import org.compiere.model.GridField;
 import org.compiere.model.GridTab;
 import org.nsoft.hse.model.MWorkReference;
 
-/** Saat Order/Project/Request dipilih, ambil Business Partner dan Description dari sumbernya. */
+/** Saat Order/Project/Request (atau Work Reference di PTW) dipilih, ambil Business Partner, Description, dan Work Location dari sumbernya. */
 public class WorkSourceCallout implements IColumnCallout {
 	@Override
 	public String start(Properties ctx, int windowNo, GridTab tab, GridField field, Object value, Object oldValue) {
@@ -18,6 +18,9 @@ public class WorkSourceCallout implements IColumnCallout {
 			tab.setValue("C_BPartner_ID", data.bpartnerId());
 		if (data.description() != null)
 			tab.setValue("Description", data.description());
+		// hanya Work Reference yang punya lokasi; sumber lain mengembalikan null
+		if (data.workLocation() != null)
+			tab.setValue("WorkLocation", data.workLocation());
 		return null;
 	}
 }

@@ -39,6 +39,20 @@ public class MPermit extends MHSEWorkflowDoc {
 	protected void validateData() {
 		check(time("StartTime") != null && time("EndTime") != null && time("EndTime").after(time("StartTime")),
 				"Waktu selesai harus setelah waktu mulai");
+		if (get_ID() <= 0 || is_ValueChanged("HSE_WorkReference_ID"))
+			fillBlanksFromWorkReference();
+	}
+
+	/** Untuk REST/import: hanya mengisi yang masih kosong, isian user tidak ditimpa. */
+	private void fillBlanksFromWorkReference() {
+		MWorkReference.SourceData data = MWorkReference.sourceData("HSE_WorkReference_ID",
+				num("HSE_WorkReference_ID"), get_TrxName());
+		if (data.bpartnerId() != null && num("C_BPartner_ID") <= 0)
+			set("C_BPartner_ID", data.bpartnerId());
+		if (data.description() != null && str("Description").isBlank())
+			set("Description", data.description());
+		if (data.workLocation() != null && str("WorkLocation").isBlank())
+			set("WorkLocation", data.workLocation());
 	}
 
 	private String prerequisiteError() {

@@ -33,7 +33,7 @@ public class HSESetup extends SvrProcess {
 	/** Window selain dua daftar ini masuk grup Transaction. */
 	private static final Set<String> MASTER_WINDOWS = Set.of(
 			"HSE Risk Setup", "HSE Approval Matrix", "HSE Checklist Template",
-			"HSE Equipment Template", "HSE Man Hours Standard");
+			"HSE Equipment Template", "HSE Man Hours Standard", "HSE Personnel Template");
 	private static final Set<String> REPORT_WINDOWS = Set.of(
 			"HSE KPI", "HSE CAPA Overdue", "HSE Active Permit", "HSE Status History",
 			"HSE Certificate Expiry");
