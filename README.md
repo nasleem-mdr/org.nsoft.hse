@@ -29,6 +29,19 @@ membuat window, menu, atau sequence; bagian itu tetap dari `HSE_Setup`.
 Jika anda memerlukan sample transaksi, tersedia HSE_sample_config.sql dan HSE_sample_data.sql, dan jika anda memerlukan Workflow Standar IDempiere untuk handle Workflow HSE (Start->DocAuto->DocPrepare->Do complete) eksekusi juga HSE_Workflow_Standard.sql, silahkan eksekusi langsung di database setelah anda menjalankan HSE_Setup.
 Skrip diuji di PostgreSQL 16 dengan tabel inti tiruan, belum di database iDempiere asli.
 
+## Upgrade: Personnel Template menjadi header-detail
+1. Backup database.
+2. Install/update bundle, lakukan *Cache Reset*, lalu jalankan ulang `HSE_Setup` sebagai System Administrator.
+3. Data lama dipindahkan otomatis: satu header per user, tiap baris lama menjadi satu baris di `HSE_PersonnelDetail`.
+   Header ganda dinonaktifkan (bukan dihapus). Kolom lama di database tidak dihapus.
+4. Jalankan *Role Access Update*, logout, login.
+
+Di Permit (tab Personil) dan Permit Change, sertifikat dipilih lewat `HSE_PersonnelDetail_ID`.
+Wajib dipilih bila personil punya lebih dari satu sertifikat aktif.
+
+Sertifikat expired (tidak berlaku sampai permit selesai) hanya diberi peringatan di kolom *Certificate Warning*.
+Centang *Block If Expired* pada tab *Certificate* agar personil dengan sertifikat tersebut ditolak.
+
 ## Konfigurasi awal (per tenant)
 1. Jalankan *Role Access Update*, logout, login.
 2. *Isi Risk Matrix Awal* (tinjau bersama tim HSE), *Checklist Template*, *Man Hours*.

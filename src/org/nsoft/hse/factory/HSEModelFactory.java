@@ -24,6 +24,7 @@ public class HSEModelFactory implements IModelFactory {
 		Map.entry("HSE_PermitEquipment", MPermitEquipment.class),
 		Map.entry("HSE_PermitPersonnel", MPermitPersonnel.class),
 		Map.entry("HSE_PersonnelTemplate", MPersonnelTemplate.class),
+		Map.entry("HSE_PersonnelDetail", MPersonnelDetail.class),
 		Map.entry("HSE_PermitMonitor", MPermitMonitor.class),
 		Map.entry("HSE_Incident", MIncident.class),
 		Map.entry("HSE_IncidentPerson", MIncidentPerson.class),

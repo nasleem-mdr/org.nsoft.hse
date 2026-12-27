@@ -92,6 +92,25 @@ public class MPermit extends MHSEWorkflowDoc {
 				? "Sertifikat alat belum lengkap atau tidak berlaku sampai permit selesai" : null;
 	}
 
+	/** Sertifikat personil bertanda Block If Expired harus berlaku sampai permit selesai. */
+	private String personnelError() {
+		String name = org.compiere.util.DB.getSQLValueStringEx(get_TrxName(),
+				"SELECT MIN(x.Name) FROM HSE_PermitPersonnel x JOIN HSE_Permit p ON (p.HSE_Permit_ID=x.HSE_Permit_ID)"
+				+ " JOIN HSE_PersonnelDetail d ON (d.HSE_PersonnelDetail_ID=x.HSE_PersonnelDetail_ID)"
+				+ " WHERE x.HSE_Permit_ID=? AND x.IsActive='Y' AND d.IsBlockIfExpired='Y'"
+				+ " AND x.CertificateExpiry < date_trunc('day', p.EndTime)", get_ID());
+		return name == null ? null : "Sertifikat " + name + " expired dan tidak boleh dipakai, keluarkan dari permit";
+	}
+
+	/** EndTime bisa berubah setelah personil ditambahkan. */
+	private void refreshCertificateWarnings() {
+		org.compiere.util.DB.executeUpdateEx("UPDATE HSE_PermitPersonnel SET CertificateWarning="
+				+ "(CASE WHEN CertificateExpiry < (SELECT date_trunc('day', p.EndTime) FROM HSE_Permit p"
+				+ " WHERE p.HSE_Permit_ID=HSE_PermitPersonnel.HSE_Permit_ID)"
+				+ " THEN 'Sertifikat expired ' || to_char(CertificateExpiry, 'YYYY-MM-DD') || ', tidak mencakup masa permit'"
+				+ " ELSE NULL END) WHERE HSE_Permit_ID=?", new Object[] { get_ID() }, get_TrxName());
+	}
+
 	private String separationError(int userId) {
 		return userId == getCreatedBy() || userId == num("Requester_ID")
 				? "Pengaju tidak boleh menyetujui permit sendiri" : null;
@@ -101,6 +120,7 @@ public class MPermit extends MHSEWorkflowDoc {
 	protected void validatePrepare() {
 		String error = prerequisiteError();
 		check(error == null, error);
+		refreshCertificateWarnings();
 	}
 
 	@Override
@@ -110,6 +130,8 @@ public class MPermit extends MHSEWorkflowDoc {
 			error = checklistError();
 		if (error == null)
 			error = damagedError();
+		if (error == null)
+			error = personnelError();
 		return error != null ? error : equipmentError();
 	}
 
@@ -124,6 +146,8 @@ public class MPermit extends MHSEWorkflowDoc {
 			error = damagedError();
 		if (error == null)
 			error = equipmentError();
+		if (error == null)
+			error = personnelError();
 		return error;
 	}
 
@@ -144,6 +168,8 @@ public class MPermit extends MHSEWorkflowDoc {
 			error = damagedError();
 			check(error == null, error);
 			error = equipmentError();
+			check(error == null, error);
+			error = personnelError();
 			check(error == null, error);
 			check(count("SELECT COUNT(*) FROM HSE_ApprovalMatrix WHERE IsActive='Y' AND AD_Client_ID=?"
 					+ " AND HSETable='HSE_Permit' AND ToStatus='AC' AND AD_Role_ID=?"

@@ -26,7 +26,8 @@ public class HSECalloutFactory implements IColumnCalloutFactory {
 		if ((tableName.equals("HSE_ChecklistTemplate") || tableName.equals("HSE_EquipmentTemplate"))
 				&& columnName.equals("PermitType"))
 			return new IColumnCallout[] { new SequenceCallout() };
-		boolean permit = tableName.equals("HSE_PermitPersonnel") && columnName.equals("HSE_PersonnelTemplate_ID");
+		boolean permit = tableName.equals("HSE_PermitPersonnel") && (columnName.equals("HSE_PersonnelTemplate_ID")
+				|| columnName.equals("HSE_PersonnelDetail_ID"));
 		boolean master = tableName.equals("HSE_PersonnelTemplate") && columnName.equals("AD_User_ID");
 		return permit || master ? new IColumnCallout[] { new PersonnelCallout() } : new IColumnCallout[0];
 	}

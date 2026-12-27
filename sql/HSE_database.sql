@@ -35,6 +35,7 @@ DROP TABLE IF EXISTS HSE_HIRA CASCADE;
 DROP TABLE IF EXISTS HSE_ManHours CASCADE;
 DROP TABLE IF EXISTS HSE_ChecklistTemplate CASCADE;
 DROP TABLE IF EXISTS HSE_EquipmentTemplate CASCADE;
+DROP TABLE IF EXISTS HSE_PersonnelDetail CASCADE;
 DROP TABLE IF EXISTS HSE_PersonnelTemplate CASCADE;
 DROP TABLE IF EXISTS HSE_Equipment CASCADE;
 DROP TABLE IF EXISTS HSE_ApprovalMatrix CASCADE;
@@ -426,11 +427,7 @@ CREATE TABLE HSE_PersonnelTemplate (
     IsActive                       CHAR(1) DEFAULT 'Y' CHECK (IsActive IN ('Y','N')),
     AD_User_ID                     NUMERIC(10) NOT NULL,
     Name                           VARCHAR(255) NOT NULL,
-    PersonnelRole                  VARCHAR(60),
     CompanyName                    VARCHAR(120),
-    CertificateName                VARCHAR(120),
-    CertificateNo                  VARCHAR(60),
-    CertificateExpiry              TIMESTAMP,
     HSE_PersonnelTemplate_UU       VARCHAR(36),
     Created                        TIMESTAMP DEFAULT now() NOT NULL,
     Updated                        TIMESTAMP DEFAULT now() NOT NULL,
@@ -443,6 +440,29 @@ CREATE TABLE HSE_PersonnelTemplate (
     CONSTRAINT hse_personneltemplate_uuidx UNIQUE (HSE_PersonnelTemplate_UU)
 );
 
+CREATE TABLE HSE_PersonnelDetail (
+    HSE_PersonnelDetail_ID         NUMERIC(10) NOT NULL,
+    AD_Client_ID                   NUMERIC(10) NOT NULL,
+    AD_Org_ID                      NUMERIC(10) NOT NULL,
+    IsActive                       CHAR(1) DEFAULT 'Y' CHECK (IsActive IN ('Y','N')),
+    HSE_PersonnelTemplate_ID       NUMERIC(10) NOT NULL,
+    PersonnelRole                  VARCHAR(60),
+    CertificateName                VARCHAR(120),
+    CertificateNo                  VARCHAR(60),
+    CertificateExpiry              TIMESTAMP,
+    IsBlockIfExpired               CHAR(1) DEFAULT 'N' CHECK (IsBlockIfExpired IN ('Y','N')),
+    HSE_PersonnelDetail_UU         VARCHAR(36),
+    Created                        TIMESTAMP DEFAULT now() NOT NULL,
+    Updated                        TIMESTAMP DEFAULT now() NOT NULL,
+    CreatedBy                      NUMERIC(10) NOT NULL,
+    UpdatedBy                      NUMERIC(10) NOT NULL,
+    CONSTRAINT hse_personneldetail_key PRIMARY KEY (HSE_PersonnelDetail_ID),
+    CONSTRAINT fk_hse_personneldetail_ad_client_id FOREIGN KEY (AD_Client_ID) REFERENCES AD_Client(AD_Client_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_personneldetail_ad_org_id FOREIGN KEY (AD_Org_ID) REFERENCES AD_Org(AD_Org_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_personneldetail_template FOREIGN KEY (HSE_PersonnelTemplate_ID) REFERENCES HSE_PersonnelTemplate(HSE_PersonnelTemplate_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT hse_personneldetail_uuidx UNIQUE (HSE_PersonnelDetail_UU)
+);
+
 CREATE TABLE HSE_PermitPersonnel (
     HSE_PermitPersonnel_ID              NUMERIC(10) NOT NULL,
     AD_Client_ID                   NUMERIC(10) NOT NULL,
@@ -453,11 +473,13 @@ CREATE TABLE HSE_PermitPersonnel (
     Name                           VARCHAR(255) NOT NULL,
     AD_User_ID                     NUMERIC(10),
     HSE_PersonnelTemplate_ID       NUMERIC(10),
+    HSE_PersonnelDetail_ID         NUMERIC(10),
     CertificateName                VARCHAR(120),
     PersonnelRole                  VARCHAR(60),
     CompanyName                    VARCHAR(120),
     CertificateNo                  VARCHAR(60),
     CertificateExpiry              TIMESTAMP,
+    CertificateWarning             VARCHAR(255),
     Note                           VARCHAR(2000),
     HSE_PermitPersonnel_UU              VARCHAR(36),
     Created                        TIMESTAMP DEFAULT now() NOT NULL,
@@ -472,6 +494,7 @@ CREATE TABLE HSE_PermitPersonnel (
     CONSTRAINT fk_hse_permitpersonnel_createdby FOREIGN KEY (CreatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT fk_hse_permitpersonnel_updatedby FOREIGN KEY (UpdatedBy) REFERENCES AD_User(AD_User_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT fk_hse_permitpersonnel_template FOREIGN KEY (HSE_PersonnelTemplate_ID) REFERENCES HSE_PersonnelTemplate(HSE_PersonnelTemplate_ID) DEFERRABLE INITIALLY DEFERRED,
+    CONSTRAINT fk_hse_permitpersonnel_detail FOREIGN KEY (HSE_PersonnelDetail_ID) REFERENCES HSE_PersonnelDetail(HSE_PersonnelDetail_ID) DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT hse_permitpersonnel_uuidx UNIQUE (HSE_PermitPersonnel_UU)
 );
 
@@ -800,9 +823,10 @@ FROM HSE_Permit WHERE IsActive='Y' AND HSEStatus='AC' AND localtimestamp BETWEEN
 
 CREATE OR REPLACE VIEW HSE_CertExpiry_V AS
 WITH c AS (
-  SELECT HSE_PersonnelTemplate_ID*10+1 AS id, AD_Client_ID, AD_Org_ID, 'PS' AS src, HSE_PersonnelTemplate_ID AS rid,
-    Name, CertificateName, CertificateNo, CertificateExpiry, NULL::varchar AS PermitType, NULL::varchar AS DocumentNo
-  FROM HSE_PersonnelTemplate WHERE IsActive='Y'
+  SELECT d.HSE_PersonnelDetail_ID*10+1 AS id, d.AD_Client_ID, d.AD_Org_ID, 'PS' AS src, t.HSE_PersonnelTemplate_ID AS rid,
+    t.Name, d.CertificateName, d.CertificateNo, d.CertificateExpiry, NULL::varchar AS PermitType, NULL::varchar AS DocumentNo
+  FROM HSE_PersonnelDetail d JOIN HSE_PersonnelTemplate t ON t.HSE_PersonnelTemplate_ID=d.HSE_PersonnelTemplate_ID
+  WHERE d.IsActive='Y' AND t.IsActive='Y'
   UNION ALL
   SELECT HSE_Equipment_ID*10+2, AD_Client_ID, AD_Org_ID, 'EQ', HSE_Equipment_ID,
     Name, CertificateName, CertificateNo, CertificateExpiry, NULL, Value

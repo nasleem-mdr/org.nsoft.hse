@@ -1,8 +1,12 @@
 package org.nsoft.hse.model;
 
 import java.sql.ResultSet;
+import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.util.Properties;
 import java.util.Set;
+
+import org.compiere.util.DB;
 
 public class MPermitPersonnel extends MHSEChild {
 	private static final long serialVersionUID = 1L;
@@ -32,6 +36,15 @@ public class MPermitPersonnel extends MHSEChild {
 		saveEx();
 	}
 
+	/** Peringatan bila sertifikat habis sebelum permit selesai; null bila berlaku atau tanpa tanggal. */
+	public static String expiryWarning(Timestamp expiry, Timestamp permitEnd) {
+		if (expiry == null)
+			return null;
+		LocalDate date = expiry.toLocalDateTime().toLocalDate();
+		LocalDate limit = permitEnd == null ? LocalDate.now() : permitEnd.toLocalDateTime().toLocalDate();
+		return date.isBefore(limit) ? "Sertifikat expired " + date + ", tidak mencakup masa permit" : null;
+	}
+
 	/**
 	 * User internal wajib dari Personil Terdaftar, datanya disalin dari master.
 	 * Orang luar diisi manual tanpa User.
@@ -42,17 +55,33 @@ public class MPermitPersonnel extends MHSEChild {
 			return true;
 		super.beforeSave(newRecord);
 		int templateId = num("HSE_PersonnelTemplate_ID");
+		boolean blockIfExpired = false;
 		if (templateId > 0) {
 			MPersonnelTemplate template = new MPersonnelTemplate(getCtx(), templateId, get_TrxName());
 			check(template.get_ID() > 0 && template.isActive(), "Personil Terdaftar tidak aktif");
 			template.values().forEach(this::set);
+			int detailId = num("HSE_PersonnelDetail_ID");
+			// ganti personil tanpa memilih ulang sertifikat: pilihan lama tidak berlaku
+			if (!newRecord && is_ValueChanged("HSE_PersonnelTemplate_ID") && !is_ValueChanged("HSE_PersonnelDetail_ID"))
+				detailId = 0;
+			MPersonnelDetail detail = template.detail(detailId);
+			blockIfExpired = detail != null && detail.yes("IsBlockIfExpired");
+			for (String column : MPersonnelDetail.COPIED)
+				set(column, detail == null ? null : detail.get_Value(column));
+			set("HSE_PersonnelDetail_ID", detail == null ? null : detail.get_ID());
 			check(count("SELECT COUNT(*) FROM HSE_PermitPersonnel WHERE HSE_Permit_ID=? AND HSE_PersonnelTemplate_ID=?"
-					+ " AND HSE_PermitPersonnel_ID<>? AND IsActive='Y'", num("HSE_Permit_ID"), templateId, get_ID()) == 0,
+					+ " AND COALESCE(HSE_PersonnelDetail_ID,0)=? AND HSE_PermitPersonnel_ID<>? AND IsActive='Y'",
+					num("HSE_Permit_ID"), templateId, num("HSE_PersonnelDetail_ID"), get_ID()) == 0,
 					"Personil ini sudah ada pada permit");
 		} else {
 			check(num("AD_User_ID") <= 0, "User internal harus dipilih lewat Personil Terdaftar");
 			require("Name", "Nama personil");
+			set("HSE_PersonnelDetail_ID", null);
 		}
+		String warning = expiryWarning(time("CertificateExpiry"), DB.getSQLValueTSEx(get_TrxName(),
+				"SELECT EndTime FROM HSE_Permit WHERE HSE_Permit_ID=?", num("HSE_Permit_ID")));
+		check(warning == null || !blockIfExpired, str("Name") + ": " + warning + ". Tidak dapat ditambahkan");
+		set("CertificateWarning", warning);
 		return true;
 	}
 }

@@ -343,14 +343,42 @@ public class X_HSE_PermitChangeLine extends PO implements I_HSE_PermitChangeLine
 	}
 
 	@Deprecated(since="13") // use better methods with cache
+	public I_HSE_PersonnelDetail getHSE_PersonnelDetail() throws RuntimeException
+	{
+		return (I_HSE_PersonnelDetail)MTable.get(getCtx(), I_HSE_PersonnelDetail.Table_ID)
+			.getPO(getHSE_PersonnelDetail_ID(), get_TrxName());
+	}
+
+	/** Set Registered Certificate.
+		@param HSE_PersonnelDetail_ID Registered Certificate
+	*/
+	public void setHSE_PersonnelDetail_ID (int HSE_PersonnelDetail_ID)
+	{
+		if (HSE_PersonnelDetail_ID < 1)
+			set_Value (COLUMNNAME_HSE_PersonnelDetail_ID, null);
+		else
+			set_Value (COLUMNNAME_HSE_PersonnelDetail_ID, Integer.valueOf(HSE_PersonnelDetail_ID));
+	}
+
+	/** Get Registered Certificate.
+		@return Registered Certificate	  */
+	public int getHSE_PersonnelDetail_ID()
+	{
+		Integer ii = (Integer)get_Value(COLUMNNAME_HSE_PersonnelDetail_ID);
+		if (ii == null)
+			 return 0;
+		return ii.intValue();
+	}
+
+	@Deprecated(since="13") // use better methods with cache
 	public I_HSE_PersonnelTemplate getHSE_PersonnelTemplate() throws RuntimeException
 	{
 		return (I_HSE_PersonnelTemplate)MTable.get(getCtx(), I_HSE_PersonnelTemplate.Table_ID)
 			.getPO(getHSE_PersonnelTemplate_ID(), get_TrxName());
 	}
 
-	/** Set Replacement Personnel.
-		@param HSE_PersonnelTemplate_ID Replacement Personnel
+	/** Set Registered Personnel.
+		@param HSE_PersonnelTemplate_ID Registered Personnel
 	*/
 	public void setHSE_PersonnelTemplate_ID (int HSE_PersonnelTemplate_ID)
 	{
@@ -360,8 +388,8 @@ public class X_HSE_PermitChangeLine extends PO implements I_HSE_PermitChangeLine
 			set_Value (COLUMNNAME_HSE_PersonnelTemplate_ID, Integer.valueOf(HSE_PersonnelTemplate_ID));
 	}
 
-	/** Get Replacement Personnel.
-		@return Replacement Personnel	  */
+	/** Get Registered Personnel.
+		@return Registered Personnel	  */
 	public int getHSE_PersonnelTemplate_ID()
 	{
 		Integer ii = (Integer)get_Value(COLUMNNAME_HSE_PersonnelTemplate_ID);

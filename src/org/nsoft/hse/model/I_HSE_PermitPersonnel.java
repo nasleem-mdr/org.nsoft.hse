@@ -174,13 +174,25 @@ public interface I_HSE_PermitPersonnel
 	@Deprecated(since="13") // use better methods with cache
 	public I_HSE_Permit getHSE_Permit() throws RuntimeException;
 
+    /** Column name HSE_PersonnelDetail_ID */
+    public static final String COLUMNNAME_HSE_PersonnelDetail_ID = "HSE_PersonnelDetail_ID";
+
+	/** Set Registered Certificate	  */
+	public void setHSE_PersonnelDetail_ID (int HSE_PersonnelDetail_ID);
+
+	/** Get Registered Certificate	  */
+	public int getHSE_PersonnelDetail_ID();
+
+	@Deprecated(since="13") // use better methods with cache
+	public I_HSE_PersonnelDetail getHSE_PersonnelDetail() throws RuntimeException;
+
     /** Column name HSE_PersonnelTemplate_ID */
     public static final String COLUMNNAME_HSE_PersonnelTemplate_ID = "HSE_PersonnelTemplate_ID";
 
-	/** Set Replacement Personnel	  */
+	/** Set Registered Personnel	  */
 	public void setHSE_PersonnelTemplate_ID (int HSE_PersonnelTemplate_ID);
 
-	/** Get Replacement Personnel	  */
+	/** Get Registered Personnel	  */
 	public int getHSE_PersonnelTemplate_ID();
 
 	@Deprecated(since="13") // use better methods with cache

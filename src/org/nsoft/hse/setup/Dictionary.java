@@ -148,9 +148,11 @@ final class Dictionary {
 			"CertificateExpiry|Valid Until|d", "Description|Description|s255",
 			"IsOutOfService|Out of Service|y| D=N"),
 		table("HSE_PersonnelTemplate", "HSE Personnel Template",
-			"AD_User_ID|User|fk|M", "Name|Name|s255|MI", "PersonnelRole|Role in Work|s60", "CompanyName|Company|s120",
-			"CertificateName|Certificate Name|s120|I", "CertificateNo|Certificate No|s60",
-			"CertificateExpiry|Valid Until|d"),
+			"AD_User_ID|User|fk|M", "Name|Name|s255|MI", "CompanyName|Company|s120"),
+		table("HSE_PersonnelDetail", "HSE Personnel Detail",
+			"HSE_PersonnelTemplate_ID|Registered Personnel|fk|MP", "PersonnelRole|Role in Work|s60|I",
+			"CertificateName|Certificate Name|s120|I", "CertificateNo|Certificate No|s60|I",
+			"CertificateExpiry|Valid Until|d", "IsBlockIfExpired|Block If Expired|y| D=N"),
 		table("HSE_ManHours", "HSE Man Hours",
 			"DateDoc|Document Date|d|MI", "ManHours|Man Hours|n|M", "Description|Description|s255",
 			"Headcount|Headcount|i", "HoursPerPerson|Hours per Person|n", "OvertimeHours|Overtime Hours|n",
@@ -186,8 +188,9 @@ final class Dictionary {
 			"HSE_PermitChange_ID|Permit Change|fk|MP", "SeqNo|Sequence|i|M", "ChangeType|Change Type|l:HSE_ChangeType|M",
 			"ChangeAction|Action|l:HSE_ChangeAction|M", "HSE_PermitEquipment_ID|Old Equipment|fk",
 			"HSE_PermitPersonnel_ID|Old Personnel|fk", "HSE_Equipment_ID|Replacement Unit|fk",
-			"HSE_PersonnelTemplate_ID|Replacement Personnel|fk", "Name|Name (Manual)|s255", "CertificateNo|Certificate No|s60",
-			"CertificateExpiry|Valid Until|d", "Note|Note|t"),
+			"HSE_PersonnelTemplate_ID|Replacement Personnel|fk",
+			"HSE_PersonnelDetail_ID|Registered Certificate|fk", "Name|Name (Manual)|s255", "CertificateNo|Certificate No|s60",
+			"CertificateExpiry|Valid Until|d", "CertificateWarning|Certificate Warning|s255|R", "Note|Note|t"),
 		table("HSE_PermitEquipment", "Permit Equipment",
 			"HSE_PermitChange_ID|Permit Change|fk|R",
 			"HSE_Permit_ID|Permit|fk|MP", "SeqNo|Sequence|i|M", "HSE_EquipmentTemplate_ID|Equipment Template|fk",
@@ -197,9 +200,10 @@ final class Dictionary {
 		table("HSE_PermitPersonnel", "Permit Personnel",
 			"HSE_PermitChange_ID|Permit Change|fk|R",
 			"HSE_Permit_ID|Permit|fk|MP", "SeqNo|Sequence|i|M", "HSE_PersonnelTemplate_ID|Registered Personnel|fk",
+			"HSE_PersonnelDetail_ID|Registered Certificate|fk",
 			"Name|Name|s255|MI", "AD_User_ID|User|fk|R", "CertificateName|Certificate Name|s120",
 			"PersonnelRole|Role in Work|s60", "CompanyName|Company|s120", "CertificateNo|Certificate No|s60",
-			"CertificateExpiry|Valid Until|d", "Note|Note|t"),
+			"CertificateExpiry|Valid Until|d", "CertificateWarning|Certificate Warning|s255|R", "Note|Note|t"),
 		table("HSE_PermitMonitor", "Permit Monitoring",
 			"HSE_Permit_ID|Permit|fk|MP", "DateTrx|Transaction Date|dt|MI D=@#Date@", "Note|Note|t|M"),
 		doc("HSE_Incident", "Incident", "HSE_IncidentStatus", "RP",
@@ -294,7 +298,7 @@ final class Dictionary {
 		w("HSE Approval Matrix", false, "HSE_ApprovalMatrix", "Approval Matrix"),
 		w("HSE Checklist Template", false, "HSE_ChecklistTemplate", "Template"),
 		w("HSE Equipment Template", false, "HSE_EquipmentTemplate", "Template", "HSE_Equipment", "Equipment"),
-		w("HSE Personnel Template", false, "HSE_PersonnelTemplate", "Personnel"),
+		w("HSE Personnel Template", false, "HSE_PersonnelTemplate", "Personnel", "HSE_PersonnelDetail", "Certificate"),
 		w("HSE Man Hours", false, "HSE_ManHours", "Man Hours"),
 		w("HSE Man Hours Standard", false, "HSE_ManHoursStandard", "Standard"));
 
@@ -354,9 +358,10 @@ final class Dictionary {
 		"""
 		CREATE OR REPLACE VIEW HSE_CertExpiry_V AS
 		WITH c AS (
-		  SELECT HSE_PersonnelTemplate_ID*10+1 AS id, AD_Client_ID, AD_Org_ID, 'PS' AS src, HSE_PersonnelTemplate_ID AS rid,
-		    Name, CertificateName, CertificateNo, CertificateExpiry, NULL::varchar AS PermitType, NULL::varchar AS DocumentNo
-		  FROM HSE_PersonnelTemplate WHERE IsActive='Y'
+		  SELECT d.HSE_PersonnelDetail_ID*10+1 AS id, d.AD_Client_ID, d.AD_Org_ID, 'PS' AS src, t.HSE_PersonnelTemplate_ID AS rid,
+		    t.Name, d.CertificateName, d.CertificateNo, d.CertificateExpiry, NULL::varchar AS PermitType, NULL::varchar AS DocumentNo
+		  FROM HSE_PersonnelDetail d JOIN HSE_PersonnelTemplate t ON t.HSE_PersonnelTemplate_ID=d.HSE_PersonnelTemplate_ID
+		  WHERE d.IsActive='Y' AND t.IsActive='Y'
 		  UNION ALL
 		  SELECT HSE_Equipment_ID*10+2, AD_Client_ID, AD_Org_ID, 'EQ', HSE_Equipment_ID,
 		    Name, CertificateName, CertificateNo, CertificateExpiry, NULL, Value

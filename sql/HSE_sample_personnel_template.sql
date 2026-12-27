@@ -1,4 +1,4 @@
--- Data contoh HSE_PersonnelTemplate (satu baris per sertifikat).
+-- Data contoh HSE_PersonnelTemplate (satu per user) + HSE_PersonnelDetail (satu per sertifikat).
 -- Prasyarat: tabel HSE sudah ada dan proses HSE_Setup sudah dijalankan.
 -- Jalankan: psql -U adempiere -d idempiere -v ON_ERROR_STOP=1 -f HSE_sample_personnel_template.sql
 -- AD_User dicari berdasarkan Name; jika belum ada, dibuat baru (tanpa password/role).
@@ -26,6 +26,7 @@ DECLARE
 
     r record;
     v_user numeric;
+    v_header numeric;
 BEGIN
     FOR r IN
         SELECT * FROM (VALUES
@@ -49,16 +50,27 @@ BEGIN
                 v_created_by, v_created_by, r.name, r.name, 'N');
         END IF;
 
-        IF NOT EXISTS (SELECT 1 FROM HSE_PersonnelTemplate
-                        WHERE AD_Client_ID = v_client AND AD_User_ID = v_user AND IsActive = 'Y'
+        SELECT MIN(HSE_PersonnelTemplate_ID) INTO v_header
+          FROM HSE_PersonnelTemplate
+         WHERE AD_Client_ID = v_client AND AD_User_ID = v_user AND IsActive = 'Y';
+
+        IF v_header IS NULL THEN
+            v_header := pg_temp.hse_id('HSE_PersonnelTemplate');
+            INSERT INTO HSE_PersonnelTemplate (HSE_PersonnelTemplate_ID, HSE_PersonnelTemplate_UU,
+                AD_Client_ID, AD_Org_ID, CreatedBy, UpdatedBy, AD_User_ID, Name)
+            VALUES (v_header, generate_uuid(), v_client, v_org, v_created_by, v_created_by, v_user, r.name);
+        END IF;
+
+        IF NOT EXISTS (SELECT 1 FROM HSE_PersonnelDetail
+                        WHERE HSE_PersonnelTemplate_ID = v_header AND IsActive = 'Y'
                           AND COALESCE(CertificateName,'') = r.cert_name
                           AND COALESCE(CertificateNo,'') = r.cert_no) THEN
-            INSERT INTO HSE_PersonnelTemplate (HSE_PersonnelTemplate_ID, HSE_PersonnelTemplate_UU,
+            INSERT INTO HSE_PersonnelDetail (HSE_PersonnelDetail_ID, HSE_PersonnelDetail_UU,
                 AD_Client_ID, AD_Org_ID, CreatedBy, UpdatedBy,
-                AD_User_ID, Name, CertificateName, CertificateNo, CertificateExpiry)
-            VALUES (pg_temp.hse_id('HSE_PersonnelTemplate'), generate_uuid(),
+                HSE_PersonnelTemplate_ID, CertificateName, CertificateNo, CertificateExpiry)
+            VALUES (pg_temp.hse_id('HSE_PersonnelDetail'), generate_uuid(),
                 v_client, v_org, v_created_by, v_created_by,
-                v_user, r.name, r.cert_name, r.cert_no, r.expiry);
+                v_header, r.cert_name, r.cert_no, r.expiry);
         END IF;
     END LOOP;
 END $$;

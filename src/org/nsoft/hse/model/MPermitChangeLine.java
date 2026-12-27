@@ -29,7 +29,7 @@ public class MPermitChangeLine extends MHSEChild {
 		if (removesOld())
 			keys.add(oldColumn() + num(oldColumn()));
 		if (addsNew() && num(masterColumn()) > 0)
-			keys.add(masterColumn() + num(masterColumn()));
+			keys.add(masterColumn() + num(masterColumn()) + ":" + num("HSE_PersonnelDetail_ID"));
 		return keys;
 	}
 
@@ -57,23 +57,56 @@ public class MPermitChangeLine extends MHSEChild {
 				if (category > 0 && category != master.num("HSE_EquipmentTemplate_ID"))
 					return "pengganti harus dari Equipment Template yang sama";
 			}
-			expiry = master.time("CertificateExpiry");
-			certificateNo = master.str("CertificateNo");
+			// equipment menyimpan sertifikat di master, personil di detail
+			MHSE certificate = equipment() ? master
+					: ((MPersonnelTemplate) master).detail(num("HSE_PersonnelDetail_ID"));
+			expiry = certificate == null ? null : certificate.time("CertificateExpiry");
+			certificateNo = certificate == null ? "" : certificate.str("CertificateNo");
+			String sameDetail = equipment() ? ""
+					: " AND COALESCE(HSE_PersonnelDetail_ID,0)=" + (certificate == null ? 0 : certificate.get_ID());
 			required |= equipment() && master.yes("IsCertificateRequired");
 			// master yang sudah aktif di permit tidak boleh dipilih lagi, kecuali ia yang diganti
 			int oldId = removesOld() ? num(oldColumn()) : 0;
 			if (count("SELECT COUNT(*) FROM " + table + " WHERE HSE_Permit_ID=? AND " + masterColumn() + "=?"
-					+ " AND " + table + "_ID<>? AND IsActive='Y'", permit.get_ID(), masterId, oldId) > 0)
+					+ " AND " + table + "_ID<>? AND IsActive='Y'" + sameDetail, permit.get_ID(), masterId, oldId) > 0)
 				return "pengganti sudah ada pada permit";
 		} else if (str("Name").isEmpty()) {
 			return "pilih pengganti dari master atau isi nama";
 		}
 		if (required && (certificateNo.isEmpty() || expiry == null))
 			return "sertifikat belum lengkap";
-		if (expiry != null && expiry.toLocalDateTime().toLocalDate()
+		// personil hanya ditolak bila sertifikatnya ditandai Block If Expired, selain itu cukup peringatan
+		boolean block = equipment() || (masterId > 0 && blocksExpired(masterId));
+		if (block && expiry != null && expiry.toLocalDateTime().toLocalDate()
 				.isBefore(permit.time("EndTime").toLocalDateTime().toLocalDate()))
 			return "sertifikat tidak berlaku sampai permit selesai";
 		return null;
+	}
+
+	/** Sertifikat pilihan, atau satu-satunya yang aktif; null bila belum jelas / tidak ada. */
+	private MPersonnelDetail certificateOf(int templateId) {
+		int id = num("HSE_PersonnelDetail_ID");
+		if (id <= 0)
+			id = new MPersonnelTemplate(getCtx(), templateId, get_TrxName()).soleDetailId();
+		return id > 0 ? new MPersonnelDetail(getCtx(), id, get_TrxName()) : null;
+	}
+
+	private boolean blocksExpired(int templateId) {
+		MPersonnelDetail detail = certificateOf(templateId);
+		return detail != null && detail.yes("IsBlockIfExpired");
+	}
+
+	/** Ditampilkan ke approver sebelum pengganti disetujui. */
+	private String certificateWarning() {
+		if (equipment() || !addsNew())
+			return null;
+		int templateId = num("HSE_PersonnelTemplate_ID");
+		MPersonnelDetail detail = templateId > 0 ? certificateOf(templateId) : null;
+		Timestamp expiry = templateId <= 0 ? time("CertificateExpiry")
+				: detail == null ? null : detail.time("CertificateExpiry");
+		return MPermitPersonnel.expiryWarning(expiry, org.compiere.util.DB.getSQLValueTSEx(get_TrxName(),
+				"SELECT p.EndTime FROM HSE_Permit p JOIN HSE_PermitChange c ON (c.HSE_Permit_ID=p.HSE_Permit_ID)"
+				+ " WHERE c.HSE_PermitChange_ID=?", num("HSE_PermitChange_ID")));
 	}
 
 	void retireOld() {
@@ -115,6 +148,8 @@ public class MPermitChangeLine extends MHSEChild {
 			row.set(column, get_Value(column));
 		if (num(masterColumn()) > 0)
 			row.set(masterColumn(), num(masterColumn()));
+		if (!equipment() && num("HSE_PersonnelDetail_ID") > 0)
+			row.set("HSE_PersonnelDetail_ID", num("HSE_PersonnelDetail_ID"));
 		// beforeSave baris permit menyalin data master
 		row.saveEx();
 	}
@@ -124,6 +159,7 @@ public class MPermitChangeLine extends MHSEChild {
 		super.beforeSave(newRecord);
 		require("ChangeType", "Jenis");
 		require("ChangeAction", "Aksi");
+		set("CertificateWarning", certificateWarning());
 		return true;
 	}
 }

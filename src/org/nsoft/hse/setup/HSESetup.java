@@ -69,6 +69,7 @@ public class HSESetup extends SvrProcess {
 		retireColumn("HSE_Permit", "Equipment"); // diganti tab Equipment
 		movePersonnelText();
 		retireColumn("HSE_Permit", "Personnel"); // diganti tab Personil
+		filterCertificateLookup(tables);
 		keepEditableAfterComplete();
 		restrictIncidentPermit(tables.get("HSE_Incident"));
 		createWindows(tables);
@@ -93,6 +94,10 @@ public class HSESetup extends SvrProcess {
 		CacheMgt.get().reset();
 		// setelah commit: model membaca kolom dan sequence tabel yang baru dibuat
 		commitEx();
+		// setelah commit: sequence HSE_PersonnelDetail yang baru dibuat sudah bisa dipakai
+		splitPersonnelTemplate();
+		for (String column : new String[] { "PersonnelRole", "CertificateName", "CertificateNo", "CertificateExpiry" })
+			retireColumn("HSE_PersonnelTemplate", column); // pindah ke HSE_PersonnelDetail
 		seedRiskLevels();
 		return "Setup HSE selesai: " + tables.size() + " tabel, " + Dictionary.WINDOWS.size() + " window."
 				+ " Logout lalu login kembali.";
@@ -277,9 +282,72 @@ public class HSESetup extends SvrProcess {
 		addLog("Teks Personnel lama dipindahkan: " + rows.size() + " permit");
 	}
 
+	/**
+	 * Struktur lama (satu baris per sertifikat) menjadi satu header per user + detail sertifikat.
+	 * Hanya berjalan selama kolom lama masih aktif. Header ganda dinonaktifkan, tidak dihapus.
+	 */
+	private void splitPersonnelTemplate() {
+		if (find("AD_Column", "ColumnName='CertificateNo' AND IsActive='Y' AND AD_Table_ID IN"
+				+ " (SELECT AD_Table_ID FROM AD_Table WHERE TableName='HSE_PersonnelTemplate')") <= 0)
+			return;
+		List<List<Object>> rows = DB.getSQLArrayObjectsEx(get_TrxName(),
+				"SELECT HSE_PersonnelTemplate_ID, AD_Client_ID, AD_User_ID FROM HSE_PersonnelTemplate"
+				+ " ORDER BY AD_Client_ID, AD_User_ID, IsActive DESC, HSE_PersonnelTemplate_ID");
+		if (rows == null)
+			return;
+		Map<String, Integer> headers = new HashMap<>();
+		int merged = 0;
+		for (List<Object> row : rows) {
+			int oldId = ((Number) row.get(0)).intValue();
+			int clientId = ((Number) row.get(1)).intValue();
+			// baris pertama per user (aktif, ID terkecil) menjadi header
+			int headerId = headers.computeIfAbsent(clientId + ":" + row.get(2), key -> oldId);
+			int detailId = DB.getNextID(clientId, "HSE_PersonnelDetail", get_TrxName());
+			int inserted = DB.executeUpdateEx("INSERT INTO HSE_PersonnelDetail (HSE_PersonnelDetail_ID,"
+					+ " HSE_PersonnelDetail_UU, AD_Client_ID, AD_Org_ID, IsActive, Created, CreatedBy, Updated, UpdatedBy,"
+					+ " HSE_PersonnelTemplate_ID, PersonnelRole, CertificateName, CertificateNo, CertificateExpiry)"
+					+ " SELECT ?, generate_uuid(), AD_Client_ID, AD_Org_ID, IsActive, getDate(), ?, getDate(), ?,"
+					+ " ?, PersonnelRole, CertificateName, CertificateNo, CertificateExpiry FROM HSE_PersonnelTemplate"
+					+ " WHERE HSE_PersonnelTemplate_ID=? AND (PersonnelRole IS NOT NULL OR CertificateName IS NOT NULL"
+					+ " OR CertificateNo IS NOT NULL OR CertificateExpiry IS NOT NULL)",
+					new Object[] { detailId, getAD_User_ID(), getAD_User_ID(), headerId, oldId }, get_TrxName());
+			for (String table : new String[] { "HSE_PermitPersonnel", "HSE_PermitChangeLine" })
+				DB.executeUpdateEx("UPDATE " + table + " SET HSE_PersonnelTemplate_ID=?, HSE_PersonnelDetail_ID=?"
+						+ " WHERE HSE_PersonnelTemplate_ID=?",
+						new Object[] { headerId, inserted > 0 ? detailId : null, oldId }, get_TrxName());
+			if (oldId == headerId)
+				continue;
+			DB.executeUpdateEx("UPDATE HSE_PersonnelTemplate SET CompanyName="
+					+ "(SELECT CompanyName FROM HSE_PersonnelTemplate WHERE HSE_PersonnelTemplate_ID=?)"
+					+ " WHERE HSE_PersonnelTemplate_ID=? AND CompanyName IS NULL",
+					new Object[] { oldId, headerId }, get_TrxName());
+			DB.executeUpdateEx("UPDATE HSE_PersonnelTemplate SET IsActive='N' WHERE HSE_PersonnelTemplate_ID=?",
+					new Object[] { oldId }, get_TrxName());
+			merged++;
+		}
+		addLog("Personnel Template dipecah: " + headers.size() + " header, " + merged + " baris ganda dinonaktifkan");
+	}
+
+	/** Pilihan sertifikat dibatasi pada personil yang dipilih. */
+	private void filterCertificateLookup(Map<String, MTable> tables) {
+		int id = find("AD_Val_Rule", "Name=?", "HSE_PersonnelDetail_Template");
+		if (id <= 0) {
+			MValRule rule = new MValRule(getCtx(), 0, get_TrxName());
+			rule.setName("HSE_PersonnelDetail_Template");
+			rule.setType("S");
+			rule.setCode("HSE_PersonnelDetail.HSE_PersonnelTemplate_ID=@HSE_PersonnelTemplate_ID@");
+			rule.setEntityType(ENTITY);
+			rule.saveEx();
+			id = rule.getAD_Val_Rule_ID();
+		}
+		for (String table : new String[] { "HSE_PermitPersonnel", "HSE_PermitChangeLine" })
+			DB.executeUpdateEx("UPDATE AD_Column SET AD_Val_Rule_ID=? WHERE AD_Column_ID=?",
+					new Object[] { id, columnId(tables.get(table), "HSE_PersonnelDetail_ID") }, get_TrxName());
+	}
+
 	/** Urutan field tab Personil; kolom baru jika tidak diatur akan jatuh di paling akhir. */
 	private void arrangePersonnelTab() {
-		String[] order = { "SeqNo", "HSE_PersonnelTemplate_ID", "Name", "AD_User_ID", "PersonnelRole", "CompanyName",
+		String[] order = { "SeqNo", "HSE_PersonnelTemplate_ID", "HSE_PersonnelDetail_ID", "Name", "AD_User_ID", "PersonnelRole", "CompanyName",
 				"CertificateName", "CertificateNo", "CertificateExpiry", "Note" };
 		String where = " AND AD_Column_ID IN (SELECT c.AD_Column_ID FROM AD_Column c JOIN AD_Table t"
 				+ " ON (t.AD_Table_ID=c.AD_Table_ID) WHERE t.TableName='HSE_PermitPersonnel' AND UPPER(c.ColumnName)=UPPER(?))";
@@ -308,7 +376,7 @@ public class HSESetup extends SvrProcess {
 		if (id <= 0)
 			return;
 		DB.executeUpdateEx("UPDATE AD_Field SET IsActive='N' WHERE AD_Column_ID=?", new Object[] { id }, get_TrxName());
-		DB.executeUpdateEx("UPDATE AD_Column SET IsActive='N' WHERE AD_Column_ID=?", new Object[] { id }, get_TrxName());
+		DB.executeUpdateEx("UPDATE AD_Column SET IsActive='N', IsIdentifier='N' WHERE AD_Column_ID=?", new Object[] { id }, get_TrxName());
 	}
 
 	private int find(String table, String where, Object... params) {

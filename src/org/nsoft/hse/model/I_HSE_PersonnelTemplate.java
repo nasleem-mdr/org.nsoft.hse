@@ -80,33 +80,6 @@ public interface I_HSE_PersonnelTemplate
 	@Deprecated(since="13") // use better methods with cache
 	public org.compiere.model.I_AD_User getAD_User() throws RuntimeException;
 
-    /** Column name CertificateExpiry */
-    public static final String COLUMNNAME_CertificateExpiry = "CertificateExpiry";
-
-	/** Set Valid Until	  */
-	public void setCertificateExpiry (Timestamp CertificateExpiry);
-
-	/** Get Valid Until	  */
-	public Timestamp getCertificateExpiry();
-
-    /** Column name CertificateName */
-    public static final String COLUMNNAME_CertificateName = "CertificateName";
-
-	/** Set Certificate Name	  */
-	public void setCertificateName (String CertificateName);
-
-	/** Get Certificate Name	  */
-	public String getCertificateName();
-
-    /** Column name CertificateNo */
-    public static final String COLUMNNAME_CertificateNo = "CertificateNo";
-
-	/** Set Certificate No	  */
-	public void setCertificateNo (String CertificateNo);
-
-	/** Get Certificate No	  */
-	public String getCertificateNo();
-
     /** Column name CompanyName */
     public static final String COLUMNNAME_CompanyName = "CompanyName";
 
@@ -135,10 +108,10 @@ public interface I_HSE_PersonnelTemplate
     /** Column name HSE_PersonnelTemplate_ID */
     public static final String COLUMNNAME_HSE_PersonnelTemplate_ID = "HSE_PersonnelTemplate_ID";
 
-	/** Set Replacement Personnel	  */
+	/** Set Registered Personnel	  */
 	public void setHSE_PersonnelTemplate_ID (int HSE_PersonnelTemplate_ID);
 
-	/** Get Replacement Personnel	  */
+	/** Get Registered Personnel	  */
 	public int getHSE_PersonnelTemplate_ID();
 
     /** Column name HSE_PersonnelTemplate_UU */
@@ -175,15 +148,6 @@ public interface I_HSE_PersonnelTemplate
 	  * Alphanumeric identifier of the entity
 	  */
 	public String getName();
-
-    /** Column name PersonnelRole */
-    public static final String COLUMNNAME_PersonnelRole = "PersonnelRole";
-
-	/** Set Role in Work	  */
-	public void setPersonnelRole (String PersonnelRole);
-
-	/** Get Role in Work	  */
-	public String getPersonnelRole();
 
     /** Column name Updated */
     public static final String COLUMNNAME_Updated = "Updated";

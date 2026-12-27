@@ -18,7 +18,6 @@
 package org.nsoft.hse.model;
 
 import java.sql.ResultSet;
-import java.sql.Timestamp;
 import java.util.Properties;
 import org.compiere.model.*;
 
@@ -139,51 +138,6 @@ public class X_HSE_PersonnelTemplate extends PO implements I_HSE_PersonnelTempla
 		return ii.intValue();
 	}
 
-	/** Set Valid Until.
-		@param CertificateExpiry Valid Until
-	*/
-	public void setCertificateExpiry (Timestamp CertificateExpiry)
-	{
-		set_Value (COLUMNNAME_CertificateExpiry, CertificateExpiry);
-	}
-
-	/** Get Valid Until.
-		@return Valid Until	  */
-	public Timestamp getCertificateExpiry()
-	{
-		return (Timestamp)get_Value(COLUMNNAME_CertificateExpiry);
-	}
-
-	/** Set Certificate Name.
-		@param CertificateName Certificate Name
-	*/
-	public void setCertificateName (String CertificateName)
-	{
-		set_Value (COLUMNNAME_CertificateName, CertificateName);
-	}
-
-	/** Get Certificate Name.
-		@return Certificate Name	  */
-	public String getCertificateName()
-	{
-		return (String)get_Value(COLUMNNAME_CertificateName);
-	}
-
-	/** Set Certificate No.
-		@param CertificateNo Certificate No
-	*/
-	public void setCertificateNo (String CertificateNo)
-	{
-		set_Value (COLUMNNAME_CertificateNo, CertificateNo);
-	}
-
-	/** Get Certificate No.
-		@return Certificate No	  */
-	public String getCertificateNo()
-	{
-		return (String)get_Value(COLUMNNAME_CertificateNo);
-	}
-
 	/** Set Company.
 		@param CompanyName Company
 	*/
@@ -199,8 +153,8 @@ public class X_HSE_PersonnelTemplate extends PO implements I_HSE_PersonnelTempla
 		return (String)get_Value(COLUMNNAME_CompanyName);
 	}
 
-	/** Set Replacement Personnel.
-		@param HSE_PersonnelTemplate_ID Replacement Personnel
+	/** Set Registered Personnel.
+		@param HSE_PersonnelTemplate_ID Registered Personnel
 	*/
 	public void setHSE_PersonnelTemplate_ID (int HSE_PersonnelTemplate_ID)
 	{
@@ -210,8 +164,8 @@ public class X_HSE_PersonnelTemplate extends PO implements I_HSE_PersonnelTempla
 			set_ValueNoCheck (COLUMNNAME_HSE_PersonnelTemplate_ID, Integer.valueOf(HSE_PersonnelTemplate_ID));
 	}
 
-	/** Get Replacement Personnel.
-		@return Replacement Personnel	  */
+	/** Get Registered Personnel.
+		@return Registered Personnel	  */
 	public int getHSE_PersonnelTemplate_ID()
 	{
 		Integer ii = (Integer)get_Value(COLUMNNAME_HSE_PersonnelTemplate_ID);
@@ -249,20 +203,5 @@ public class X_HSE_PersonnelTemplate extends PO implements I_HSE_PersonnelTempla
 	public String getName()
 	{
 		return (String)get_Value(COLUMNNAME_Name);
-	}
-
-	/** Set Role in Work.
-		@param PersonnelRole Role in Work
-	*/
-	public void setPersonnelRole (String PersonnelRole)
-	{
-		set_Value (COLUMNNAME_PersonnelRole, PersonnelRole);
-	}
-
-	/** Get Role in Work.
-		@return Role in Work	  */
-	public String getPersonnelRole()
-	{
-		return (String)get_Value(COLUMNNAME_PersonnelRole);
 	}
 }
