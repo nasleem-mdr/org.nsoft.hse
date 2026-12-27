@@ -1,0 +1,316 @@
+diff --git a/META-INF/HSE_in_ID.properties b/META-INF/HSE_in_ID.properties
+index deb2998..5e57f45 100644
+--- a/META-INF/HSE_in_ID.properties
++++ b/META-INF/HSE_in_ID.properties
+@@ -247,3 +247,11 @@ No Expiry Date=Belum Ada Tanggal Kedaluwarsa
+ Expiring <= 30 Days=Kedaluwarsa <= 30 Hari
+ Expiring <= 90 Days=Kedaluwarsa <= 90 Hari
+ Valid=Berlaku
++HSE Risk Level=Tingkat Risiko HSE
++Minimum Score=Skor Minimum
++Maximum Score=Skor Maksimum
++Required Action=Tindakan Wajib
++Generate Matrix=Buat Matriks
++Max Likelihood=Kekerapan Maksimum
++Max Severity=Keparahan Maksimum
++HSE - Generate Risk Matrix=HSE - Buat Matriks Risiko
+diff --git a/README.md b/README.md
+index 770d051..c7e4ed3 100644
+--- a/README.md
++++ b/README.md
+@@ -104,6 +104,12 @@ Batasan export saat ini:
+ ------HSE CAPA Overdue
+ ------HSE Active Permit
+ ------HSE Certificate Expiry
++### Risk Level
++Isi satu baris per level (Low, Medium, High, Extreme) dengan rentang skor *Likelihood x Severity*, status
++*Acceptable*, dan tindakan wajib. Tombol *Generate Matrix* lalu mengisi atau memperbarui Risk Matrix
++(perubahan manual pada sel akan tertimpa). *Initialize Risk Matrix* mengisi empat level awal bila belum ada.
++Setelah upgrade: update bundle, jalankan ulang `HSE_Setup`, lalu *Role Access Update*.
++
+ ### Risk Matrix
+ Menu ini digunakan untuk mengatur konfigurasi Risk Matrix dalam memetakan potensi risiko berdasarkan dua parameter utama, yaitu Tingkat Kekerapan (Likelihood) dan Tingkat Keparahan (Severity). Anda dapat menentukan skala nilai (misalnya 1–5) untuk mengukur seberapa sering suatu kejadian berulang serta seberapa besar dampak yang ditimbulkan, guna menentukan tingkat prioritas risiko secara akurat.
+ 
+diff --git a/src/org/nsoft/hse/factory/HSEModelFactory.java b/src/org/nsoft/hse/factory/HSEModelFactory.java
+index aa03b4b..bbd4379 100644
+--- a/src/org/nsoft/hse/factory/HSEModelFactory.java
++++ b/src/org/nsoft/hse/factory/HSEModelFactory.java
+@@ -12,6 +12,7 @@ import org.nsoft.hse.model.*;
+ public class HSEModelFactory implements IModelFactory {
+ 	private static final Map<String, Class<? extends MHSE>> MODELS = Map.ofEntries(
+ 		Map.entry("HSE_WorkReference", MWorkReference.class),
++		Map.entry("HSE_RiskBand", MRiskBand.class),
+ 		Map.entry("HSE_RiskMatrix", MRiskMatrix.class),
+ 		Map.entry("HSE_HIRA", MHira.class),
+ 		Map.entry("HSE_HIRALine", MHiraLine.class),
+diff --git a/src/org/nsoft/hse/factory/HSEProcessFactory.java b/src/org/nsoft/hse/factory/HSEProcessFactory.java
+index 6232755..81698dc 100644
+--- a/src/org/nsoft/hse/factory/HSEProcessFactory.java
++++ b/src/org/nsoft/hse/factory/HSEProcessFactory.java
+@@ -16,6 +16,7 @@ public class HSEProcessFactory implements IProcessFactory {
+ 		if (CreateWorkReference.class.getName().equals(className)) return new CreateWorkReference();
+ 		if (SetWorkflowRole.class.getName().equals(className)) return new SetWorkflowRole();
+ 		if (InitRiskMatrix.class.getName().equals(className)) return new InitRiskMatrix();
++		if (GenerateRiskMatrix.class.getName().equals(className)) return new GenerateRiskMatrix();
+ 		if (CheckExpiry.class.getName().equals(className)) return new CheckExpiry();
+ 		if (LoadPermitData.class.getName().equals(className)) return new LoadPermitData();
+ 		if (GenerateManHours.class.getName().equals(className)) return new GenerateManHours();
+diff --git a/src/org/nsoft/hse/model/MRiskBand.java b/src/org/nsoft/hse/model/MRiskBand.java
+new file mode 100644
+index 0000000..db6b31c
+--- /dev/null
++++ b/src/org/nsoft/hse/model/MRiskBand.java
+@@ -0,0 +1,103 @@
++package org.nsoft.hse.model;
++
++import java.sql.ResultSet;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Properties;
++
++import org.compiere.model.Query;
++import org.compiere.util.DB;
++
++/** Satu risk level beserta rentang skor (Likelihood x Severity); sumber untuk mengisi HSE_RiskMatrix. */
++public class MRiskBand extends MHSE {
++	private static final long serialVersionUID = 1L;
++
++	public MRiskBand(Properties ctx, int id, String trxName) { super(ctx, id, trxName); }
++	public MRiskBand(Properties ctx, String uuid, String trxName) { super(ctx, uuid, trxName); }
++	public MRiskBand(Properties ctx, ResultSet rs, String trxName) { super(ctx, rs, trxName); }
++	@Override protected String tableName() { return "HSE_RiskBand"; }
++
++	@Override
++	protected boolean beforeSave(boolean newRecord) {
++		super.beforeSave(newRecord);
++		int min = num("MinScore"), max = num("MaxScore");
++		check(min > 0 && max >= min, "Skor minimum harus lebih dari 0 dan tidak melebihi skor maksimum");
++		if (isActive()) {
++			String same = "SELECT COUNT(*) FROM HSE_RiskBand WHERE IsActive='Y' AND AD_Client_ID=? AND AD_Org_ID=?"
++					+ " AND HSE_RiskBand_ID<>?";
++			int id = num("HSE_RiskBand_ID");
++			check(count(same + " AND RiskLevel=?", getAD_Client_ID(), getAD_Org_ID(), id, str("RiskLevel")) == 0,
++					"Risk Level ini sudah diatur");
++			check(count(same + " AND MinScore<=? AND MaxScore>=?", getAD_Client_ID(), getAD_Org_ID(), id, max, min) == 0,
++					"Rentang skor tumpang tindih dengan Risk Level lain");
++		}
++		return true;
++	}
++
++	/** Empat level awal untuk tenant yang belum punya; WAJIB ditinjau fungsi HSE. */
++	public static void seedDefaults(Properties ctx, int clientId, String trxName) {
++		if (DB.getSQLValueEx(trxName, "SELECT COUNT(*) FROM HSE_RiskBand WHERE AD_Client_ID=?", clientId) > 0)
++			return;
++		Object[][] defaults = { { "L", 1, 4, true }, { "M", 5, 9, true }, { "H", 10, 16, false },
++				{ "E", 17, 25, false } };
++		for (Object[] d : defaults) {
++			MRiskBand band = new MRiskBand(ctx, 0, trxName);
++			band.setAD_Org_ID(0);
++			band.set("RiskLevel", d[0]);
++			band.set("MinScore", d[1]);
++			band.set("MaxScore", d[2]);
++			band.set("IsAcceptable", d[3]);
++			band.saveEx();
++		}
++	}
++
++	/** Buat atau perbarui sel matriks dari rentang skor, per organisasi yang punya pengaturan. */
++	public static String generate(Properties ctx, int clientId, int maxLikelihood, int maxSeverity, String trxName) {
++		check(maxLikelihood > 0 && maxSeverity > 0 && maxLikelihood <= 10 && maxSeverity <= 10,
++				"Ukuran matriks harus 1 sampai 10");
++		List<MRiskBand> bands = new Query(ctx, "HSE_RiskBand", "AD_Client_ID=?", trxName)
++				.setParameters(clientId).setOnlyActiveRecords(true).setOrderBy("AD_Org_ID, MinScore").list();
++		check(!bands.isEmpty(), "Isi dulu Risk Level beserta rentang skornya");
++		int created = 0, updated = 0;
++		for (int orgId : bands.stream().mapToInt(MRiskBand::getAD_Org_ID).distinct().toArray()) {
++			List<MRiskBand> own = bands.stream().filter(b -> b.getAD_Org_ID() == orgId).toList();
++			// periksa semua skor dulu supaya matriks tidak terisi sebagian
++			List<Integer> missing = new ArrayList<>();
++			for (int l = 1; l <= maxLikelihood; l++)
++				for (int s = 1; s <= maxSeverity; s++)
++					if (find(own, l * s) == null && !missing.contains(l * s))
++						missing.add(l * s);
++			check(missing.isEmpty(), "Skor belum masuk Risk Level mana pun: " + missing);
++			for (int l = 1; l <= maxLikelihood; l++) {
++				for (int s = 1; s <= maxSeverity; s++) {
++					MRiskBand band = find(own, l * s);
++					List<MRiskMatrix> cells = new Query(ctx, "HSE_RiskMatrix",
++							"AD_Client_ID=? AND AD_Org_ID=? AND Likelihood=? AND Severity=?", trxName)
++							.setParameters(clientId, orgId, l, s).list();
++					if (cells.isEmpty()) {
++						MRiskMatrix cell = new MRiskMatrix(ctx, 0, trxName);
++						cell.setAD_Org_ID(orgId);
++						cell.set("Likelihood", l);
++						cell.set("Severity", s);
++						cells = List.of(cell);
++						created++;
++					} else
++						updated++;
++					for (MRiskMatrix cell : cells) {
++						cell.setIsActive(true);
++						cell.set("RiskLevel", band.str("RiskLevel"));
++						cell.set("IsAcceptable", band.yes("IsAcceptable"));
++						cell.saveEx();
++					}
++				}
++			}
++		}
++		return "Matriks " + maxLikelihood + "x" + maxSeverity + ": " + created + " sel dibuat, " + updated
++				+ " sel diperbarui";
++	}
++
++	private static MRiskBand find(List<MRiskBand> bands, int score) {
++		return bands.stream().filter(b -> score >= b.num("MinScore") && score <= b.num("MaxScore"))
++				.findFirst().orElse(null);
++	}
++}
+diff --git a/src/org/nsoft/hse/process/GenerateRiskMatrix.java b/src/org/nsoft/hse/process/GenerateRiskMatrix.java
+new file mode 100644
+index 0000000..3a0e3b4
+--- /dev/null
++++ b/src/org/nsoft/hse/process/GenerateRiskMatrix.java
+@@ -0,0 +1,31 @@
++package org.nsoft.hse.process;
++
++import org.adempiere.exceptions.AdempiereException;
++import org.compiere.process.ProcessInfoParameter;
++import org.compiere.process.SvrProcess;
++import org.nsoft.hse.model.MRiskBand;
++
++/** Isi HSE_RiskMatrix dari rentang skor Risk Level. Perubahan manual pada sel akan tertimpa. */
++public class GenerateRiskMatrix extends SvrProcess {
++	private int maxLikelihood = 5;
++	private int maxSeverity = 5;
++
++	@Override
++	protected void prepare() {
++		for (ProcessInfoParameter p : getParameter()) {
++			if (p.getParameter() == null)
++				continue;
++			if ("MaxLikelihood".equals(p.getParameterName()))
++				maxLikelihood = p.getParameterAsInt();
++			else if ("MaxSeverity".equals(p.getParameterName()))
++				maxSeverity = p.getParameterAsInt();
++		}
++	}
++
++	@Override
++	protected String doIt() {
++		if (getAD_Client_ID() == 0)
++			throw new AdempiereException("Jalankan dari tenant, bukan System");
++		return MRiskBand.generate(getCtx(), getAD_Client_ID(), maxLikelihood, maxSeverity, get_TrxName());
++	}
++}
+diff --git a/src/org/nsoft/hse/process/InitRiskMatrix.java b/src/org/nsoft/hse/process/InitRiskMatrix.java
+index 5e25bb2..b66e669 100644
+--- a/src/org/nsoft/hse/process/InitRiskMatrix.java
++++ b/src/org/nsoft/hse/process/InitRiskMatrix.java
+@@ -3,7 +3,7 @@ package org.nsoft.hse.process;
+ import org.adempiere.exceptions.AdempiereException;
+ import org.compiere.process.SvrProcess;
+ import org.compiere.util.DB;
+-import org.nsoft.hse.model.MRiskMatrix;
++import org.nsoft.hse.model.MRiskBand;
+ 
+ /** Contoh awal matriks 5x5; WAJIB ditinjau fungsi HSE. */
+ public class InitRiskMatrix extends SvrProcess {
+@@ -14,21 +14,10 @@ public class InitRiskMatrix extends SvrProcess {
+ 	protected String doIt() {
+ 		if (getAD_Client_ID() == 0)
+ 			throw new AdempiereException("Jalankan dari tenant, bukan System");
++		MRiskBand.seedDefaults(getCtx(), getAD_Client_ID(), get_TrxName());
+ 		if (DB.getSQLValueEx(get_TrxName(), "SELECT COUNT(*) FROM HSE_RiskMatrix WHERE AD_Client_ID=?",
+ 				getAD_Client_ID()) > 0)
+ 			return "Matriks sudah ada, tidak diubah";
+-		for (int l = 1; l <= 5; l++) {
+-			for (int s = 1; s <= 5; s++) {
+-				int score = l * s;
+-				MRiskMatrix m = new MRiskMatrix(getCtx(), 0, get_TrxName());
+-				m.setAD_Org_ID(0);
+-				m.set("Likelihood", l);
+-				m.set("Severity", s);
+-				m.set("RiskLevel", score <= 4 ? "L" : score <= 9 ? "M" : score <= 16 ? "H" : "E");
+-				m.set("IsAcceptable", score <= 9);
+-				m.saveEx();
+-			}
+-		}
+-		return "25 baris matriks dibuat. Tinjau bersama tim HSE.";
++		return MRiskBand.generate(getCtx(), getAD_Client_ID(), 5, 5, get_TrxName()) + ". Tinjau bersama tim HSE.";
+ 	}
+ }
+diff --git a/src/org/nsoft/hse/setup/Dictionary.java b/src/org/nsoft/hse/setup/Dictionary.java
+index a1c6752..5c24a30 100644
+--- a/src/org/nsoft/hse/setup/Dictionary.java
++++ b/src/org/nsoft/hse/setup/Dictionary.java
+@@ -125,6 +125,10 @@ final class Dictionary {
+ 			"SourceType|Source Type|l:HSE_SourceType|M", "IsSOTrx|Sales Transaction|y|R",
+ 			"C_Order_ID|Order|fk", "C_Project_ID|Project|fk", "R_Request_ID|Request|fk", "C_BPartner_ID|Business Partner|fk",
+ 			"WorkLocation|Work Location|s255", "Description|Description|t|MI", "StartDate|Start Date|d", "EndDate|End Date|d"),
++		table("HSE_RiskBand", "HSE Risk Level",
++			"RiskLevel|Risk Level|l:HSE_RiskLevel|MI", "MinScore|Minimum Score|i|M", "MaxScore|Maximum Score|i|M",
++			"IsAcceptable|Acceptable|y", "RequiredAction|Required Action|t",
++			"GenerateMatrix|Generate Matrix|btn:HSE_GenerateRiskMatrix"),
+ 		table("HSE_RiskMatrix", "HSE Risk Matrix",
+ 			"Likelihood|Likelihood|i|MI", "Severity|Severity|i|MI", "RiskLevel|Risk Level|l:HSE_RiskLevel|M",
+ 			"IsAcceptable|Acceptable|y"),
+@@ -283,6 +287,7 @@ final class Dictionary {
+ 		w("HSE Active Permit", true, "HSE_ActivePermit_V", "Active Permit"),
+ 		w("HSE Certificate Expiry", true, "HSE_CertExpiry_V", "Certificate"),
+ 		w("HSE Status History", true, "HSE_StatusHistory", "History"),
++		w("HSE Risk Level", false, "HSE_RiskBand", "Risk Level"),
+ 		w("HSE Risk Matrix", false, "HSE_RiskMatrix", "Risk Matrix"),
+ 		w("HSE Approval Matrix", false, "HSE_ApprovalMatrix", "Approval Matrix"),
+ 		w("HSE Checklist Template", false, "HSE_ChecklistTemplate", "Template"),
+diff --git a/src/org/nsoft/hse/setup/HSESetup.java b/src/org/nsoft/hse/setup/HSESetup.java
+index 86b6d7f..5f24655 100644
+--- a/src/org/nsoft/hse/setup/HSESetup.java
++++ b/src/org/nsoft/hse/setup/HSESetup.java
+@@ -31,7 +31,7 @@ public class HSESetup extends SvrProcess {
+ 
+ 	/** Window selain dua daftar ini masuk grup Transaction. */
+ 	private static final Set<String> MASTER_WINDOWS = Set.of(
+-			"HSE Risk Matrix", "HSE Approval Matrix", "HSE Checklist Template",
++			"HSE Risk Level", "HSE Risk Matrix", "HSE Approval Matrix", "HSE Checklist Template",
+ 			"HSE Equipment Template", "HSE Equipment", "HSE Man Hours Standard");
+ 	private static final Set<String> REPORT_WINDOWS = Set.of(
+ 			"HSE KPI", "HSE CAPA Overdue", "HSE Active Permit", "HSE Status History",
+@@ -340,6 +340,12 @@ public class HSESetup extends SvrProcess {
+ 		process("HSE_SeoToIncident", "Create Incident", org.nsoft.hse.process.SeoToIncident.class);
+ 		process("HSE_LoadPermitData", "Load PTW Data", org.nsoft.hse.process.LoadPermitData.class);
+ 		process("HSE_InitRiskMatrix", "HSE - Initialize Risk Matrix", org.nsoft.hse.process.InitRiskMatrix.class);
++		MProcess matrix = process("HSE_GenerateRiskMatrix", "HSE - Generate Risk Matrix",
++				org.nsoft.hse.process.GenerateRiskMatrix.class);
++		parameter(matrix, 10, "MaxLikelihood", "Max Likelihood", DisplayType.Integer, 0, true);
++		parameter(matrix, 20, "MaxSeverity", "Max Severity", DisplayType.Integer, 0, true);
++		DB.executeUpdateEx("UPDATE AD_Process_Para SET DefaultValue='5' WHERE AD_Process_ID=? AND DefaultValue IS NULL",
++				new Object[] { matrix.getAD_Process_ID() }, get_TrxName());
+ 		process("HSE_CheckExpiry", "HSE - Check Expired Permits and Overdue CAPA", org.nsoft.hse.process.CheckExpiry.class);
+ 		MProcess mh = process("HSE_GenerateManHours", "HSE - Generate Daily Man Hours",
+ 				org.nsoft.hse.process.GenerateManHours.class);
+@@ -666,11 +672,12 @@ public class HSESetup extends SvrProcess {
+ 			menuItem("W", def.name(), window.getAD_Window_ID(), parent, seq);
+ 			seq += 10;
+ 		}
+-		for (String value : new String[] { "HSE_CreateWorkReference", "HSE_InitRiskMatrix", "HSE_CheckExpiry",
++		for (String value : new String[] { "HSE_CreateWorkReference", "HSE_InitRiskMatrix", "HSE_GenerateRiskMatrix",
++				"HSE_CheckExpiry",
+ 				"HSE_GenerateManHours" }) {
+ 			MProcess p = new MProcess(getCtx(), processes.get(value), get_TrxName());
+ 			menuItem("P", p.getName(), p.getAD_Process_ID(),
+-					value.equals("HSE_InitRiskMatrix") ? master : transaction, seq);
++					value.endsWith("RiskMatrix") ? master : transaction, seq);
+ 			seq += 10;
+ 		}
+ 		// menu "HSE Setup" (proses ini sendiri), kalau sudah ada
+diff --git a/src/org/nsoft/hse/setup/Localization.java b/src/org/nsoft/hse/setup/Localization.java
+index 6d911c4..410f203 100644
+--- a/src/org/nsoft/hse/setup/Localization.java
++++ b/src/org/nsoft/hse/setup/Localization.java
+@@ -91,6 +91,7 @@ class Localization {
+ 		process("HSE_SeoToIncident", "Create Incident");
+ 		process("HSE_LoadPermitData", "Load PTW Data");
+ 		process("HSE_InitRiskMatrix", "HSE - Initialize Risk Matrix");
++		process("HSE_GenerateRiskMatrix", "HSE - Generate Risk Matrix");
+ 		process("HSE_CheckExpiry", "HSE - Check Expired Permits and Overdue CAPA");
+ 		process("HSE_CreateWorkReference", "HSE - Create Work Reference from Order");
+ 		parameter("HSE_CreateWorkReference", "Description", "Work Description");

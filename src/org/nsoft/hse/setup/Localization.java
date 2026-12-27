@@ -42,7 +42,8 @@ class Localization {
 
 	void renameWindows() {
 		String[][] renamed = { { "HSE Permit Aktif", "HSE Active Permit" },
-				{ "HSE Sertifikat Expired", "HSE Certificate Expiry" } };
+				{ "HSE Sertifikat Expired", "HSE Certificate Expiry" },
+				{ "HSE Risk Level", "HSE Risk Setup" } };
 		for (String[] r : renamed) {
 			run("UPDATE AD_Menu SET Name=? WHERE AD_Window_ID IN (SELECT AD_Window_ID FROM AD_Window WHERE Name=?)", r[1], r[0]);
 			run("UPDATE AD_Window SET Name=? WHERE Name=?", r[1], r[0]);
@@ -91,6 +92,7 @@ class Localization {
 		process("HSE_SeoToIncident", "Create Incident");
 		process("HSE_LoadPermitData", "Load PTW Data");
 		process("HSE_InitRiskMatrix", "HSE - Initialize Risk Matrix");
+		process("HSE_GenerateRiskMatrix", "HSE - Generate Risk Matrix");
 		process("HSE_CheckExpiry", "HSE - Check Expired Permits and Overdue CAPA");
 		process("HSE_CreateWorkReference", "HSE - Create Work Reference from Order");
 		parameter("HSE_CreateWorkReference", "Description", "Work Description");

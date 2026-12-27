@@ -12,6 +12,7 @@ import org.nsoft.hse.model.*;
 public class HSEModelFactory implements IModelFactory {
 	private static final Map<String, Class<? extends MHSE>> MODELS = Map.ofEntries(
 		Map.entry("HSE_WorkReference", MWorkReference.class),
+		Map.entry("HSE_RiskBand", MRiskBand.class),
 		Map.entry("HSE_RiskMatrix", MRiskMatrix.class),
 		Map.entry("HSE_HIRA", MHira.class),
 		Map.entry("HSE_HIRALine", MHiraLine.class),

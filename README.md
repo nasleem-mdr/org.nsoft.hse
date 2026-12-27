@@ -104,8 +104,11 @@ Batasan export saat ini:
 ------HSE CAPA Overdue
 ------HSE Active Permit
 ------HSE Certificate Expiry
-### Risk Matrix
-Menu ini digunakan untuk mengatur konfigurasi Risk Matrix dalam memetakan potensi risiko berdasarkan dua parameter utama, yaitu Tingkat Kekerapan (Likelihood) dan Tingkat Keparahan (Severity). Anda dapat menentukan skala nilai (misalnya 1–5) untuk mengukur seberapa sering suatu kejadian berulang serta seberapa besar dampak yang ditimbulkan, guna menentukan tingkat prioritas risiko secara akurat.
+### Risk Setup
+Satu window *HSE Risk Setup*. Tab *Risk Level*: satu baris per level dengan rentang skor *Likelihood x Severity*,
+*Acceptable*, dan tindakan wajib. Tombol *Generate Matrix* mengisi atau memperbarui matriks. Tab *Risk Matrix*
+menampilkan sel milik level terpilih; ganti *Risk Level* pada sel untuk memindahkannya (tertimpa bila *Generate*
+dijalankan lagi). Setelah upgrade: update bundle, jalankan `HSE_Setup`, lalu *Role Access Update*.
 
 ### Approval Matrix
 Menu ini digunakan untuk mengatur konfigurasi Approval Matrix guna menentukan pihak atau role yang berwenang dalam menjalankan maupun menyetujui suatu proses tertentu, seperti menangguhkan (suspend) Permit to Work, menutup laporan insiden (Incident), serta tindakan operasional lainnya.

@@ -24,6 +24,7 @@ import org.compiere.util.DB;
 import org.compiere.util.DisplayType;
 import org.compiere.util.Trx;
 import org.nsoft.hse.model.MHSEWorkflowDoc;
+import org.nsoft.hse.model.MRiskBand;
 
 /** Membuat kamus data HSE. Aman dijalankan ulang; jalankan sebagai System Administrator. */
 public class HSESetup extends SvrProcess {
@@ -31,7 +32,7 @@ public class HSESetup extends SvrProcess {
 
 	/** Window selain dua daftar ini masuk grup Transaction. */
 	private static final Set<String> MASTER_WINDOWS = Set.of(
-			"HSE Risk Matrix", "HSE Approval Matrix", "HSE Checklist Template",
+			"HSE Risk Setup", "HSE Approval Matrix", "HSE Checklist Template",
 			"HSE Equipment Template", "HSE Equipment", "HSE Man Hours Standard");
 	private static final Set<String> REPORT_WINDOWS = Set.of(
 			"HSE KPI", "HSE CAPA Overdue", "HSE Active Permit", "HSE Status History",
@@ -73,6 +74,7 @@ public class HSESetup extends SvrProcess {
 		createWindows(tables);
 		arrangePersonnelTab();
 		createHistoryTabs(tables);
+		configureRiskSetup(tables);
 		configureWorkReference(tables.get("HSE_WorkReference"));
 		configureSequenceDefaults();
 		createWorkflows(tables);
@@ -88,6 +90,9 @@ public class HSESetup extends SvrProcess {
 		if (!localization.translate("in_ID"))
 			addLog("Terjemahan in_ID dilewati: aktifkan in_ID sebagai System Language lalu jalankan ulang");
 		CacheMgt.get().reset();
+		// setelah commit: model membaca kolom dan sequence tabel yang baru dibuat
+		commitEx();
+		seedRiskLevels();
 		return "Setup HSE selesai: " + tables.size() + " tabel, " + Dictionary.WINDOWS.size() + " window."
 				+ " Logout lalu login kembali.";
 	}
@@ -340,6 +345,12 @@ public class HSESetup extends SvrProcess {
 		process("HSE_SeoToIncident", "Create Incident", org.nsoft.hse.process.SeoToIncident.class);
 		process("HSE_LoadPermitData", "Load PTW Data", org.nsoft.hse.process.LoadPermitData.class);
 		process("HSE_InitRiskMatrix", "HSE - Initialize Risk Matrix", org.nsoft.hse.process.InitRiskMatrix.class);
+		MProcess matrix = process("HSE_GenerateRiskMatrix", "HSE - Generate Risk Matrix",
+				org.nsoft.hse.process.GenerateRiskMatrix.class);
+		parameter(matrix, 10, "MaxLikelihood", "Max Likelihood", DisplayType.Integer, 0, true);
+		parameter(matrix, 20, "MaxSeverity", "Max Severity", DisplayType.Integer, 0, true);
+		DB.executeUpdateEx("UPDATE AD_Process_Para SET DefaultValue='5' WHERE AD_Process_ID=? AND DefaultValue IS NULL",
+				new Object[] { matrix.getAD_Process_ID() }, get_TrxName());
 		process("HSE_CheckExpiry", "HSE - Check Expired Permits and Overdue CAPA", org.nsoft.hse.process.CheckExpiry.class);
 		MProcess mh = process("HSE_GenerateManHours", "HSE - Generate Daily Man Hours",
 				org.nsoft.hse.process.GenerateManHours.class);
@@ -666,11 +677,11 @@ public class HSESetup extends SvrProcess {
 			menuItem("W", def.name(), window.getAD_Window_ID(), parent, seq);
 			seq += 10;
 		}
-		for (String value : new String[] { "HSE_CreateWorkReference", "HSE_InitRiskMatrix", "HSE_CheckExpiry",
+		for (String value : new String[] { "HSE_CreateWorkReference", "HSE_CheckExpiry",
 				"HSE_GenerateManHours" }) {
 			MProcess p = new MProcess(getCtx(), processes.get(value), get_TrxName());
 			menuItem("P", p.getName(), p.getAD_Process_ID(),
-					value.equals("HSE_InitRiskMatrix") ? master : transaction, seq);
+					transaction, seq);
 			seq += 10;
 		}
 		// menu "HSE Setup" (proses ini sendiri), kalau sudah ada
@@ -731,6 +742,40 @@ public class HSESetup extends SvrProcess {
 	 * Tab "Status History" di tiap window dokumen. HSE_StatusHistory memakai AD_Table_ID + Record_ID,
 	 * jadi link column = Record_ID, parent column = key dokumen, dan AD_Table_ID difilter di where clause.
 	 */
+	/** Risk Matrix menjadi tab anak Risk Level; window dan menu lama dinonaktifkan. */
+	private void configureRiskSetup(Map<String, MTable> tables) {
+		MTable matrix = tables.get("HSE_RiskMatrix");
+		int windowId = find("AD_Window", "Name=?", "HSE Risk Setup");
+		DB.executeUpdateEx("UPDATE AD_Table SET AD_Window_ID=? WHERE AD_Table_ID=?",
+				new Object[] { windowId, matrix.getAD_Table_ID() }, get_TrxName());
+		// sel baru mengikuti level induknya
+		DB.executeUpdateEx("UPDATE AD_Column SET DefaultValue='@RiskLevel@' WHERE AD_Column_ID=?",
+				new Object[] { columnId(matrix, "RiskLevel") }, get_TrxName());
+		DB.executeUpdateEx("UPDATE AD_Tab SET OrderByClause='HSE_RiskMatrix.Likelihood, HSE_RiskMatrix.Severity'"
+				+ " WHERE AD_Window_ID=? AND AD_Table_ID=?",
+				new Object[] { windowId, matrix.getAD_Table_ID() }, get_TrxName());
+		DB.executeUpdateEx("UPDATE AD_Field SET IsReadOnly='Y' WHERE AD_Column_ID IN (?,?)",
+				new Object[] { columnId(matrix, "IsAcceptable"), columnId(matrix, "HSE_RiskBand_ID") },
+				get_TrxName());
+		DB.executeUpdateEx("UPDATE AD_Window SET IsActive='N' WHERE Name='HSE Risk Matrix'", get_TrxName());
+		DB.executeUpdateEx("UPDATE AD_Menu SET IsActive='N' WHERE AD_Window_ID IN"
+				+ " (SELECT AD_Window_ID FROM AD_Window WHERE Name='HSE Risk Matrix')", get_TrxName());
+		DB.executeUpdateEx("UPDATE AD_Menu SET IsActive='N' WHERE AD_Process_ID IN (SELECT AD_Process_ID FROM AD_Process"
+				+ " WHERE Value IN ('HSE_InitRiskMatrix','HSE_GenerateRiskMatrix'))", get_TrxName());
+	}
+
+	/** Tenant tanpa Risk Level diberi empat level awal (window tidak kosong); matriks lama ditautkan. */
+	private void seedRiskLevels() {
+		for (int clientId : DB.getIDsEx(get_TrxName(),
+				"SELECT AD_Client_ID FROM AD_Client WHERE AD_Client_ID>0 AND IsActive='Y'")) {
+			Properties tenant = new Properties();
+			tenant.setProperty("#AD_Client_ID", String.valueOf(clientId));
+			tenant.setProperty("#AD_User_ID", String.valueOf(getAD_User_ID()));
+			MRiskBand.seedDefaults(tenant, clientId, get_TrxName());
+			MRiskBand.relink(clientId, get_TrxName());
+		}
+	}
+
 	private void createHistoryTabs(Map<String, MTable> tables) {
 		MTable history = tables.get("HSE_StatusHistory");
 		for (Dictionary.Window def : Dictionary.WINDOWS) {
