@@ -57,8 +57,11 @@ public class MIncident extends MHSEWorkflowDoc {
 					"PTW harus sudah disetujui");
 			set("HSE_WorkReference_ID", permit.get_Value("HSE_WorkReference_ID"));
 			set("HSE_HIRA_ID", permit.get_Value("HSE_HIRA_ID"));
-		} else
+			set("HSE_JSA_ID", permit.get_Value("HSE_JSA_ID"));
+		} else {
 			set("HSE_HIRA_ID", null);
+			set("HSE_JSA_ID", null);
+		}
 		return super.beforeSave(newRecord);
 	}
 
@@ -69,11 +72,11 @@ public class MIncident extends MHSEWorkflowDoc {
 		}
 		check(count("SELECT COUNT(*) FROM HSE_IncidentChecklist WHERE HSE_Incident_ID=?", get_ID()) > 0,
 				"Data PTW belum diambil (tombol Ambil Data PTW)");
-		if (num("HSE_HIRA_ID") <= 0)
+		if (num("HSE_HIRA_ID") <= 0 && num("HSE_JSA_ID") <= 0)
 			return;
 		String from = "SELECT COUNT(*) FROM HSE_IncidentHIRAReview WHERE HSE_Incident_ID=? AND IsActive='Y'";
-		check(count(from, get_ID()) > 0, "Review HIRA kosong, jalankan Ambil Data PTW");
-		check(count(from + " AND ReviewResult IS NULL", get_ID()) == 0, "Semua baris Review HIRA wajib dinilai");
+		check(count(from, get_ID()) > 0, "Review HIRA/JSA kosong, jalankan Ambil Data PTW");
+		check(count(from + " AND ReviewResult IS NULL", get_ID()) == 0, "Semua baris Review HIRA/JSA wajib dinilai");
 		check(count(from + " AND ReviewResult IN ('IE','NI') AND Note IS NULL", get_ID()) == 0,
 				"Isi Bukti / Catatan untuk kontrol yang gagal atau tidak diterapkan");
 		check(yes("IsHazardMissing") || count(from + " AND ReviewResult<>'NR'", get_ID()) > 0,

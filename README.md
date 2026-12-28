@@ -101,6 +101,7 @@ Setelah login ke tenant baru:
 | :--- | :---: | :---: |
 | Work Reference | `HSW` | `WR` |
 | HIRA | `HSH` | `HIRA` |
+| JSA | `HSJ` | `JSA` |
 | Permit to Work | `HSP` | `PTW` |
 | Permit Change | `HSC` | `PTC` |
 | Incident | `HSI` | `INC` |

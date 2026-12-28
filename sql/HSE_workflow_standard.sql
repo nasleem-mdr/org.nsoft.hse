@@ -34,7 +34,7 @@ SET LOCAL search_path TO adempiere;
 DO $$
 DECLARE t text; v_old numeric; v_new numeric;
 BEGIN
-    FOREACH t IN ARRAY ARRAY['HSE_WorkReference','HSE_HIRA','HSE_Permit','HSE_PermitChange','HSE_Incident','HSE_CAPA','HSE_SEO'] LOOP
+    FOREACH t IN ARRAY ARRAY['HSE_WorkReference','HSE_HIRA','HSE_JSA','HSE_Permit','HSE_PermitChange','HSE_Incident','HSE_CAPA','HSE_SEO'] LOOP
         SELECT AD_Workflow_ID INTO v_new FROM AD_Workflow WHERE Value = 'Process_' || t || '_Std';
         IF v_new IS NULL THEN
             RAISE NOTICE '% dilewati: Process_%_Std tidak ada', t, t;

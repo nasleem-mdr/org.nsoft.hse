@@ -56,12 +56,16 @@ public class MPermit extends MHSEWorkflowDoc {
 	}
 
 	private String prerequisiteError() {
-		if (num("HSE_HIRA_ID") > 0) {
-			if (count("SELECT COUNT(*) FROM HSE_HIRA WHERE HSE_HIRA_ID=? AND HSEStatus='AP' AND IsActive='Y'",
-					num("HSE_HIRA_ID")) != 1)
-				return "HIRA rujukan belum/tidak lagi Approved";
-		} else if (str("HIRAExceptionReason").isEmpty())
-			return "HIRA atau alasan pengecualian HIRA wajib diisi";
+		int hiraId = num("HSE_HIRA_ID");
+		int jsaId = num("HSE_JSA_ID");
+		if (hiraId <= 0 && jsaId <= 0)
+			return "Pilih HIRA; bila tidak ada HIRA, buat JSA dan pilih setelah Approved";
+		if (hiraId > 0 && count("SELECT COUNT(*) FROM HSE_HIRA WHERE HSE_HIRA_ID=? AND HSEStatus='AP' AND IsActive='Y'",
+				hiraId) != 1)
+			return "HIRA rujukan belum/tidak lagi Approved";
+		if (jsaId > 0 && count("SELECT COUNT(*) FROM HSE_JSA WHERE HSE_JSA_ID=? AND HSEStatus='AP' AND IsActive='Y'"
+				+ " AND HSE_WorkReference_ID=?", jsaId, num("HSE_WorkReference_ID")) != 1)
+			return "JSA belum Approved atau bukan untuk Work Reference permit ini";
 		if (count("SELECT COUNT(*) FROM HSE_WorkReference WHERE HSE_WorkReference_ID=? AND HSEStatus='AP'",
 				num("HSE_WorkReference_ID")) != 1)
 			return "Work Reference belum Approved";

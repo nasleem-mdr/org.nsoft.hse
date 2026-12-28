@@ -16,6 +16,8 @@ public class HSEModelFactory implements IModelFactory {
 		Map.entry("HSE_RiskMatrix", MRiskMatrix.class),
 		Map.entry("HSE_HIRA", MHira.class),
 		Map.entry("HSE_HIRALine", MHiraLine.class),
+		Map.entry("HSE_JSA", MJsa.class),
+		Map.entry("HSE_JSALine", MJsaLine.class),
 		Map.entry("HSE_Permit", MPermit.class),
 		Map.entry("HSE_PermitLine", MPermitLine.class),
 		Map.entry("HSE_PermitChange", MPermitChange.class),

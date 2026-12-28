@@ -26,7 +26,7 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 
 	/** Tabel dokumen -> DocBaseType pada C_DocType (tiga karakter). */
 	public static final Map<String, String> DOC_BASE_TYPES = Map.of(
-			"HSE_WorkReference", "HSW", "HSE_HIRA", "HSH", "HSE_Permit", "HSP", "HSE_PermitChange", "HSC",
+			"HSE_WorkReference", "HSW", "HSE_HIRA", "HSH", "HSE_JSA", "HSJ", "HSE_Permit", "HSP", "HSE_PermitChange", "HSC",
 			"HSE_Incident", "HSI", "HSE_SEO", "HSS", "HSE_CAPA", "HSA");
 
 	/** Satu tahap approval: role (nama responsible) atau user dari kolom dokumen. */

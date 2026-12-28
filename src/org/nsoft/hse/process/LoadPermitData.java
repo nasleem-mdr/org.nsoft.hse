@@ -43,6 +43,11 @@ public class LoadPermitData extends SvrProcess {
 				copy(incident, new MIncidentHIRAReview(getCtx(), 0, get_TrxName()), from);
 				hazards++;
 			}
+		if (permit.num("HSE_JSA_ID") > 0)
+			for (PO from : lines("HSE_JSALine", "HSE_JSA_ID", permit.num("HSE_JSA_ID"))) {
+				copy(incident, new MIncidentHIRAReview(getCtx(), 0, get_TrxName()), from);
+				hazards++;
+			}
 		int persons = 0;
 		for (PO from : linesAtEvent("HSE_PermitPersonnel", permit.get_ID(), incident.time("EventDate"))) {
 			// korban/saksi yang sudah dicatat manual tidak digandakan
@@ -68,7 +73,7 @@ public class LoadPermitData extends SvrProcess {
 		if (!incident.str("WorkLocation").equalsIgnoreCase(permit.str("WorkLocation")))
 			addLog("PERHATIAN: lokasi kejadian berbeda dengan lokasi PTW (" + permit.str("WorkLocation") + ")");
 		return "Diambil: " + persons + " personel, " + equipment + " alat, " + checklist + " checklist, " + hazards
-				+ " baris HIRA";
+				+ " baris HIRA/JSA";
 	}
 
 	private List<PO> lines(String table, String column, int id) {

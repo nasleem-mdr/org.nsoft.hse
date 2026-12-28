@@ -24,6 +24,7 @@ final class Dictionary {
 		new Flow("HSE_WorkReference", List.of(new Node("HSE_WR_Review", "HSE Review", "HSE Officer")), null, null),
 		new Flow("HSE_HIRA", List.of(new Node("HSE_HIRA_Review", "HSE Review", "HSE Officer"),
 				new Node("HSE_HIRA_Manager", "HSE Manager Approval", "HSE Manager")), null, null),
+		new Flow("HSE_JSA", List.of(new Node("HSE_JSA_Review", "HSE Review", "HSE Officer")), null, null),
 		new Flow("HSE_Permit", List.of(new Node("HSE_PTW_Review", "HSE Review", "HSE Officer"),
 				new Node("HSE_PTW_Authorize", "Authorized Person", "HSE Authorized Person")), null, null),
 		new Flow("HSE_PermitChange", List.of(new Node("HSE_PTC_Review", "HSE Review", "HSE Officer"),
@@ -56,6 +57,7 @@ final class Dictionary {
 		{ "HSE_Effectiveness", "EF=Effective", "PA=Partial", "NE=Not Effective" },
 		{ "HSE_WrStatus", "DR=Draft", "RV=Awaiting HSE Review", "AP=Approved", "CL=Closed" },
 		{ "HSE_HiraStatus", "DR=Draft", "IR=Awaiting HSE Review", "MG=Awaiting HSE Manager", "AP=Approved / Active", "OB=Obsolete" },
+		{ "HSE_JsaStatus", "DR=Draft", "RV=Awaiting HSE Review", "AP=Approved", "CL=Closed" },
 		{ "HSE_PermitStatus", "DR=Draft", "SB=Awaiting HSE Review", "RV=Awaiting Authorized Person", "AC=Active",
 				"SP=Suspended", "EX=Expired", "CR=Closure Review", "CL=Closed", "VO=Void" },
 		{ "HSE_IncidentStatus", "RP=Reported", "AS=Initial Assessment", "IN=Investigation", "AO=Action Open", "VF=Verification",
@@ -73,7 +75,7 @@ final class Dictionary {
 		{ "HSE_PermitAction", "SP=Suspend", "AC=Reactivate", "EX=Expired", "CR=Closure Review" },
 		{ "HSE_IncidentAction", "AS=Initial Assessment", "IN=Investigation", "AO=Action Open", "VF=Verification" },
 		{ "HSE_CapaAction", "AS=Assigned", "IP=In Progress" },
-		{ "HSE_TableList", "HSE_HIRA=HIRA", "HSE_Permit=Permit to Work", "HSE_Incident=Incident", "HSE_SEO=SEO", "HSE_CAPA=CAPA" },
+		{ "HSE_TableList", "HSE_HIRA=HIRA", "HSE_JSA=JSA", "HSE_Permit=Permit to Work", "HSE_Incident=Incident", "HSE_SEO=SEO", "HSE_CAPA=CAPA" },
 		{ "HSE_AllStatus", "DR=Draft", "IR=In Review", "AP=Approved", "OB=Obsolete", "SB=Submitted", "RV=Reviewed", "AC=Active",
 				"SP=Suspended", "EX=Expired", "CR=Closure Review", "CL=Closed", "VO=Void", "RP=Reported", "AS=Assigned / Assessment",
 				"IN=Investigation", "AO=Action Open", "VF=Verification", "IP=In Progress", "PV=Pending Verification", "OP=Open", "RO=Reopened",
@@ -171,8 +173,19 @@ final class Dictionary {
 			"ControlType|Hierarchy of Control|l:HSE_ControlType", "PIC_ID|PIC|ref:HSE_User", "DueDate|Due Date|d",
 			"ResidualLikelihood|Residual Likelihood|i|M", "ResidualSeverity|Residual Severity|i|M",
 			"ResidualRisk|Residual Risk|l:HSE_RiskLevel|R", "IsResidualAcceptable|Residual Acceptable|y|R"),
+		doc("HSE_JSA", "JSA", "HSE_JsaStatus", "DR",
+			"Name|Name|s255|MI", "HSE_WorkReference_ID|Work Reference|fk|M", "WorkLocation|Work Location|s255|M",
+			"WorkSupervisor_ID|Work Supervisor|ref:HSE_User|M", "Description|Description|t", "PPE|PPE|t",
+			"EmergencyPlan|Emergency Plan|t"),
+		table("HSE_JSALine", "JSA Line",
+			"HSE_JSA_ID|JSA|fk|MP", "SeqNo|Sequence|i|M", "WorkStep|Work Step|s255|MI", "Hazard|Hazard|t|M",
+			"Consequence|Consequence|t", "ExistingControl|Existing Control|t", "Likelihood|Likelihood|i|M",
+			"Severity|Severity|i|M", "InitialRisk|Initial Risk|l:HSE_RiskLevel|R", "ControlMeasure|Control Measure|t",
+			"ControlType|Hierarchy of Control|l:HSE_ControlType", "PIC_ID|PIC|ref:HSE_User", "DueDate|Due Date|d",
+			"ResidualLikelihood|Residual Likelihood|i|M", "ResidualSeverity|Residual Severity|i|M",
+			"ResidualRisk|Residual Risk|l:HSE_RiskLevel|R", "IsResidualAcceptable|Residual Acceptable|y|R"),
 		doc("HSE_Permit", "Permit to Work", "HSE_PermitStatus", "DR",
-			"PermitType|Permit Type|l:HSE_PermitType|M", "HSE_WorkReference_ID|Work Reference|fk|M", "HSE_HIRA_ID|HIRA|fk",
+			"PermitType|Permit Type|l:HSE_PermitType|M", "HSE_WorkReference_ID|Work Reference|fk|M", "HSE_HIRA_ID|HIRA|fk", "HSE_JSA_ID|JSA|fk",
 			"HIRAExceptionReason|HIRA Exception Reason|t", "Description|Description|t|MI", "WorkLocation|Work Location|s255|M",
 			"Requester_ID|Requester|ref:HSE_User|M D=@#AD_User_ID@", "WorkSupervisor_ID|Work Supervisor|ref:HSE_User|M",
 			"HSEOfficer_ID|HSE Officer|ref:HSE_User", "C_BPartner_ID|Contractor|fk", "StartTime|Start Time|dt|M",
@@ -210,7 +223,7 @@ final class Dictionary {
 			"EventDate|Event Date|dt|M", "Classification|Classification|l:HSE_Classification", "IsRecordable|Recordable Case|y",
 			"IsLostTime|Lost Time Injury|y", "WorkLocation|Work Location|s255|M", "HSE_WorkReference_ID|Work Reference|fk",
 			"HSE_SEO_ID|SEO|fk|R", "HSE_Permit_ID|Permit to Work|fk", "PermitExceptionReason|Reason Without PTW|t",
-			"LoadPermitData|Load PTW Data|btn:HSE_LoadPermitData", "HSE_HIRA_ID|HIRA|fk|R",
+			"LoadPermitData|Load PTW Data|btn:HSE_LoadPermitData", "HSE_HIRA_ID|HIRA|fk|R", "HSE_JSA_ID|JSA|fk|R",
 			"IsHazardMissing|Hazard Not in HIRA|y", "MissingHazard|New Hazard Description|t", "Description|Description|t|MI", "ImmediateAction|Immediate Action|t",
 			"ActualImpact|Actual Impact|t", "PotentialImpact|Potential Impact|t",
 			"CreateCAPA|Create CAPA|btn:HSE_CreateCAPA", CHANGE + "HSE_Incident_Status"),
@@ -282,6 +295,7 @@ final class Dictionary {
 	static final List<Window> WINDOWS = List.of(
 		w("HSE Work Reference", false, "HSE_WorkReference", "Work Reference"),
 		w("HSE HIRA", false, "HSE_HIRA", "HIRA", "HSE_HIRALine", "Hazard Details"),
+		w("HSE JSA", false, "HSE_JSA", "JSA", "HSE_JSALine", "Job Steps"),
 		w("HSE Permit to Work", false, "HSE_Permit", "Permit", "HSE_PermitLine", "Checklist", "HSE_PermitMonitor", "Monitoring",
 				"HSE_PermitEquipment", "Equipment", "HSE_PermitPersonnel", "Personnel"),
 		w("HSE Permit Change", false, "HSE_PermitChange", "Change", "HSE_PermitChangeLine", "Detail"),
@@ -304,7 +318,7 @@ final class Dictionary {
 
 	/** Tabel bernomor dokumen -> prefix. Nama & DocBaseType document type: lihat MHSEWorkflowDoc.DOC_BASE_TYPES. */
 	static final String[][] NUMBERING = {
-		{ "HSE_WorkReference", "WR" }, { "HSE_HIRA", "HIRA" }, { "HSE_Permit", "PTW" },
+		{ "HSE_WorkReference", "WR" }, { "HSE_HIRA", "HIRA" }, { "HSE_JSA", "JSA" }, { "HSE_Permit", "PTW" },
 		{ "HSE_PermitChange", "PTC" }, { "HSE_Incident", "INC" }, { "HSE_SEO", "SEO" }, { "HSE_CAPA", "CAPA" } };
 
 	static final String[] VIEWS = {

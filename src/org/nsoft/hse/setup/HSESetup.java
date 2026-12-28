@@ -88,6 +88,7 @@ public class HSESetup extends SvrProcess {
 		localization.syncNames(); // instalasi lama; layout mencocokkan nama tab yang baru
 		applyLayout(); // paling akhir supaya tidak tertimpa langkah lain
 		configureEquipmentCategory(tables); // setelah layout: mengatur posisi field baru
+		configureJsa(tables); // setelah layout: field JSA belum ada di HSE_layout.sql
 		arrangeDocTypeField(); // setelah layout: posisinya mengikuti Document No
 		if (!localization.translate("in_ID"))
 			addLog("Terjemahan in_ID dilewati: aktifkan in_ID sebagai System Language lalu jalankan ulang");
@@ -215,6 +216,39 @@ public class HSESetup extends SvrProcess {
 					+ " lalu jalankan HSE_Setup lagi");
 	}
 
+	/** Lookup JSA di PTW dibatasi, lalu atur posisi field JSA. */
+	private void configureJsa(Map<String, MTable> tables) {
+		MTable permit = tables.get("HSE_Permit");
+		columnRule(permit, "HSE_JSA_ID", "HSE_JSA_Approved",
+				"HSE_JSA.HSEStatus='AP' AND HSE_JSA.HSE_WorkReference_ID=@HSE_WorkReference_ID:0@");
+		placeField("HSE Permit to Work", permit, "HSE_JSA_ID", 135, 4);
+		placeField("HSE Incident", tables.get("HSE_Incident"), "HSE_JSA_ID", 75, 4);
+		arrange(tables.get("HSE_JSA"), "AD_Client_ID:1:2", "AD_Org_ID:4:2", "DocumentNo:1:2", "DateDoc:4:2",
+				"Name:1:5", "HSE_WorkReference_ID:1:2", "WorkSupervisor_ID:4:2", "WorkLocation:1:5",
+				"Description:1:5", "PPE:1:5", "EmergencyPlan:1:5", "HSEStatus:1:2", "DocStatus:4:2",
+				"ApprovedBy_ID:1:2", "DateApproved:4:2", "ClosedBy_ID:1:2", "DateClosed:4:2", "StatusNote:1:5",
+				"DocAction:1:2", "IsActive:4:2", "ApprovalStep:1:2", "IsApproved:4:2", "Processed:1:2");
+		arrange(tables.get("HSE_JSALine"), "AD_Client_ID:1:2", "AD_Org_ID:4:2", "HSE_JSA_ID:1:2", "SeqNo:4:2",
+				"WorkStep:1:5", "Hazard:1:5", "Consequence:1:5", "ExistingControl:1:5", "Likelihood:1:2",
+				"Severity:4:2", "InitialRisk:1:2", "ControlMeasure:1:5", "ControlType:1:2", "PIC_ID:4:2",
+				"DueDate:1:2", "ResidualLikelihood:1:2", "ResidualSeverity:4:2", "ResidualRisk:1:2",
+				"IsResidualAcceptable:4:2", "IsActive:1:2");
+	}
+
+	/** Tiap item "Kolom:XPosition:ColumnSpan", urutan item = urutan field di window JSA. */
+	private void arrange(MTable table, String... items) {
+		int seqNo = 0;
+		for (String item : items) {
+			String[] p = item.split(":");
+			seqNo += 10;
+			DB.executeUpdateEx("UPDATE AD_Field SET SeqNo=?, XPosition=?, ColumnSpan=? WHERE AD_Column_ID=?"
+					+ " AND AD_Tab_ID IN (SELECT t.AD_Tab_ID FROM AD_Tab t JOIN AD_Window w"
+					+ " ON (w.AD_Window_ID=t.AD_Window_ID) WHERE w.Name='HSE JSA')",
+					new Object[] { seqNo, Integer.parseInt(p[1]), Integer.parseInt(p[2]), columnId(table, p[0]) },
+					get_TrxName());
+		}
+	}
+
 	private void columnRule(MTable table, String columnName, String ruleName, String code) {
 		int id = find("AD_Val_Rule", "Name=?", ruleName);
 		MValRule rule = new MValRule(getCtx(), Math.max(id, 0), get_TrxName());
@@ -237,7 +271,7 @@ public class HSESetup extends SvrProcess {
 	/** Default SeqNo = nomor terakhir + 1 dalam induk yang sama; aman dijalankan ulang. */
 	private void configureSequenceDefaults() {
 		String[][] tables = {
-				{ "HSE_HIRALine", "HSE_HIRA_ID" }, { "HSE_PermitLine", "HSE_Permit_ID" },
+				{ "HSE_HIRALine", "HSE_HIRA_ID" }, { "HSE_JSALine", "HSE_JSA_ID" }, { "HSE_PermitLine", "HSE_Permit_ID" },
 				{ "HSE_PermitEquipment", "HSE_Permit_ID" }, { "HSE_PermitPersonnel", "HSE_Permit_ID" },
 				{ "HSE_PermitChangeLine", "HSE_PermitChange_ID" }, { "HSE_IncidentEquipment", "HSE_Incident_ID" },
 				{ "HSE_IncidentChecklist", "HSE_Incident_ID" }, { "HSE_IncidentHIRAReview", "HSE_Incident_ID" },
