@@ -30,3 +30,232 @@ Seluruh aktivitas HSE saling terhubung dan memiliki referensi langsung ke transa
 ```bash
 cd workspace/idempiere && mvn install   # cukup sekali
 cd ../org.nsoft.hse && mvn verify
+```
+Hasil build berupa file `target/org.nsoft.hse-13.0.0-SNAPSHOT.jar`, yang dapat di-install melalui OSGi Console atau Felix Web Console.
+
+### Langkah Instalasi
+1. **Import / Deploy Bundle:**
+   - *Development (Eclipse):* `File > Import > Existing Projects`, pilih `org.nsoft.hse`, lalu tambahkan ke *launch configuration*.
+   - *Server:* Export sebagai *Deployable plug-ins*, lalu install dan start di server iDempiere.
+2. **Start Bundle:** Record *Report & Process* `HSE_Setup` beserta menunya akan terpasang otomatis melalui PackIn (`META-INF/2Pack_13.0.0.zip` dan `2Pack_13.0.1.zip`). Verifikasi statusnya di menu *Package Maintenance / Pack In*.
+3. Login sebagai **System Administrator**, jalankan **Cache Reset**, *logout*, lalu login kembali.
+4. Jalankan proses **`HSE_Setup`** (melalui menu atau tombol proses). Proses ini membangun tabel, *window*, menu, dan *sequence* (serupa PackIn standar iDempiere). Proses ini **idempoten** (aman diulang) dan wajib dijalankan ulang setiap kali ada tenant baru untuk kebutuhan penomoran dokumen.
+5. Jalankan **Role Access Update**, *logout*, lalu login ke tenant operasional.
+
+---
+
+## 2. Opsi Database via SQL
+
+Jika Anda ingin meninjau atau menerapkan DDL secara manual sebelum menjalankan `HSE_Setup`, tersedia beberapa skrip SQL di folder `sql/`:
+
+| File Skrip | Kegunaan | Waktu Eksekusi |
+| :--- | :--- | :--- |
+| `HSE_database.sql` | Membuat tabel, *constraint*, dan *view* (tidak termasuk *window*, menu, atau *sequence*). | Sebelum `HSE_Setup` |
+| `HSE_sample_config.sql` | Mengisi contoh konfigurasi awal. | Setelah `HSE_Setup` |
+| `HSE_sample_data.sql` | Mengisi contoh data transaksi. | Setelah `HSE_Setup` |
+| `HSE_Workflow_Standard.sql` | Membentuk *Workflow* standar iDempiere (`Start -> DocAuto -> DocPrepare -> DocComplete`) untuk menangani dokumen HSE. | Setelah `HSE_Setup` |
+
+> **Catatan:**
+> - `HSE_Setup` hanya akan menambahkan kolom yang belum ada jika `HSE_database.sql` sudah dijalankan.
+> - Skrip SQL telah diuji pada **PostgreSQL 16** dengan tabel inti tiruan (belum diuji di database iDempiere produksi asli).
+> - Sampel *Workflow* pada `HSE_Workflow_Standard.sql` mengacu pada `Process_add_asset`. Jika proses bawaan tersebut pernah dimodifikasi, akan muncul peringatan saat eksekusi, namun *workflow* tetap akan terbentuk.
+
+---
+
+## 3. Panduan Upgrade: Personnel Template
+
+Pada versi terbaru, struktur **Personnel Template** diubah menjadi *header-detail*:
+
+1. **Backup database** terlebih dahulu.
+2. Install/update bundle terbaru, lakukan **Cache Reset**, lalu jalankan ulang **`HSE_Setup`** sebagai System Administrator.
+3. Data lama akan dimigrasikan secara otomatis:
+   - Satu *header* per user.
+   - Setiap baris lama menjadi satu baris di `HSE_PersonnelDetail`.
+   - *Header* ganda akan dinonaktifkan (tidak dihapus), dan kolom lama di database tetap dipertahankan.
+4. Jalankan **Role Access Update**, *logout*, lalu login kembali.
+
+**Dampak Fungsional:**
+- Pada **Permit to Work** (tab *Personil*) dan **Permit Change**, sertifikat dipilih melalui field `HSE_PersonnelDetail_ID`. Wajib dipilih apabila personil memiliki lebih dari satu sertifikat aktif.
+- Sertifikat yang *expired* sebelum permit selesai secara default hanya memunculkan peringatan di kolom **Certificate Warning**. Centang **Block If Expired** pada tab *Certificate* agar sistem menolak personil tersebut.
+
+---
+
+## 4. Konfigurasi Awal (Per Tenant)
+
+Setelah login ke tenant baru:
+1. Jalankan **Role Access Update**, *logout*, lalu login kembali.
+2. Lengkapi master data:
+   - **Risk Matrix Awal** (tinjau bersama tim HSE).
+   - **Checklist Template**.
+   - **Man Hours Standard**.
+3. Konfigurasi **Approval Matrix**: hanya diperlukan untuk revalidasi permit (*Permit, Active*) dan pembatasan per *Permit Type* (baris dengan *PermitType: Permit*, status `SB` atau `RV`).
+4. Aktifkan Scheduler: **Cek Permit Expired dan CAPA Overdue**.
+
+---
+
+## 5. Penomoran Dokumen (Document Type)
+
+`HSE_Setup` secara otomatis membuat satu *Document Type* per tenant untuk setiap dokumen:
+
+| Dokumen | DocBaseType | Prefix Awal |
+| :--- | :---: | :---: |
+| Work Reference | `HSW` | `WR` |
+| HIRA | `HSH` | `HIRA` |
+| Permit to Work | `HSP` | `PTW` |
+| Permit Change | `HSC` | `PTC` |
+| Incident | `HSI` | `INC` |
+| SEO | `HSS` | `SEO` |
+| CAPA | `HSA` | `CAPA` |
+
+- **Mengubah format nomor:** Login ke tenant → buka *window* **Document Type** → buka *sequence*-nya (`DocumentNo_HSE_...`), lalu sesuaikan *Prefix*, *Suffix*, *Decimal Pattern*, *Current Next*, atau *Restart sequence every Year*.  
+  *Contoh prefix:* `PTW/@DateDoc<yyyy>@/@DateDoc<MM>@/`
+- **Format khusus (misalnya Hot Work terpisah):** Buat *sequence* dan *Document Type* baru dengan `DocBaseType` yang sama, lalu centang **Document is Number Controlled**. User dapat memilihnya di field *Document Type* sebelum menyimpan.
+- **Default:** Jika tidak dipilih, sistem memakai *Document Type* bertanda *Default* (termasuk untuk REST API, import, dan process).
+- **Pasca upgrade:** Update bundle → jalankan ulang `HSE_Setup` (System) → jalankan *Role Access Update*. Role bertipe *Manual* perlu diberi *Document Action Access* secara terpisah.
+
+---
+
+## 6. Arsitektur Workflow & Fitur Sistem
+
+- **Workflow Engine:** Seluruh dokumen transaksi menggunakan `DocAction` + `AD_Workflow` bawaan iDempiere. Kolom `HSEStatus` menunjukkan tahapan proses.
+- **Relasi Work Reference:** Menggunakan *Foreign Key* bertipe (`Order`, `Project`, `Request`), bukan `Source_Table_ID` / `Record_ID`.
+- **Audit & Lampiran:** Memanfaatkan fitur *Attachment* dan *Change Log* bawaan iDempiere (tidak membuat tabel `HSE_Attachment` atau `AuditTrail` terpisah).
+- **Dashboard:** Berupa *SQL View* dan *window read-only* (KPI bulanan, CAPA *overdue*, *permit* aktif, dan masa berlaku sertifikat).
+
+---
+
+## 7. Struktur Menu
+
+```text
+HSE
+├── Setup/Master
+│   ├── Risk Matrix
+│   ├── Approval Matrix
+│   ├── Checklist Template
+│   ├── Equipment Template
+│   ├── Equipment
+│   ├── Man Hours Standard
+│   ├── *Initialize Risk Matrix
+│   └── *Set Role Workflow
+├── Transaction
+│   ├── Work Reference
+│   ├── Hira
+│   ├── Permit to Work
+│   ├── Permit Change
+│   ├── Incident
+│   ├── SEO
+│   └── CAPA
+└── Report
+    ├── HSE KPI
+    ├── HSE CAPA Overdue
+    ├── HSE Active Permit
+    └── HSE Certificate Expiry
+```
+
+---
+
+## 8. Dokumentasi Fungsional
+
+### Risk Setup
+Dikelola dalam satu *window* **HSE Risk Setup**:
+- **Tab Risk Level:** Satu baris per level dengan rentang skor *Likelihood × Severity*, status *Acceptable*, dan tindakan wajib. Gunakan tombol **Generate Matrix** untuk mengisi atau memperbarui matriks.
+- **Tab Risk Matrix:** Menampilkan sel milik level terpilih. Anda dapat mengganti *Risk Level* pada sel untuk memindahkannya (*catatan: perubahan manual akan tertimpa jika Generate Matrix dijalankan kembali*).
+
+### Approval Matrix
+Mengatur pihak atau role yang berwenang menjalankan maupun menyetujui proses tertentu, seperti menangguhkan (*suspend*) *Permit to Work*, menutup laporan *Incident*, serta tindakan operasional lainnya.
+
+---
+
+### HSE Incident & Recordable Case
+
+Modul ini menangani pelaporan hingga investigasi kejadian. Proses dijalankan di *window* **HSE Incident** iDempiere (belum tersedia di FlowPiere). Pastikan role **HSE Manager** dan **HSE Officer** sudah dipetakan lewat menu **HSE → Set Role Workflow**.
+
+#### Alur Status Incident
+```text
+Reported (RP) → Initial Assessment (AS) → Investigation (IN) → Action Open (AO) → Verification (VF) → Menunggu Approval → Closed
+```
+
+| Status | Tindakan & Syarat Wajib |
+| :--- | :--- |
+| **Reported (RP)** | Pastikan waktu kejadian, lokasi, dan uraian sudah terisi. Klik **Ubah Status → Initial Assessment**. |
+| **Initial Assessment (AS)** | Isi **Classification** (wajib untuk lanjut). Tandai *Recordable* atau *Lost Time Injury* bila sesuai. Isi tindakan segera, catat korban/saksi di tab *Personel*. Pilih PTW yang disetujui → simpan → klik **Ambil Data PTW** (jika tanpa PTW, wajib isi *Alasan Tanpa PTW*). |
+| **Investigation (IN)** | Tab *Investigasi*: isi kronologi, penyebab langsung, faktor kontribusi, dan **Root Cause** (wajib).<br>Tab *Review HIRA*: nilai semua baris. Hasil `"Tidak Efektif"` / `"Tidak Diterapkan"` wajib disertai bukti atau catatan. Jika ada bahaya baru, centang *Bahaya Tidak Ada di HIRA* dan isi uraiannya.<br>Tab *Alat dan Checklist PTW*: tandai alat terkait dan beri catatan. |
+| **Action Open (AO)** | Klik **Buat CAPA** (bisa lebih dari satu). Minimal harus ada **1 CAPA** untuk lanjut ke *Verification*. |
+| **Verification (VF)** | Semua CAPA terkait harus berstatus **Closed**. Jika ada bahaya terlewat atau kontrol tidak efektif, buat revisi HIRA dan pastikan berstatus **Approved**. Jika masih ada kekurangan, status dapat dikembalikan ke *Action Open*. |
+| **Menunggu Approval** | Jalankan **Document Action → Complete**. Disetujui oleh **HSE Manager** (tidak boleh sama dengan pembuat laporan). |
+| **Closed** | Incident resmi ditutup. Jika ditolak, status kembali ke *Verification*. |
+
+#### Panduan Recordable Case & TRIR
+**Recordable Case** adalah penanda klasifikasi statistik keselamatan (bukan cara membuat laporan). Plugin tidak memvalidasi kriterianya secara otomatis; penilaian mengacu pada prosedur HSE perusahaan / standar OSHA:
+- Kematian, hari tidak masuk kerja (*lost time*), atau pembatasan/pindah tugas.
+- Perawatan medis melebihi P3K.
+- Pingsan, atau diagnosis serius dari tenaga medis.
+*(Near miss, luka P3K, atau kerusakan properti tanpa korban umumnya tidak dicentang.)*
+
+**Efek di Sistem:**
+- Mencentang **Lost Time Injury (LTI)** akan otomatis mencentang **Recordable Case** saat disimpan (menghapus centang LTI tidak otomatis menghapus *Recordable*).
+- Seluruh Incident aktif (termasuk yang belum *Closed*) langsung dihitung pada dashboard menggunakan rumus:
+  $$\text{TRIR} = \frac{\text{Jumlah Recordable} \times 200.000}{\text{Man Hours}}$$
+  *(Jika data man hours periode tersebut belum tersedia, nilai TRIR akan kosong).*
+
+---
+
+### CAPA (Corrective and Preventive Action)
+
+Modul untuk menindaklanjuti temuan hingga terbukti selesai. Setiap dokumen CAPA memiliki satu pemilik (**PIC**), tenggat waktu (**Due Date**), bukti penyelesaian, serta verifikasi independen.
+
+#### Asal CAPA
+- **Otomatis (dari SEO atau Incident):** Melalui tombol **Create CAPA**. Uraian dokumen sumber disalin ke kolom *Finding*. Khusus dari *Incident*, referensi *Permit* dan *HIRA* ikut tersalin.
+- **Manual (dari HIRA, Permit, atau Audit):** Dibuat langsung di *window* **CAPA**.
+
+#### Alur Status CAPA
+
+| Status | Keterangan / Proses |
+| :--- | :--- |
+| **Open** | Dokumen CAPA baru dibuat. |
+| **Assigned** | Diubah manual. **PIC** dan **Due Date** wajib diisi. |
+| **In Progress** | Berubah otomatis saat *Action Plan* atau catatan bukti mulai diisi. |
+| **Pending Verification** | PIC menjalankan **Complete**. Wajib melampirkan *Action Plan* serta lampiran/catatan bukti. |
+| **Closed** | **HSE Officer** (bukan PIC) mengisi *Verification Result* dan *Effectiveness*, lalu klik **Approve**. |
+| **Reopened** | Verifikasi ditolak, atau CAPA *Closed* dibuka kembali dengan alasan tertentu. |
+
+> **Catatan:** Tab **Activities** berisi daftar langkah kerja. Langkah yang belum ditandai selesai tidak menghalangi pengajuan verifikasi.
+
+#### Dampak ke Dokumen Lain
+- **Incident:** Tidak dapat diajukan penutupan selama masih ada CAPA terkait yang belum **Closed**.
+- **SEO:** Status tetap **Follow Up** selama masih terdapat CAPA terbuka.
+
+#### Panduan Pengambilan Keputusan
+
+| Pertanyaan Manajerial | Sumber Data | Tindak Lanjut |
+| :--- | :--- | :--- |
+| Apa yang terlambat, dan di siapa? | *Due Date*, *PIC* (`HSE_Overdue_V`) | Eskalasi atau redistribusi beban kerja. |
+| Macet di tahap mana? | *Status* & *Status History* | Lama di *Assigned* = PIC belum mulai. Lama di *Pending Verification* = verifikasi tertahan. |
+| Selesai tepat waktu? | *Date Approved* vs *Due Date* | Evaluasi kewajaran tenggat waktu dan kedisiplinan PIC. |
+| Tindakannya berhasil? | *Effectiveness* | Hasil *Partial* / *Not Effective* membutuhkan kontrol lebih kuat. |
+| Sering ditolak / dibuka lagi? | *Status History* (*Reopened*) | Perbaiki kualitas tindakan perbaikan dan kelengkapan bukti. |
+| Kita reaktif atau proaktif? | *CAPA Source*, *Action Type* | Jika didominasi *Incident* & *Corrective*, perkuat SEO, inspeksi, dan tindakan preventif. |
+
+> **Catatan KPI (`HSE_KPI_V`):** View ini menyajikan persentase penutupan CAPA per bulan pembuatan. Angka pada bulan terbaru wajar terlihat lebih rendah karena sebagian besar CAPA bulan tersebut belum mencapai jatuh tempo.
+
+---
+
+## 9. Roadmap & Batasan Saat Ini
+
+### Belum Dikerjakan
+- PDF Berita Acara (JasperReports)
+- PWA / Mobile App
+- Notifikasi per *event*
+- Pembuatan otomatis *Work Reference* saat PO disetujui
+- Grafik visualisasi dashboard
+- Penyamaran identitas pelapor SEO
+- Pembatasan khusus data *Incident* (saat ini diatur lewat *Role*)
+- Modul Phase 5 (Inspeksi, Training, APD, Audit, Legal)
+- *Unit test*
+
+### Batasan PackIn Workflow Manual (`packin/Workflow.zip`)
+File `packin/Workflow.zip` berisi export *workflow* `Process_HSE_*` yang merujuk UUID tabel, kolom, dan *responsible* dari database sumber, sehingga hanya cocok untuk memulihkan database sumber (atau salinannya). Pada database baru, *workflow* dibuat melalui `HSE_Setup`.
+
+Batasan export saat ini:
+- *Search Key* node approval berakhiran `_old`, padahal `SeoActivityHandler` mencari `HSE_SEO_PIC`.
+- Kondisi/cabang SEO untuk *Positive Observation* (lewati Approval PIC) belum tersedia.
