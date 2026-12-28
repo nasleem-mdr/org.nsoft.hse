@@ -62,6 +62,7 @@ public class HSESetup extends SvrProcess {
 		for (Dictionary.Table def : Dictionary.TABLES)
 			if (!def.view())
 				added.addAll(syncDatabase(tables.get(def.name())));
+		backfillChecklistSource();
 		for (MColumn column : added)
 			addForeignKey(column);
 		for (String sql : Dictionary.VIEWS)
@@ -89,6 +90,7 @@ public class HSESetup extends SvrProcess {
 		applyLayout(); // paling akhir supaya tidak tertimpa langkah lain
 		configureEquipmentCategory(tables); // setelah layout: mengatur posisi field baru
 		configureJsa(tables); // setelah layout: field JSA belum ada di HSE_layout.sql
+		configureChecklist(tables.get("HSE_PermitLine"));
 		arrangeDocTypeField(); // setelah layout: posisinya mengikuti Document No
 		if (!localization.translate("in_ID"))
 			addLog("Terjemahan in_ID dilewati: aktifkan in_ID sebagai System Language lalu jalankan ulang");
@@ -214,6 +216,25 @@ public class HSESetup extends SvrProcess {
 		if (orphans > 0)
 			addLog(orphans + " unit alat belum punya Equipment Template: isi lewat window HSE Equipment,"
 					+ " lalu jalankan HSE_Setup lagi");
+	}
+
+	/** Baris checklist lama: Template bila namanya ada di template jenis permitnya, selain itu Manual. */
+	private void backfillChecklistSource() {
+		DB.executeUpdateEx("UPDATE HSE_PermitLine SET ChecklistSource=(CASE WHEN EXISTS (SELECT 1 FROM HSE_Permit p"
+				+ " JOIN HSE_ChecklistTemplate t ON (t.AD_Client_ID=p.AD_Client_ID AND t.PermitType=p.PermitType)"
+				+ " WHERE p.HSE_Permit_ID=HSE_PermitLine.HSE_Permit_ID AND t.Name=HSE_PermitLine.Name)"
+				+ " THEN 'TP' ELSE 'MN' END) WHERE ChecklistSource IS NULL", get_TrxName());
+	}
+
+	/** Tampilkan Source dan teks lengkap; isi item JSA tidak bisa diubah di window. */
+	private void configureChecklist(MTable table) {
+		placeField("HSE Permit to Work", table, "ChecklistSource", 45, 1);
+		placeField("HSE Permit to Work", table, "Description", 55, 1);
+		DB.executeUpdateEx("UPDATE AD_Field SET ColumnSpan=5, NumLines=3, IsDisplayedGrid='N' WHERE AD_Column_ID=?",
+				new Object[] { columnId(table, "Description") }, get_TrxName());
+		for (String column : new String[] { "Name", "IsMandatory", "IsActive" })
+			DB.executeUpdateEx("UPDATE AD_Column SET ReadOnlyLogic='@ChecklistSource@=JS' WHERE AD_Column_ID=?",
+					new Object[] { columnId(table, column) }, get_TrxName());
 	}
 
 	/** Lookup JSA di PTW dibatasi, lalu atur posisi field JSA. */

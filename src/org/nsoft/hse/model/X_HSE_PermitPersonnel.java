@@ -32,7 +32,7 @@ public class X_HSE_PermitPersonnel extends PO implements I_HSE_PermitPersonnel, 
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261227L;
+	private static final long serialVersionUID = 20261228L;
 
     /** Standard Constructor */
     public X_HSE_PermitPersonnel (Properties ctx, int HSE_PermitPersonnel_ID, String trxName)
@@ -190,6 +190,21 @@ public class X_HSE_PermitPersonnel extends PO implements I_HSE_PermitPersonnel, 
 	public String getCertificateNo()
 	{
 		return (String)get_Value(COLUMNNAME_CertificateNo);
+	}
+
+	/** Set Certificate Warning.
+		@param CertificateWarning Certificate Warning
+	*/
+	public void setCertificateWarning (String CertificateWarning)
+	{
+		set_Value (COLUMNNAME_CertificateWarning, CertificateWarning);
+	}
+
+	/** Get Certificate Warning.
+		@return Certificate Warning	  */
+	public String getCertificateWarning()
+	{
+		return (String)get_Value(COLUMNNAME_CertificateWarning);
 	}
 
 	/** Set Company.

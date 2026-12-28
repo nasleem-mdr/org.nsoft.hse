@@ -32,7 +32,7 @@ public class X_HSE_HIRALine extends PO implements I_HSE_HIRALine, I_Persistent
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261227L;
+	private static final long serialVersionUID = 20261228L;
 
     /** Standard Constructor */
     public X_HSE_HIRALine (Properties ctx, int HSE_HIRALine_ID, String trxName)

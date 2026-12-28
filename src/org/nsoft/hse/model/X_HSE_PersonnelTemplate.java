@@ -31,7 +31,7 @@ public class X_HSE_PersonnelTemplate extends PO implements I_HSE_PersonnelTempla
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261227L;
+	private static final long serialVersionUID = 20261228L;
 
     /** Standard Constructor */
     public X_HSE_PersonnelTemplate (Properties ctx, int HSE_PersonnelTemplate_ID, String trxName)

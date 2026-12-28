@@ -33,7 +33,7 @@ public class X_HSE_ManHoursStandard extends PO implements I_HSE_ManHoursStandard
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261227L;
+	private static final long serialVersionUID = 20261228L;
 
     /** Standard Constructor */
     public X_HSE_ManHoursStandard (Properties ctx, int HSE_ManHoursStandard_ID, String trxName)

@@ -32,7 +32,7 @@ public class X_HSE_PermitMonitor extends PO implements I_HSE_PermitMonitor, I_Pe
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261227L;
+	private static final long serialVersionUID = 20261228L;
 
     /** Standard Constructor */
     public X_HSE_PermitMonitor (Properties ctx, int HSE_PermitMonitor_ID, String trxName)

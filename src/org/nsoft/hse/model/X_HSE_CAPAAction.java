@@ -32,7 +32,7 @@ public class X_HSE_CAPAAction extends PO implements I_HSE_CAPAAction, I_Persiste
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261227L;
+	private static final long serialVersionUID = 20261228L;
 
     /** Standard Constructor */
     public X_HSE_CAPAAction (Properties ctx, int HSE_CAPAAction_ID, String trxName)

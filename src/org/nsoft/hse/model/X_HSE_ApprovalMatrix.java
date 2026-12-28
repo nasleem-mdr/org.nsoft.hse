@@ -31,7 +31,7 @@ public class X_HSE_ApprovalMatrix extends PO implements I_HSE_ApprovalMatrix, I_
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261227L;
+	private static final long serialVersionUID = 20261228L;
 
     /** Standard Constructor */
     public X_HSE_ApprovalMatrix (Properties ctx, int HSE_ApprovalMatrix_ID, String trxName)
@@ -148,6 +148,8 @@ public class X_HSE_ApprovalMatrix extends PO implements I_HSE_ApprovalMatrix, I_
 	public static final String HSETABLE_HIRA = "HSE_HIRA";
 	/** Incident = HSE_Incident */
 	public static final String HSETABLE_Incident = "HSE_Incident";
+	/** JSA = HSE_JSA */
+	public static final String HSETABLE_JSA = "HSE_JSA";
 	/** Permit to Work = HSE_Permit */
 	public static final String HSETABLE_PermitToWork = "HSE_Permit";
 	/** SEO = HSE_SEO */

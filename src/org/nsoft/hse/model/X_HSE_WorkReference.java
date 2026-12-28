@@ -32,7 +32,7 @@ public class X_HSE_WorkReference extends PO implements I_HSE_WorkReference, I_Pe
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261227L;
+	private static final long serialVersionUID = 20261228L;
 
     /** Standard Constructor */
     public X_HSE_WorkReference (Properties ctx, int HSE_WorkReference_ID, String trxName)

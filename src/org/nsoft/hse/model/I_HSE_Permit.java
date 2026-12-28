@@ -310,6 +310,18 @@ public interface I_HSE_Permit
 	@Deprecated(since="13") // use better methods with cache
 	public I_HSE_HIRA getHSE_HIRA() throws RuntimeException;
 
+    /** Column name HSE_JSA_ID */
+    public static final String COLUMNNAME_HSE_JSA_ID = "HSE_JSA_ID";
+
+	/** Set JSA	  */
+	public void setHSE_JSA_ID (int HSE_JSA_ID);
+
+	/** Get JSA	  */
+	public int getHSE_JSA_ID();
+
+	@Deprecated(since="13") // use better methods with cache
+	public I_HSE_JSA getHSE_JSA() throws RuntimeException;
+
     /** Column name HSE_Permit_ID */
     public static final String COLUMNNAME_HSE_Permit_ID = "HSE_Permit_ID";
 

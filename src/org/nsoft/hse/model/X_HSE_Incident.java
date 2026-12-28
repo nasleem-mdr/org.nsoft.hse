@@ -32,7 +32,7 @@ public class X_HSE_Incident extends PO implements I_HSE_Incident, I_Persistent
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261227L;
+	private static final long serialVersionUID = 20261228L;
 
     /** Standard Constructor */
     public X_HSE_Incident (Properties ctx, int HSE_Incident_ID, String trxName)
@@ -621,6 +621,34 @@ public class X_HSE_Incident extends PO implements I_HSE_Incident, I_Persistent
 	public String getHSE_Incident_UU()
 	{
 		return (String)get_Value(COLUMNNAME_HSE_Incident_UU);
+	}
+
+	@Deprecated(since="13") // use better methods with cache
+	public I_HSE_JSA getHSE_JSA() throws RuntimeException
+	{
+		return (I_HSE_JSA)MTable.get(getCtx(), I_HSE_JSA.Table_ID)
+			.getPO(getHSE_JSA_ID(), get_TrxName());
+	}
+
+	/** Set JSA.
+		@param HSE_JSA_ID JSA
+	*/
+	public void setHSE_JSA_ID (int HSE_JSA_ID)
+	{
+		if (HSE_JSA_ID < 1)
+			set_Value (COLUMNNAME_HSE_JSA_ID, null);
+		else
+			set_Value (COLUMNNAME_HSE_JSA_ID, Integer.valueOf(HSE_JSA_ID));
+	}
+
+	/** Get JSA.
+		@return JSA	  */
+	public int getHSE_JSA_ID()
+	{
+		Integer ii = (Integer)get_Value(COLUMNNAME_HSE_JSA_ID);
+		if (ii == null)
+			 return 0;
+		return ii.intValue();
 	}
 
 	@Deprecated(since="13") // use better methods with cache

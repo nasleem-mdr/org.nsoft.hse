@@ -31,7 +31,7 @@ public class X_HSE_PermitLine extends PO implements I_HSE_PermitLine, I_Persiste
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261227L;
+	private static final long serialVersionUID = 20261228L;
 
     /** Standard Constructor */
     public X_HSE_PermitLine (Properties ctx, int HSE_PermitLine_ID, String trxName)

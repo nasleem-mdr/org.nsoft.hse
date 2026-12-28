@@ -107,6 +107,15 @@ public interface I_HSE_PermitPersonnel
 	/** Get Certificate No	  */
 	public String getCertificateNo();
 
+    /** Column name CertificateWarning */
+    public static final String COLUMNNAME_CertificateWarning = "CertificateWarning";
+
+	/** Set Certificate Warning	  */
+	public void setCertificateWarning (String CertificateWarning);
+
+	/** Get Certificate Warning	  */
+	public String getCertificateWarning();
+
     /** Column name CompanyName */
     public static final String COLUMNNAME_CompanyName = "CompanyName";
 

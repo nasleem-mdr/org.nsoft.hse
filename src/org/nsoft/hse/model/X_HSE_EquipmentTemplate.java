@@ -32,7 +32,7 @@ public class X_HSE_EquipmentTemplate extends PO implements I_HSE_EquipmentTempla
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261227L;
+	private static final long serialVersionUID = 20261228L;
 
     /** Standard Constructor */
     public X_HSE_EquipmentTemplate (Properties ctx, int HSE_EquipmentTemplate_ID, String trxName)

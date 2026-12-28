@@ -32,7 +32,7 @@ public class X_HSE_PersonnelDetail extends PO implements I_HSE_PersonnelDetail, 
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261227L;
+	private static final long serialVersionUID = 20261228L;
 
     /** Standard Constructor */
     public X_HSE_PersonnelDetail (Properties ctx, int HSE_PersonnelDetail_ID, String trxName)
@@ -42,6 +42,8 @@ public class X_HSE_PersonnelDetail extends PO implements I_HSE_PersonnelDetail, 
         {
 			setHSE_PersonnelDetail_ID (0);
 			setHSE_PersonnelTemplate_ID (0);
+			setIsBlockIfExpired (false);
+// N
         } */
     }
 
@@ -53,6 +55,8 @@ public class X_HSE_PersonnelDetail extends PO implements I_HSE_PersonnelDetail, 
         {
 			setHSE_PersonnelDetail_ID (0);
 			setHSE_PersonnelTemplate_ID (0);
+			setIsBlockIfExpired (false);
+// N
         } */
     }
 
@@ -64,6 +68,8 @@ public class X_HSE_PersonnelDetail extends PO implements I_HSE_PersonnelDetail, 
         {
 			setHSE_PersonnelDetail_ID (0);
 			setHSE_PersonnelTemplate_ID (0);
+			setIsBlockIfExpired (false);
+// N
         } */
     }
 
@@ -75,6 +81,8 @@ public class X_HSE_PersonnelDetail extends PO implements I_HSE_PersonnelDetail, 
         {
 			setHSE_PersonnelDetail_ID (0);
 			setHSE_PersonnelTemplate_ID (0);
+			setIsBlockIfExpired (false);
+// N
         } */
     }
 
@@ -213,6 +221,28 @@ public class X_HSE_PersonnelDetail extends PO implements I_HSE_PersonnelDetail, 
 		if (ii == null)
 			 return 0;
 		return ii.intValue();
+	}
+
+	/** Set Block If Expired.
+		@param IsBlockIfExpired Block If Expired
+	*/
+	public void setIsBlockIfExpired (boolean IsBlockIfExpired)
+	{
+		set_Value (COLUMNNAME_IsBlockIfExpired, Boolean.valueOf(IsBlockIfExpired));
+	}
+
+	/** Get Block If Expired.
+		@return Block If Expired	  */
+	public boolean isBlockIfExpired()
+	{
+		Object oo = get_Value(COLUMNNAME_IsBlockIfExpired);
+		if (oo != null)
+		{
+			 if (oo instanceof Boolean)
+				 return ((Boolean)oo).booleanValue();
+			return "Y".equals(oo);
+		}
+		return false;
 	}
 
 	/** Set Role in Work.

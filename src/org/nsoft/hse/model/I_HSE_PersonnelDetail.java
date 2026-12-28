@@ -150,6 +150,15 @@ public interface I_HSE_PersonnelDetail
 	  */
 	public boolean isActive();
 
+    /** Column name IsBlockIfExpired */
+    public static final String COLUMNNAME_IsBlockIfExpired = "IsBlockIfExpired";
+
+	/** Set Block If Expired	  */
+	public void setIsBlockIfExpired (boolean IsBlockIfExpired);
+
+	/** Get Block If Expired	  */
+	public boolean isBlockIfExpired();
+
     /** Column name PersonnelRole */
     public static final String COLUMNNAME_PersonnelRole = "PersonnelRole";
 

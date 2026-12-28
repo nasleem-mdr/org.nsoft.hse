@@ -1,6 +1,10 @@
 package org.nsoft.hse.model;
 
 import java.sql.ResultSet;
+import org.compiere.model.PO;
+import org.compiere.model.Query;
+import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -124,6 +128,7 @@ public class MPermit extends MHSEWorkflowDoc {
 	protected void validatePrepare() {
 		String error = prerequisiteError();
 		check(error == null, error);
+		syncJsaChecklist(); // isi JSA final, termasuk PTW Draft yang dibuat sebelum fitur ini
 		refreshCertificateWarnings();
 	}
 
@@ -206,7 +211,8 @@ public class MPermit extends MHSEWorkflowDoc {
 					line.set("Name", row.get(1));
 					line.set("IsMandatory", "Y".equals(row.get(2).toString()));
 					line.set("IsChecked", false);
-					line.saveEx();
+					line.set("ChecklistSource", MPermitLine.TEMPLATE);
+					line.saveBySystem();
 				}
 			}
 			List<List<Object>> tools = org.compiere.util.DB.getSQLArrayObjectsEx(get_TrxName(),
@@ -227,6 +233,56 @@ public class MPermit extends MHSEWorkflowDoc {
 				}
 			}
 		}
+		// setelah template, agar nomor urut item JSA berada di belakangnya
+		if (success && status().equals("DR") && (newRecord || is_ValueChanged("HSE_JSA_ID")))
+			syncJsaChecklist();
 		return success;
+	}
+
+	/**
+	 * Samakan item checklist dari JSA. Item dengan teks yang sama dipertahankan (centang dan catatan
+	 * tidak hilang), yang tidak ada lagi dihapus, yang baru ditambahkan.
+	 */
+	private void syncJsaChecklist() {
+		// teks "langkah: kontrol" -> wajib; kontrol kembar digabung
+		Map<String, Boolean> wanted = new LinkedHashMap<>();
+		if (num("HSE_JSA_ID") > 0)
+			for (PO po : new Query(getCtx(), "HSE_JSALine", "HSE_JSA_ID=?", get_TrxName())
+					.setParameters(num("HSE_JSA_ID")).setOnlyActiveRecords(true)
+					.setOrderBy("SeqNo, HSE_JSALine_ID").list()) {
+				MHSE step = (MHSE) po;
+				boolean mandatory = Set.of("H", "E").contains(step.str("InitialRisk"));
+				for (String column : new String[] { "ControlMeasure", "ExistingControl" })
+					if (!step.str(column).isEmpty())
+						wanted.merge(step.str("WorkStep") + ": " + step.str(column), mandatory, Boolean::logicalOr);
+			}
+
+		Map<String, MPermitLine> existing = new HashMap<>();
+		for (PO po : new Query(getCtx(), "HSE_PermitLine", "HSE_Permit_ID=? AND ChecklistSource=?", get_TrxName())
+				.setParameters(get_ID(), MPermitLine.JSA).list()) {
+			MPermitLine line = (MPermitLine) po;
+			existing.put(line.str("Description"), line);
+		}
+
+		int seqNo = org.compiere.util.DB.getSQLValueEx(get_TrxName(),
+				"SELECT COALESCE(MAX(SeqNo),0) FROM HSE_PermitLine WHERE HSE_Permit_ID=?"
+				+ " AND COALESCE(ChecklistSource,'MN')<>'JS'", get_ID());
+		for (Map.Entry<String, Boolean> item : wanted.entrySet()) {
+			MPermitLine line = existing.remove(item.getKey());
+			if (line == null) {
+				line = new MPermitLine(getCtx(), 0, get_TrxName());
+				line.setAD_Org_ID(getAD_Org_ID());
+				line.set("HSE_Permit_ID", get_ID());
+				line.set("ChecklistSource", MPermitLine.JSA);
+				line.set("Description", item.getKey());
+				line.set("Name", item.getKey().substring(0, Math.min(item.getKey().length(), 255)));
+				line.set("IsChecked", false);
+			}
+			seqNo += 10;
+			line.set("SeqNo", seqNo);
+			line.set("IsMandatory", item.getValue());
+			line.saveBySystem();
+		}
+		existing.values().forEach(MPermitLine::deleteBySystem);
 	}
 }

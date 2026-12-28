@@ -31,7 +31,7 @@ public class X_HSE_IncidentChecklist extends PO implements I_HSE_IncidentCheckli
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261227L;
+	private static final long serialVersionUID = 20261228L;
 
     /** Standard Constructor */
     public X_HSE_IncidentChecklist (Properties ctx, int HSE_IncidentChecklist_ID, String trxName)
