@@ -120,6 +120,9 @@ public class HSESetup extends SvrProcess {
 		}
 		DB.executeUpdateEx("UPDATE AD_Column SET AD_Val_Rule_ID=? WHERE AD_Column_ID=?",
 				new Object[] { id, columnId(table, "HSE_Permit_ID") }, get_TrxName());
+		// Work Reference mengikuti PTW; hanya bisa diisi manual bila Incident tanpa PTW
+		DB.executeUpdateEx("UPDATE AD_Column SET ReadOnlyLogic='@HSE_Permit_ID:0@>0' WHERE AD_Column_ID=?",
+				new Object[] { columnId(table, "HSE_WorkReference_ID") }, get_TrxName());
 	}
 
 	/** Field referensi mengikuti Source Type; aman dijalankan ulang. */

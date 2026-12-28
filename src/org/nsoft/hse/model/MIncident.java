@@ -1,11 +1,15 @@
 package org.nsoft.hse.model;
 
 import java.sql.ResultSet;
+import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
+import org.compiere.model.PO;
+import org.compiere.model.Query;
 import org.compiere.util.DB;
 
 public class MIncident extends MHSEWorkflowDoc {
@@ -44,10 +48,102 @@ public class MIncident extends MHSEWorkflowDoc {
 				new Object[] { get_ID() }, get_TrxName());
 	}
 
+	private static final Set<String> LOADABLE = Set.of("RP", "AS", "IN");
+
+	public record LoadResult(String summary, List<String> warnings) {}
+
+	/** Salin personel, alat, checklist dan bahaya HIRA/JSA dari PTW. Snapshot lama harus sudah dibersihkan. */
+	public LoadResult loadPermitData() {
+		check(LOADABLE.contains(status()), "Data PTW hanya bisa diambil sampai tahap Investigation");
+		check(num("HSE_Permit_ID") > 0, "Pilih Permit to Work lalu simpan dulu");
+		MPermit permit = new MPermit(getCtx(), num("HSE_Permit_ID"), get_TrxName());
+
+		int equipment = 0;
+		for (PO from : linesAtEvent("HSE_PermitEquipment", permit.get_ID(), time("EventDate"))) {
+			copy(new MIncidentEquipment(getCtx(), 0, get_TrxName()), from);
+			equipment++;
+		}
+		int checklist = 0;
+		for (PO from : lines("HSE_PermitLine", "HSE_Permit_ID", permit.get_ID())) {
+			copy(new MIncidentChecklist(getCtx(), 0, get_TrxName()), from);
+			checklist++;
+		}
+		int hazards = 0;
+		if (permit.num("HSE_HIRA_ID") > 0)
+			for (PO from : lines("HSE_HIRALine", "HSE_HIRA_ID", permit.num("HSE_HIRA_ID"))) {
+				copy(new MIncidentHIRAReview(getCtx(), 0, get_TrxName()), from);
+				hazards++;
+			}
+		if (permit.num("HSE_JSA_ID") > 0)
+			for (PO from : lines("HSE_JSALine", "HSE_JSA_ID", permit.num("HSE_JSA_ID"))) {
+				copy(new MIncidentHIRAReview(getCtx(), 0, get_TrxName()), from);
+				hazards++;
+			}
+		int persons = 0;
+		for (PO from : linesAtEvent("HSE_PermitPersonnel", permit.get_ID(), time("EventDate"))) {
+			// korban/saksi yang sudah dicatat manual tidak digandakan
+			if (DB.getSQLValueEx(get_TrxName(), "SELECT COUNT(*) FROM HSE_IncidentPerson WHERE HSE_Incident_ID=?"
+					+ " AND (AD_User_ID=? OR UPPER(Name)=UPPER(?))", get_ID(), from.get_ValueAsInt("AD_User_ID"),
+					from.get_ValueAsString("Name")) > 0)
+				continue;
+			MIncidentPerson person = new MIncidentPerson(getCtx(), 0, get_TrxName());
+			person.setAD_Org_ID(getAD_Org_ID());
+			person.set("HSE_Incident_ID", get_ID());
+			for (String c : new String[] { "Name", "AD_User_ID", "PersonnelRole", "CompanyName", "CertificateName",
+					"CertificateNo", "CertificateExpiry" })
+				person.set(c, from.get_Value(c));
+			person.set("PersonRole", "PT");
+			person.set("IsFromPermit", true);
+			person.saveEx();
+			persons++;
+		}
+
+		List<String> warnings = new ArrayList<>();
+		Timestamp event = time("EventDate");
+		Timestamp start = permit.time("StartTime"), end = permit.time("EndTime");
+		if ((start != null && event.before(start)) || (end != null && event.after(end)))
+			warnings.add("PERHATIAN: waktu kejadian di luar masa berlaku PTW");
+		if (!str("WorkLocation").equalsIgnoreCase(permit.str("WorkLocation")))
+			warnings.add("PERHATIAN: lokasi kejadian berbeda dengan lokasi PTW (" + permit.str("WorkLocation") + ")");
+		return new LoadResult("Diambil: " + persons + " personel, " + equipment + " alat, " + checklist
+				+ " checklist, " + hazards + " baris HIRA/JSA", warnings);
+	}
+
+	private List<PO> lines(String table, String column, int id) {
+		return new Query(getCtx(), table, column + "=?", get_TrxName()).setParameters(id)
+				.setOnlyActiveRecords(true).setOrderBy("SeqNo").list();
+	}
+
+	/** Alat / personel yang berlaku saat kejadian, walau sesudahnya diganti lewat Permit Change. */
+	private List<PO> linesAtEvent(String table, int permitId, Timestamp event) {
+		return new Query(getCtx(), table, "HSE_Permit_ID=? AND (HSE_PermitChange_ID IS NULL OR Created<=?)"
+				+ " AND (IsActive='Y' OR Updated>?)", get_TrxName())
+				.setParameters(permitId, event, event).setOrderBy("SeqNo").list();
+	}
+
+	private void copy(MIncidentSnapshot to, PO from) {
+		to.setAD_Org_ID(getAD_Org_ID());
+		to.set("HSE_Incident_ID", get_ID());
+		for (String c : to.copiedColumns())
+			to.set(c, from.get_Value(c));
+		to.saveEx();
+	}
+
+	@Override
+	protected boolean afterSave(boolean newRecord, boolean success) {
+		boolean load = success && num("HSE_Permit_ID") > 0 && (newRecord || is_ValueChanged("HSE_Permit_ID"));
+		boolean ok = super.afterSave(newRecord, success);
+		if (ok && load)
+			loadPermitData();
+		return ok;
+	}
+
 	@Override
 	protected boolean beforeSave(boolean newRecord) {
-		if (!newRecord && is_ValueChanged("HSE_Permit_ID"))
+		if (!newRecord && is_ValueChanged("HSE_Permit_ID")) {
+			check(LOADABLE.contains(status()), "PTW hanya bisa diganti sampai tahap Investigation");
 			clearPermitSnapshot();
+		}
 		// Work Reference dan HIRA mengikuti PTW
 		int permitId = num("HSE_Permit_ID");
 		if (permitId > 0) {
