@@ -30,10 +30,10 @@ import org.nsoft.hse.model.MRiskBand;
 public class HSESetup extends SvrProcess {
 	private static final String ENTITY = "U";
 
-	/** Window selain dua daftar ini masuk grup Transaction. */
-	private static final Set<String> MASTER_WINDOWS = Set.of(
-			"HSE Risk Setup", "HSE Approval Matrix", "HSE Checklist Template",
-			"HSE Equipment Template", "HSE Man Hours Standard", "HSE Personnel Template");
+	/** Urutan daftar = urutan menu. Window di luar ketiga daftar masuk Setup/Master. */
+	private static final List<String> WORK_CONTROL_WINDOWS = List.of(
+			"HSE Work Reference", "HSE HIRA", "HSE JSA", "HSE Permit to Work", "HSE Permit Change");
+	private static final List<String> EVENT_WINDOWS = List.of("HSE SEO", "HSE Incident", "HSE CAPA");
 	private static final Set<String> REPORT_WINDOWS = Set.of(
 			"HSE KPI", "HSE CAPA Overdue", "HSE Active Permit", "HSE Status History",
 			"HSE Certificate Expiry");
@@ -237,11 +237,21 @@ public class HSESetup extends SvrProcess {
 					new Object[] { columnId(table, column) }, get_TrxName());
 	}
 
-	/** Lookup JSA di PTW dibatasi, lalu atur posisi field JSA. */
+	/** Lookup Work Reference dan JSA dibatasi, lalu atur posisi field JSA. */
 	private void configureJsa(Map<String, MTable> tables) {
 		MTable permit = tables.get("HSE_Permit");
+		// JSA dan PTW hanya menawarkan Work Reference Approved; yang Closed (CL) tidak muncul
+		String approvedWr = "HSE_WorkReference.HSEStatus='AP' AND HSE_WorkReference.IsActive='Y'";
+		columnRule(permit, "HSE_WorkReference_ID", "HSE_WorkReference_Approved", approvedWr);
+		columnRule(tables.get("HSE_JSA"), "HSE_WorkReference_ID", "HSE_WorkReference_Approved", approvedWr);
+		// Satu arah saja: rule Work Reference tidak boleh merujuk @HSE_JSA_ID@, karena dua rule yang
+		// saling merujuk membuat window mengosongkan kedua field bergantian. Arah JSA -> Work Reference
+		// ditangani PermitJsaCallout.
 		columnRule(permit, "HSE_JSA_ID", "HSE_JSA_Approved",
-				"HSE_JSA.HSEStatus='AP' AND HSE_JSA.HSE_WorkReference_ID=@HSE_WorkReference_ID:0@");
+				"HSE_JSA.HSEStatus='AP' AND HSE_JSA.IsActive='Y'"
+				+ " AND (@HSE_WorkReference_ID:0@=0 OR HSE_JSA.HSE_WorkReference_ID=@HSE_WorkReference_ID:0@)"
+				+ " AND EXISTS (SELECT 1 FROM HSE_WorkReference w"
+				+ " WHERE w.HSE_WorkReference_ID=HSE_JSA.HSE_WorkReference_ID AND w.HSEStatus='AP')");
 		placeField("HSE Permit to Work", permit, "HSE_JSA_ID", 135, 4);
 		placeField("HSE Incident", tables.get("HSE_Incident"), "HSE_JSA_ID", 75, 4);
 		arrange(tables.get("HSE_JSA"), "AD_Client_ID:1:2", "AD_Org_ID:4:2", "DocumentNo:1:2", "DateDoc:4:2",
@@ -852,8 +862,9 @@ public class HSESetup extends SvrProcess {
 			folder = menu.getAD_Menu_ID();
 		}
 		int master = menuFolder("Setup/Master", folder, 10);
-		int transaction = menuFolder("Transaction", folder, 20);
-		int report = menuFolder("Report", folder, 30);
+		int workControl = menuFolder("Work Control", folder, 20);
+		int events = menuFolder("Events & Follow-up", folder, 30);
+		int report = menuFolder("Report", folder, 40);
 		int seq = 10;
 		for (Dictionary.Window def : Dictionary.WINDOWS) {
 			int id = find("AD_Window", "Name=?", def.name());
@@ -879,16 +890,25 @@ public class HSESetup extends SvrProcess {
 					}
 				}
 			}
-			int parent = MASTER_WINDOWS.contains(def.name()) ? master
-					: REPORT_WINDOWS.contains(def.name()) ? report : transaction;
-			menuItem("W", def.name(), window.getAD_Window_ID(), parent, seq);
+			int parent = master;
+			int position = seq;
+			if (WORK_CONTROL_WINDOWS.contains(def.name())) {
+				parent = workControl;
+				position = (WORK_CONTROL_WINDOWS.indexOf(def.name()) + 1) * 10;
+			} else if (EVENT_WINDOWS.contains(def.name())) {
+				parent = events;
+				position = (EVENT_WINDOWS.indexOf(def.name()) + 1) * 10;
+			} else if (REPORT_WINDOWS.contains(def.name()))
+				parent = report;
+			menuItem("W", def.name(), window.getAD_Window_ID(), parent, position);
 			seq += 10;
 		}
 		for (String value : new String[] { "HSE_CreateWorkReference", "HSE_CheckExpiry",
 				"HSE_GenerateManHours" }) {
 			MProcess p = new MProcess(getCtx(), processes.get(value), get_TrxName());
-			menuItem("P", p.getName(), p.getAD_Process_ID(),
-					transaction, seq);
+			int parent = value.equals("HSE_CreateWorkReference") ? workControl
+					: value.equals("HSE_CheckExpiry") ? events : master;
+			menuItem("P", p.getName(), p.getAD_Process_ID(), parent, seq);
 			seq += 10;
 		}
 		// menu "HSE Setup" (proses ini sendiri), kalau sudah ada
@@ -896,6 +916,7 @@ public class HSESetup extends SvrProcess {
 				getClass().getName());
 		if (setupMenu > 0)
 			moveMenu(setupMenu, master, seq);
+		retireTransactionFolder(folder);
 	}
 
 	private void createTab(MWindow window, Dictionary.Tab def, MTable table, int seqNo, boolean readOnly) {
@@ -949,6 +970,15 @@ public class HSESetup extends SvrProcess {
 	 * Tab "Status History" di tiap window dokumen. HSE_StatusHistory memakai AD_Table_ID + Record_ID,
 	 * jadi link column = Record_ID, parent column = key dokumen, dan AD_Table_ID difilter di where clause.
 	 */
+	/** Instalasi lama: folder Transaction dinonaktifkan, kecuali masih berisi menu lain. */
+	private void retireTransactionFolder(int hseFolder) {
+		DB.executeUpdateEx("UPDATE AD_Menu SET IsActive='N' WHERE Name='Transaction' AND IsSummary='Y'"
+				+ " AND AD_Menu_ID IN (SELECT Node_ID FROM AD_TreeNodeMM WHERE Parent_ID=?)"
+				+ " AND NOT EXISTS (SELECT 1 FROM AD_TreeNodeMM n JOIN AD_Menu m ON (m.AD_Menu_ID=n.Node_ID)"
+				+ " WHERE n.Parent_ID=AD_Menu.AD_Menu_ID AND m.IsActive='Y')",
+				new Object[] { hseFolder }, get_TrxName());
+	}
+
 	/** Risk Matrix menjadi tab anak Risk Level; window dan menu lama dinonaktifkan. */
 	private void configureRiskSetup(Map<String, MTable> tables) {
 		MTable matrix = tables.get("HSE_RiskMatrix");

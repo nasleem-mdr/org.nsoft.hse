@@ -35,6 +35,12 @@ public class MWorkReference extends MHSEWorkflowDoc {
 		};
 	}
 
+	/** Dipakai JSA dan PTW: Work Reference Draft, Review, atau Closed ditolak. */
+	static void checkApproved(int id, String trxName) {
+		check(DB.getSQLValueEx(trxName, "SELECT COUNT(*) FROM HSE_WorkReference WHERE HSE_WorkReference_ID=?"
+				+ " AND HSEStatus='AP' AND IsActive='Y'", id) == 1, "Work Reference harus Approved dan belum Closed");
+	}
+
 	/** Business Partner, uraian, dan lokasi kerja dari sumbernya; nilai null bila sumber tidak punya. */
 	public record SourceData(Integer bpartnerId, String description, String workLocation) {}
 

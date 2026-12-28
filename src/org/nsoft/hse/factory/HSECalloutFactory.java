@@ -5,6 +5,7 @@ import org.nsoft.hse.callout.SequenceCallout;
 import org.adempiere.base.IColumnCalloutFactory;
 import org.nsoft.hse.callout.EquipmentCallout;
 import org.nsoft.hse.callout.EquipmentTemplateCallout;
+import org.nsoft.hse.callout.PermitJsaCallout;
 import org.nsoft.hse.callout.PersonnelCallout;
 import org.nsoft.hse.callout.SourceTypeCallout;
 import org.nsoft.hse.callout.WorkSourceCallout;
@@ -21,8 +22,11 @@ public class HSECalloutFactory implements IColumnCalloutFactory {
 		if (tableName.equals("HSE_WorkReference")
 				&& (columnName.equals("C_Order_ID") || columnName.equals("C_Project_ID") || columnName.equals("R_Request_ID")))
 			return new IColumnCallout[] { new WorkSourceCallout() };
-		if (tableName.equals("HSE_Permit") && columnName.equals("HSE_WorkReference_ID"))
+		if ((tableName.equals("HSE_Permit") || tableName.equals("HSE_JSA"))
+				&& columnName.equals("HSE_WorkReference_ID"))
 			return new IColumnCallout[] { new WorkSourceCallout() };
+		if (tableName.equals("HSE_Permit") && columnName.equals("HSE_JSA_ID"))
+			return new IColumnCallout[] { new PermitJsaCallout() };
 		if ((tableName.equals("HSE_ChecklistTemplate") || tableName.equals("HSE_EquipmentTemplate"))
 				&& columnName.equals("PermitType"))
 			return new IColumnCallout[] { new SequenceCallout() };

@@ -136,16 +136,22 @@ HSE
 │   ├── Equipment Template
 │   ├── Equipment
 │   ├── Man Hours Standard
+│   ├── Man Hours
+│   ├── *Generate Daily Man Hours
 │   ├── *Initialize Risk Matrix
 │   └── *Set Role Workflow
-├── Transaction
+├── Work Control          (Pengendalian Kerja)
 │   ├── Work Reference
-│   ├── Hira
+│   ├── HIRA
+│   ├── JSA
 │   ├── Permit to Work
 │   ├── Permit Change
-│   ├── Incident
+│   └── *Create Work Reference from Order
+├── Events & Follow-up    (Kejadian & Tindak Lanjut)
 │   ├── SEO
-│   └── CAPA
+│   ├── Incident
+│   ├── CAPA
+│   └── *Check Expired Permits and Overdue CAPA
 └── Report
     ├── HSE KPI
     ├── HSE CAPA Overdue

@@ -43,8 +43,24 @@ public class MPermit extends MHSEWorkflowDoc {
 	protected void validateData() {
 		check(time("StartTime") != null && time("EndTime") != null && time("EndTime").after(time("StartTime")),
 				"Waktu selesai harus setelah waktu mulai");
-		if (get_ID() <= 0 || is_ValueChanged("HSE_WorkReference_ID"))
+		boolean wrChanged = get_ID() <= 0 || is_ValueChanged("HSE_WorkReference_ID");
+		if (wrChanged || is_ValueChanged("HSE_JSA_ID"))
+			checkJsaMatchesWorkReference();
+		if (wrChanged) {
+			if (num("HSE_WorkReference_ID") > 0)
+				MWorkReference.checkApproved(num("HSE_WorkReference_ID"), get_TrxName());
 			fillBlanksFromWorkReference();
+		}
+	}
+
+	/** Work Reference kosong diisi dari JSA; bila keduanya terisi harus cocok. */
+	private void checkJsaMatchesWorkReference() {
+		if (num("HSE_JSA_ID") <= 0)
+			return;
+		int fromJsa = MJsa.workReferenceId(num("HSE_JSA_ID"), get_TrxName());
+		if (num("HSE_WorkReference_ID") <= 0 && fromJsa > 0)
+			set("HSE_WorkReference_ID", fromJsa);
+		check(num("HSE_WorkReference_ID") == fromJsa, "JSA bukan untuk Work Reference permit ini");
 	}
 
 	/** Untuk REST/import: hanya mengisi yang masih kosong, isian user tidak ditimpa. */
@@ -243,7 +259,7 @@ public class MPermit extends MHSEWorkflowDoc {
 	 * Samakan item checklist dari JSA. Item dengan teks yang sama dipertahankan (centang dan catatan
 	 * tidak hilang), yang tidak ada lagi dihapus, yang baru ditambahkan.
 	 */
-	private void syncJsaChecklist() {
+	void syncJsaChecklist() {
 		// teks "langkah: kontrol" -> wajib; kontrol kembar digabung
 		Map<String, Boolean> wanted = new LinkedHashMap<>();
 		if (num("HSE_JSA_ID") > 0)

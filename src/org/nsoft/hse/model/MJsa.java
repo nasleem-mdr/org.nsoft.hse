@@ -4,6 +4,10 @@ import java.sql.ResultSet;
 import java.util.List;
 import java.util.Properties;
 
+import org.compiere.model.PO;
+import org.compiere.model.Query;
+import org.compiere.util.DB;
+
 /** Job Safety Analysis: pengganti HIRA untuk pekerjaan yang belum punya HIRA. */
 public class MJsa extends MHSEWorkflowDoc {
 	private static final long serialVersionUID = 1L;
@@ -18,6 +22,37 @@ public class MJsa extends MHSEWorkflowDoc {
 	@Override protected String initialStatus() { return "DR"; }
 	@Override protected String completedStatus() { return "AP"; }
 	@Override protected String closedStatus() { return "CL"; }
+
+	/** Work Reference milik JSA, 0 bila tidak ada. */
+	public static int workReferenceId(int jsaId, String trxName) {
+		return Math.max(0, DB.getSQLValueEx(trxName,
+				"SELECT HSE_WorkReference_ID FROM HSE_JSA WHERE HSE_JSA_ID=?", jsaId));
+	}
+
+	/** Work Reference harus Approved; uraian dan lokasi yang kosong diisi darinya (REST/import). */
+	@Override
+	protected void validateData() {
+		if (get_ID() > 0 && !is_ValueChanged("HSE_WorkReference_ID"))
+			return;
+		int id = num("HSE_WorkReference_ID");
+		if (id <= 0)
+			return;
+		checkSameClient("HSE_WorkReference_ID", "HSE_WorkReference");
+		MWorkReference.checkApproved(id, get_TrxName());
+		MWorkReference.SourceData data = MWorkReference.sourceData("HSE_WorkReference_ID", id, get_TrxName());
+		if (data.description() != null && str("Description").isBlank())
+			set("Description", data.description());
+		if (data.workLocation() != null && str("WorkLocation").isBlank())
+			set("WorkLocation", data.workLocation());
+	}
+
+	/** JSA final: samakan checklist PTW Draft yang sudah memakai JSA ini. */
+	@Override
+	protected void afterComplete() {
+		for (PO po : new Query(getCtx(), "HSE_Permit", "HSE_JSA_ID=? AND HSEStatus='DR'", get_TrxName())
+				.setParameters(get_ID()).setOnlyActiveRecords(true).list())
+			((MPermit) po).syncJsaChecklist();
+	}
 
 	private String lineError() {
 		String from = "SELECT COUNT(*) FROM HSE_JSALine WHERE HSE_JSA_ID=? AND IsActive='Y'";
