@@ -1,8 +1,10 @@
 # org.nsoft.hse — HSE Plugin for iDempiere
 
-Modul **Health, Safety, and Environment (HSE)** terintegrasi untuk **iDempiere ERP**. Plugin ini dirancang bukan sekadar sebagai digitalisasi formulir manual, melainkan sebagai sistem pengendalian risiko keselamatan kerja, pemantauan aktivitas operasional, pelaporan kejadian, dan pengambilan keputusan manajemen berbasis data HSE secara *real-time*.
+**Health, Safety, and Environment (HSE)** terintegrasi pada **iDempiere ERP**. Plugin ini dirancang bukan sekadar sebagai digitalisasi formulir manual, melainkan sebagai sistem pengendalian risiko keselamatan kerja, pemantauan aktivitas operasional, pelaporan kejadian, dan pengambilan keputusan manajemen berbasis data HSE secara *real-time*.
 
 Seluruh aktivitas HSE saling terhubung dan memiliki referensi langsung ke transaksi bisnis atau operasional perusahaan (Order, Project, Request).
+
+Plugin juga dirancang untuk partisipasi seluruh karyawan untuk lingkungan kerja yang lebih aman melalui SEO(Safety Environment Observation) atau Safety Card, 
 
 ---
 
