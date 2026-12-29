@@ -82,6 +82,7 @@ public class HSESetup extends SvrProcess {
 		createWorkflows(tables);
 		createRoleProcess();
 		menuForRoleProcess();
+		configureApprovalWindow(tables.get("HSE_ApprovalMatrix"));
 		createDocBaseTypes();
 		createNumbering();
 		configureDocTypeColumns(tables);
@@ -655,6 +656,65 @@ public class HSESetup extends SvrProcess {
 		// nama menu versi lama: "Set Role QC Reviewer SEO"
 		DB.executeUpdateEx("UPDATE AD_Menu SET Name=? WHERE AD_Process_ID=?",
 				new Object[] { p.getName(), p.getAD_Process_ID() }, get_TrxName());
+	}
+
+	/**
+	 * Satukan pengaturan approval di window HSE Approval Matrix: tab kedua menampilkan role workflow
+	 * tenant (AD_WF_Responsible override) dan proses Set Role Workflow bisa dijalankan dari window.
+	 */
+	private void configureApprovalWindow(MTable matrix) {
+		int windowId = find("AD_Window", "Name=?", "HSE Approval Matrix");
+		int tableId = find("AD_Table", "TableName=?", "AD_WF_Responsible");
+		if (find("AD_Tab", "AD_Window_ID=? AND AD_Table_ID=?", windowId, tableId) <= 0) {
+			MTab tab = new MTab(new MWindow(getCtx(), windowId, get_TrxName()));
+			tab.setName("Workflow Role");
+			tab.setAD_Table_ID(tableId);
+			tab.setSeqNo(20);
+			tab.setTabLevel(0);
+			tab.setIsSingleRow(false);
+			tab.setEntityType(ENTITY);
+			// baris baru hanya lewat proses Set Role Workflow
+			tab.set_ValueOfColumn("IsInsertRecord", false);
+			StringBuilder names = new StringBuilder();
+			for (String[] r : Dictionary.ROLES)
+				names.append(names.length() == 0 ? "'" : ",'").append(r[1]).append('\'');
+			tab.setWhereClause("AD_WF_Responsible.Override_ID IN (SELECT s.AD_WF_Responsible_ID FROM AD_WF_Responsible s"
+					+ " WHERE s.AD_Client_ID=0 AND s.Name IN (" + names + "))");
+			tab.setOrderByClause("AD_WF_Responsible.Name");
+			tab.saveEx();
+			int seqNo = 0;
+			for (String name : new String[] { "AD_Client_ID", "Name", "AD_Role_ID", "IsActive" }) {
+				MField field = new MField(tab);
+				field.setColumn(MColumn.get(getCtx(), find("AD_Column", "AD_Table_ID=? AND ColumnName=?", tableId, name)));
+				field.setEntityType(ENTITY);
+				field.setIsReadOnly(name.equals("AD_Client_ID") || name.equals("Name"));
+				seqNo += 10;
+				field.setSeqNo(seqNo);
+				field.setSeqNoGrid(seqNo);
+				field.setIsDisplayedGrid(true);
+				field.saveEx();
+			}
+		}
+		// tombol proses di toolbar kedua tab
+		for (int tableOfTab : new int[] { matrix.getAD_Table_ID(), tableId })
+			processButton(find("AD_Tab", "AD_Window_ID=? AND AD_Table_ID=?", windowId, tableOfTab),
+					"HSE_SetWorkflowRole", "Set Role Workflow");
+	}
+
+	/** Proses sebagai tombol toolbar (Action W) pada satu tab. */
+	private void processButton(int tabId, String processValue, String name) {
+		int processId = processes.get(processValue);
+		if (find("AD_ToolBarButton", "AD_Tab_ID=? AND AD_Process_ID=?", tabId, processId) > 0)
+			return;
+		MToolBarButton button = new MToolBarButton(getCtx(), 0, get_TrxName());
+		button.setName(name);
+		button.setComponentName(processValue);
+		button.setAction("W");
+		button.setAD_Tab_ID(tabId);
+		button.setAD_Process_ID(processId);
+		button.setSeqNo(10);
+		button.setEntityType(ENTITY);
+		button.saveEx();
 	}
 
 	// ---------- tables & columns

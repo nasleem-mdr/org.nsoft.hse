@@ -141,7 +141,7 @@ HSE
 │   ├── Man Hours
 │   ├── *Generate Daily Man Hours
 │   ├── *Initialize Risk Matrix
-│   └── *Set Role Workflow
+│   └── *Set Role Workflow (juga dari window Approval Matrix)
 ├── Work Control          (Pengendalian Kerja)
 │   ├── Work Reference
 │   ├── HIRA
@@ -171,7 +171,26 @@ Dikelola dalam satu *window* **HSE Risk Setup**:
 - **Tab Risk Matrix:** Menampilkan sel milik level terpilih. Anda dapat mengganti *Risk Level* pada sel untuk memindahkannya (*catatan: perubahan manual akan tertimpa jika Generate Matrix dijalankan kembali*).
 
 ### Approval Matrix
-Mengatur pihak atau role yang berwenang menjalankan maupun menyetujui proses tertentu, seperti menangguhkan (*suspend*) *Permit to Work*, menutup laporan *Incident*, serta tindakan operasional lainnya.
+
+Window **HSE Approval Matrix** memuat dua pengaturan approval.
+
+**Tab Workflow Role** menentukan role tenant untuk HSE Officer, HSE Manager, HSE Authorized Person, dan HSE QC Reviewer. Inilah role yang menyetujui dokumen lewat workflow.
+
+- Pengisian pertama lewat proses **Set Role Workflow** (menu HSE, atau tombol proses di toolbar window). Setelah itu kolom *Role* bisa diubah langsung di tab.
+- Data disimpan di tabel core `AD_WF_Responsible` sebagai *override* per tenant (`Override_ID` menunjuk responsible System).
+- Dokumen tidak bisa diajukan bila role untuk tahapnya belum diatur.
+
+**Tab Approval Matrix** (`HSE_ApprovalMatrix`) hanya dipakai untuk dua hal:
+
+| Kegunaan | HSE Document | To Status | Permit Type |
+|---|---|---|---|
+| Membatasi approver per jenis permit (tahap HSE Review) | Permit | `SB` | wajib diisi |
+| Membatasi approver per jenis permit (tahap Authorized Person) | Permit | `RV` | wajib diisi |
+| Revalidasi permit (Suspended → Active) | Permit | `AC` | boleh kosong = semua jenis |
+
+- Pembatasan per jenis permit adalah syarat **tambahan**: user tetap harus memiliki role workflow, dan sedang login dengan role yang tercantum di matriks.
+- Revalidasi ditolak bila tidak ada baris yang cocok dengan role login.
+- *Suspend*, penutupan Incident, HIRA, JSA, dan CAPA **tidak** diatur oleh matriks.
 
 ---
 
