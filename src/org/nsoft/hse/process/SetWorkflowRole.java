@@ -36,7 +36,17 @@ public class SetWorkflowRole extends SvrProcess {
 		for (Map.Entry<String, Integer> entry : roles.entrySet())
 			save(entry.getKey(), entry.getValue());
 		CacheMgt.get().reset();
+		for (Map.Entry<String, Integer> entry : roles.entrySet())
+			addLog(entry.getKey() + " = " + describe(entry.getValue()));
 		return "Role workflow disimpan: " + roles.size();
+	}
+
+	/** "Nama Role (user1, user2)" untuk hasil proses. */
+	private String describe(int roleId) {
+		return DB.getSQLValueStringEx(get_TrxName(), "SELECT r.Name || ' (' || COALESCE((SELECT string_agg(u.Name, ', '"
+				+ " ORDER BY u.Name) FROM AD_User_Roles ur JOIN AD_User u ON (u.AD_User_ID=ur.AD_User_ID)"
+				+ " WHERE ur.AD_Role_ID=r.AD_Role_ID AND ur.IsActive='Y' AND u.IsActive='Y'), 'belum ada user') || ')'"
+				+ " FROM AD_Role r WHERE r.AD_Role_ID=?", roleId);
 	}
 
 	private void save(String name, int roleId) {

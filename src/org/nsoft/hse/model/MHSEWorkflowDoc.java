@@ -179,7 +179,7 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 			Step step = steps().get(i);
 			if (step.userColumn() == null)
 				check(roleOf(step.responsible()) > 0, "Role untuk '" + step.responsible()
-						+ "' belum diatur (menu HSE - Set Role Workflow)");
+						+ "' belum diatur (window HSE Approval Matrix, tombol Set Role Workflow)");
 		}
 		clearNote();
 		set("ApprovalStep", 0);

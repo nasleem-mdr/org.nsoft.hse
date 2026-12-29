@@ -270,6 +270,8 @@ final class Dictionary {
 			"AD_Table_ID|Table|fk|MR", "Record_ID|Record ID|i|MR", "DocumentNo|Document No|s30|IR",
 			"FromStatus|From Status|l:HSE_AllStatus|R", "ToStatus|To Status|l:HSE_AllStatus|MR", "StatusNote|Status Note|t|R",
 			"Created|Created|dt|R", "CreatedBy|Created By|ref:HSE_User|R"),
+		view("HSE_WorkflowRole_V", "HSE Workflow Role", "Name|Name|s60|I", "AD_Role_ID|Role|ref:HSE_Role",
+			"AuthorizedUsers|Authorized Users|s2000"),
 		view("HSE_KPI_V", "HSE Monthly KPI",
 			"DateDoc|Document Date|d|I", "IncidentCount|Incidents|n", "RecordableCount|Recordable|n", "LostTimeCount|LTI|n",
 			"NearMissCount|Near Miss|n", "SeoCount|SEO|n", "SeoReporterCount|SEO Reporters|n", "SeoClosedCount|SEO Closed|n",
@@ -324,6 +326,25 @@ final class Dictionary {
 		{ "HSE_PermitChange", "PTC" }, { "HSE_Incident", "INC" }, { "HSE_SEO", "SEO" }, { "HSE_CAPA", "CAPA" } };
 
 	static final String[] VIEWS = {
+		// satu baris per tenant per responsible HSE, termasuk yang belum dipetakan; role dipilih sama
+		// seperti MHSEWorkflowDoc.roleOf
+		"""
+		CREATE OR REPLACE VIEW HSE_WorkflowRole_V AS
+		SELECT CAST(ROW_NUMBER() OVER (ORDER BY c.AD_Client_ID, s.AD_WF_Responsible_ID) AS numeric(10)) AS HSE_WorkflowRole_V_ID,
+		  c.AD_Client_ID, CAST(0 AS numeric(10)) AS AD_Org_ID, CAST('Y' AS char(1)) AS IsActive,
+		  CAST(s.Name AS varchar(60)) AS Name, r.AD_Role_ID,
+		  CAST((SELECT string_agg(u.Name, ', ' ORDER BY u.Name) FROM AD_User_Roles ur
+		    JOIN AD_User u ON (u.AD_User_ID=ur.AD_User_ID)
+		    WHERE ur.AD_Role_ID=r.AD_Role_ID AND ur.IsActive='Y' AND u.IsActive='Y') AS varchar(2000)) AS AuthorizedUsers,
+		  -- kolom standar wajib ada: GridTab iDempiere selalu ikut men-SELECT-nya
+		  CAST(c.Created AS timestamp) AS Created, c.CreatedBy, CAST(c.Updated AS timestamp) AS Updated, c.UpdatedBy
+		FROM AD_Client c
+		CROSS JOIN AD_WF_Responsible s
+		LEFT JOIN AD_Role r ON (r.AD_Role_ID=(SELECT MAX(o.AD_Role_ID) FROM AD_WF_Responsible o
+		  WHERE o.Override_ID=s.AD_WF_Responsible_ID AND o.AD_Client_ID=c.AD_Client_ID AND o.IsActive='Y'))
+		WHERE c.AD_Client_ID>0 AND c.IsActive='Y' AND s.AD_Client_ID=0
+		  AND s.Name IN ('HSE Officer','HSE Manager','HSE Authorized Person','HSE QC Reviewer')
+		""",
 		"""
 		CREATE OR REPLACE VIEW HSE_KPI_V AS
 		WITH e AS (

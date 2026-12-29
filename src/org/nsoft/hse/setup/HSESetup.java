@@ -81,8 +81,8 @@ public class HSESetup extends SvrProcess {
 		configureSequenceDefaults();
 		createWorkflows(tables);
 		createRoleProcess();
-		menuForRoleProcess();
-		configureApprovalWindow(tables.get("HSE_ApprovalMatrix"));
+		removeRoleProcessMenu();
+		configureApprovalWindow(tables.get("HSE_WorkflowRole_V"), tables.get("HSE_ApprovalMatrix"));
 		createDocBaseTypes();
 		createNumbering();
 		configureDocTypeColumns(tables);
@@ -649,56 +649,54 @@ public class HSESetup extends SvrProcess {
 		}
 	}
 
-	private void menuForRoleProcess() {
-		MProcess p = new MProcess(getCtx(), processes.get("HSE_SetWorkflowRole"), get_TrxName());
-		int master = menuFolder("Setup/Master", find("AD_Menu", "Name='HSE' AND IsSummary='Y'"), 10);
-		menuItem("P", p.getName(), p.getAD_Process_ID(), master, 500);
-		// nama menu versi lama: "Set Role QC Reviewer SEO"
-		DB.executeUpdateEx("UPDATE AD_Menu SET Name=? WHERE AD_Process_ID=?",
-				new Object[] { p.getName(), p.getAD_Process_ID() }, get_TrxName());
+	/** Set Role Workflow hanya dijalankan dari window HSE Approval Matrix. */
+	private void removeRoleProcessMenu() {
+		int menuId = find("AD_Menu", "AD_Process_ID=?", processes.get("HSE_SetWorkflowRole"));
+		if (menuId > 0)
+			new MMenu(getCtx(), menuId, get_TrxName()).deleteEx(true);
 	}
 
 	/**
-	 * Satukan pengaturan approval di window HSE Approval Matrix: tab kedua menampilkan role workflow
-	 * tenant (AD_WF_Responsible override) dan proses Set Role Workflow bisa dijalankan dari window.
+	 * Window HSE Approval Matrix: tab utama Workflow Role (siapa yang berwenang), tab detail Approval
+	 * Matrix. Web UI iDempiere tidak menampilkan tab level 0 kedua, jadi matriks harus level 1.
 	 */
-	private void configureApprovalWindow(MTable matrix) {
+	private void configureApprovalWindow(MTable view, MTable matrix) {
 		int windowId = find("AD_Window", "Name=?", "HSE Approval Matrix");
-		int tableId = find("AD_Table", "TableName=?", "AD_WF_Responsible");
-		if (find("AD_Tab", "AD_Window_ID=? AND AD_Table_ID=?", windowId, tableId) <= 0) {
-			MTab tab = new MTab(new MWindow(getCtx(), windowId, get_TrxName()));
-			tab.setName("Workflow Role");
-			tab.setAD_Table_ID(tableId);
-			tab.setSeqNo(20);
-			tab.setTabLevel(0);
-			tab.setIsSingleRow(false);
-			tab.setEntityType(ENTITY);
-			// baris baru hanya lewat proses Set Role Workflow
-			tab.set_ValueOfColumn("IsInsertRecord", false);
-			StringBuilder names = new StringBuilder();
-			for (String[] r : Dictionary.ROLES)
-				names.append(names.length() == 0 ? "'" : ",'").append(r[1]).append('\'');
-			tab.setWhereClause("AD_WF_Responsible.Override_ID IN (SELECT s.AD_WF_Responsible_ID FROM AD_WF_Responsible s"
-					+ " WHERE s.AD_Client_ID=0 AND s.Name IN (" + names + "))");
-			tab.setOrderByClause("AD_WF_Responsible.Name");
-			tab.saveEx();
-			int seqNo = 0;
-			for (String name : new String[] { "AD_Client_ID", "Name", "AD_Role_ID", "IsActive" }) {
-				MField field = new MField(tab);
-				field.setColumn(MColumn.get(getCtx(), find("AD_Column", "AD_Table_ID=? AND ColumnName=?", tableId, name)));
-				field.setEntityType(ENTITY);
-				field.setIsReadOnly(name.equals("AD_Client_ID") || name.equals("Name"));
-				seqNo += 10;
-				field.setSeqNo(seqNo);
-				field.setSeqNoGrid(seqNo);
-				field.setIsDisplayedGrid(true);
-				field.saveEx();
-			}
-		}
-		// tombol proses di toolbar kedua tab
-		for (int tableOfTab : new int[] { matrix.getAD_Table_ID(), tableId })
-			processButton(find("AD_Tab", "AD_Window_ID=? AND AD_Table_ID=?", windowId, tableOfTab),
-					"HSE_SetWorkflowRole", "Set Role Workflow");
+		removeTab(windowId, "AD_WF_Responsible"); // tab versi sebelumnya
+
+		MTab detail = new MTab(getCtx(), find("AD_Tab", "AD_Window_ID=? AND AD_Table_ID=?", windowId,
+				matrix.getAD_Table_ID()), get_TrxName());
+		detail.setSeqNo(20);
+		detail.setTabLevel(1);
+		detail.setIsSingleRow(false);
+		// semua baris matriks milik tenant yang sama dengan header
+		detail.setAD_Column_ID(columnId(matrix, "AD_Client_ID"));
+		detail.setParent_Column_ID(columnId(view, "AD_Client_ID"));
+		detail.saveEx();
+
+		createTab(new MWindow(getCtx(), windowId, get_TrxName()),
+				new Dictionary.Tab("HSE_WorkflowRole_V", "Workflow Role", 0), view, 10, true);
+		int tabId = find("AD_Tab", "AD_Window_ID=? AND AD_Table_ID=?", windowId, view.getAD_Table_ID());
+		DB.executeUpdateEx("UPDATE AD_Tab SET IsSingleRow='N', IsInsertRecord='N', OrderByClause='HSE_WorkflowRole_V.Name'"
+				+ " WHERE AD_Tab_ID=?", new Object[] { tabId }, get_TrxName());
+		for (String column : new String[] { "AD_Org_ID", "IsActive" })
+			DB.executeUpdateEx("UPDATE AD_Field SET IsDisplayed='N', IsDisplayedGrid='N' WHERE AD_Tab_ID=? AND AD_Column_ID=?",
+					new Object[] { tabId, columnId(view, column) }, get_TrxName());
+		DB.executeUpdateEx("UPDATE AD_Field SET ColumnSpan=5, NumLines=3 WHERE AD_Tab_ID=? AND AD_Column_ID=?",
+				new Object[] { tabId, columnId(view, "AuthorizedUsers") }, get_TrxName());
+		processButton(tabId, "HSE_SetWorkflowRole", "Set Role Workflow");
+	}
+
+	private void removeTab(int windowId, String tableName) {
+		int tabId = find("AD_Tab", "AD_Window_ID=? AND AD_Table_ID=?", windowId,
+				find("AD_Table", "TableName=?", tableName));
+		if (tabId <= 0)
+			return;
+		DB.executeUpdateEx("DELETE FROM AD_ToolBarButton WHERE AD_Tab_ID=?", new Object[] { tabId }, get_TrxName());
+		MTab tab = new MTab(getCtx(), tabId, get_TrxName());
+		for (MField field : tab.getFields(true, get_TrxName()))
+			field.deleteEx(true);
+		tab.deleteEx(true);
 	}
 
 	/** Proses sebagai tombol toolbar (Action W) pada satu tab. */

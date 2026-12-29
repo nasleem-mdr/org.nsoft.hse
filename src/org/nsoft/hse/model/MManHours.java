@@ -104,7 +104,7 @@ public class MManHours extends MHSE {
 				+ " JOIN AD_WF_Responsible s ON (s.AD_WF_Responsible_ID=o.Override_ID)"
 				+ " WHERE s.Name='HSE Officer' AND s.AD_Client_ID=0 AND o.AD_Client_ID=? AND o.IsActive='Y'",
 				getAD_Client_ID());
-		check(role > 0, "Role HSE Officer belum diatur (menu HSE - Set Role Workflow)");
+		check(role > 0, "Role HSE Officer belum diatur (window HSE Approval Matrix, tombol Set Role Workflow)");
 		check(count("SELECT COUNT(*) FROM AD_User_Roles WHERE AD_User_ID=? AND AD_Role_ID=? AND IsActive='Y'",
 				Env.getAD_User_ID(getCtx()), role) > 0, "Hanya HSE Officer yang dapat mereview Man Hours");
 	}

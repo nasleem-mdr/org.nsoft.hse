@@ -140,8 +140,7 @@ HSE
 │   ├── Man Hours Standard
 │   ├── Man Hours
 │   ├── *Generate Daily Man Hours
-│   ├── *Initialize Risk Matrix
-│   └── *Set Role Workflow (juga dari window Approval Matrix)
+│   └── *Initialize Risk Matrix
 ├── Work Control          (Pengendalian Kerja)
 │   ├── Work Reference
 │   ├── HIRA
@@ -172,13 +171,63 @@ Dikelola dalam satu *window* **HSE Risk Setup**:
 
 ### Approval Matrix
 
-Window **HSE Approval Matrix** memuat dua pengaturan approval.
+Window **HSE Approval Matrix** memuat tab utama **Workflow Role** dan tab detail **Approval Matrix**.
 
-**Tab Workflow Role** menentukan role tenant untuk HSE Officer, HSE Manager, HSE Authorized Person, dan HSE QC Reviewer. Inilah role yang menyetujui dokumen lewat workflow.
+**Tab Workflow Role** (hanya baca) menampilkan siapa yang berwenang menyetujui dokumen:
 
-- Pengisian pertama lewat proses **Set Role Workflow** (menu HSE, atau tombol proses di toolbar window). Setelah itu kolom *Role* bisa diubah langsung di tab.
-- Data disimpan di tabel core `AD_WF_Responsible` sebagai *override* per tenant (`Override_ID` menunjuk responsible System).
-- Dokumen tidak bisa diajukan bila role untuk tahapnya belum diatur.
+| Kolom | Isi |
+|---|---|
+| Name | Responsible: HSE Officer, HSE Manager, HSE Authorized Person, HSE QC Reviewer |
+| Role | Role tenant yang dipetakan (kosong = belum diatur) |
+| Authorized Users | User aktif yang memiliki role tersebut |
+
+#### Peran pada Set Role Workflow
+
+| Peran | Fungsi | Contoh jabatan |
+|---|---|---|
+| **HSE Officer** | Pemeriksa teknis pertama atas dokumen HSE | Safety Officer, HSE Staff |
+| **HSE Manager** | Persetujuan tingkat manajemen untuk HIRA dan penutupan Incident | Manajer HSE |
+| **HSE Authorized Person** | Pemberi izin kerja: persetujuan akhir Permit to Work dan Permit Change | Area Owner, Site Manager, Supervisor berwenang |
+| **HSE QC Reviewer** | Pemeriksa mutu laporan SEO sebelum diteruskan ke PIC | QC / Koordinator SEO |
+
+Kolom *Contoh jabatan* hanya saran; pemetaan role mengikuti struktur organisasi tenant.
+
+| Dokumen | Tahap 1 | Tahap 2 |
+|---|---|---|
+| Work Reference | HSE Officer | – |
+| HIRA | HSE Officer | HSE Manager |
+| JSA | HSE Officer | – |
+| Permit to Work | HSE Officer | HSE Authorized Person |
+| Permit Change | HSE Officer | HSE Authorized Person |
+| Incident (penutupan) | HSE Manager | – |
+| CAPA (verifikasi) | HSE Officer | – |
+| SEO | HSE QC Reviewer | PIC pada dokumen (dilewati untuk *Positive Observation*) |
+
+Selain approval workflow, hanya **HSE Officer** yang dapat mereview Man Hours, termasuk mengubah atau menghapus data yang sudah direview.
+
+**PIC** pada SEO bukan role yang dipetakan di sini. Approver-nya adalah user yang diisi pada dokumen.
+
+**Pemisahan tugas** yang diperiksa sistem:
+
+- Pembuat Work Reference, HIRA, JSA, atau Permit Change tidak boleh menyetujui dokumennya sendiri.
+- Pembuat atau *Requester* Permit to Work tidak boleh menyetujui permit tersebut.
+- Pelapor Incident tidak boleh menyetujui penutupannya.
+- PIC CAPA tidak boleh memverifikasi tindakannya sendiri.
+
+Sistem **tidak** mencegah satu user menyetujui dua tahap pada dokumen yang sama bila ia memiliki kedua role. Bila kedua tahap harus dilakukan orang berbeda, berikan kedua role kepada user yang berbeda.
+
+#### Setup "Set Role Workflow"
+
+Lakukan sekali per tenant setelah **HSE_Setup**, dan setiap kali pemetaan role berubah.
+
+1. Siapkan role tenant (window **Role**), lalu berikan role itu kepada user yang berwenang (tab *User Assignment*).
+2. Login di tenant (bukan System) dengan role yang punya akses ke proses *HSE - Set Role Workflow*.
+3. Buka **HSE → Setup/Master → HSE Approval Matrix**.
+4. Di tab **Workflow Role**, klik tombol **Set Role Workflow** di toolbar.
+5. Pilih role untuk tiap responsible lalu klik OK. Parameter yang dikosongkan tidak mengubah pemetaan lama.
+6. Hasil proses menampilkan role dan user tiap responsible yang diisi. Tekan *Refresh* bila grid belum berubah.
+
+Pemetaan disimpan di `AD_WF_Responsible` sebagai *override* per tenant (`Override_ID` menunjuk responsible System), dibaca lewat view `HSE_WorkflowRole_V`. Dokumen tidak bisa diajukan bila role untuk tahapnya belum diatur.
 
 **Tab Approval Matrix** (`HSE_ApprovalMatrix`) hanya dipakai untuk dua hal:
 
@@ -196,7 +245,7 @@ Window **HSE Approval Matrix** memuat dua pengaturan approval.
 
 ### HSE Incident & Recordable Case
 
-Modul ini menangani pelaporan hingga investigasi kejadian. Proses dijalankan di *window* **HSE Incident** iDempiere (belum tersedia di FlowPiere). Pastikan role **HSE Manager** dan **HSE Officer** sudah dipetakan lewat menu **HSE → Set Role Workflow**.
+Modul ini menangani pelaporan hingga investigasi kejadian. Proses dijalankan di *window* **HSE Incident** iDempiere (belum tersedia di FlowPiere). Pastikan role **HSE Manager** dan **HSE Officer** sudah dipetakan lewat window **HSE Approval Matrix** (lihat [Setup "Set Role Workflow"](#setup-set-role-workflow)).
 
 #### Alur Status Incident
 ```text
