@@ -1,4 +1,4 @@
-# org.nsoft.hse — HSE Plugin for iDempiere
+# HSE Plugin for iDempiere
 
 **Health, Safety, and Environment (HSE)** terintegrasi pada **iDempiere ERP**. Plugin ini dirancang bukan sekadar sebagai digitalisasi formulir manual, melainkan sebagai sistem pengendalian risiko keselamatan kerja, pemantauan aktivitas operasional, pelaporan kejadian, dan pengambilan keputusan manajemen berbasis data HSE secara *real-time*.
 
@@ -138,13 +138,15 @@ HSE
 ├── Setup/Master
 │   ├── Risk Matrix
 │   ├── Approval Matrix
+│   ├── Weather Location
 │   ├── Checklist Template
 │   ├── Equipment Template
 │   ├── Equipment
 │   ├── Man Hours Standard
 │   ├── Man Hours
-│   ├── *Generate Daily Man Hours
+│   ├── *Generate Daily Man Hours(Proses bisa didaftarkan pada Scheduler belum terintegrasi dengan Data Absensi Karyawan)
 │   └── *Initialize Risk Matrix
+│   └── *Fetch data cuaca dari BMKG (Proses ini sebaiknya didaftarkan pada Scheduler)
 ├── Work Control          (Pengendalian Kerja)
 │   ├── Work Reference
 │   ├── HIRA
