@@ -70,6 +70,8 @@ public class HSESetup extends SvrProcess {
 		retireColumn("HSE_Permit", "Equipment"); // diganti tab Equipment
 		movePersonnelText();
 		retireColumn("HSE_Permit", "Personnel"); // diganti tab Personil
+		retireJsaScoring(tables.get("HSE_JSALine"));
+		retireColumn("HSE_SEO", "PIC_ID"); // diganti PIC Role
 		filterCertificateLookup(tables);
 		keepEditableAfterComplete();
 		restrictIncidentPermit(tables.get("HSE_Incident"));
@@ -108,6 +110,40 @@ public class HSESetup extends SvrProcess {
 		seedRiskLevels();
 		return "Setup HSE selesai: " + tables.size() + " tabel, " + Dictionary.WINDOWS.size() + " window."
 				+ " Logout lalu login kembali.";
+	}
+
+	/**
+	 * JSA memilih level risiko langsung. Kolom skor lama dinonaktifkan; NOT NULL-nya (juga Hazard,
+	 * yang kosong pada langkah dari template) dilepas agar baris baru bisa disimpan. Data lama tetap ada.
+	 */
+	private void retireJsaScoring(MTable table) throws SQLException {
+		for (String column : new String[] { "Likelihood", "Severity", "ResidualLikelihood", "ResidualSeverity",
+				"Hazard" }) {
+			int id = columnId(table, column);
+			if (id <= 0) // instalasi baru
+				continue;
+			DB.executeUpdateEx("UPDATE AD_Column SET IsMandatory='N' WHERE AD_Column_ID=?",
+					new Object[] { id }, get_TrxName());
+			executeRaw("ALTER TABLE HSE_JSALine ALTER COLUMN " + column + " DROP NOT NULL");
+			if (!column.equals("Hazard"))
+				retireColumn("HSE_JSALine", column);
+		}
+		// JSA hanya mengenal Low, Medium, High
+		for (String column : new String[] { "InitialRisk", "ResidualRisk" })
+			DB.executeUpdateEx("UPDATE HSE_JSALine SET " + column + "='H' WHERE " + column + "='E'", get_TrxName());
+	}
+
+	/** Level risiko JSA diisi user; pilihan residual mengikuti level awal. */
+	private void configureJsaRisk(MTable table) {
+		for (String column : new String[] { "InitialRisk", "ResidualRisk" }) {
+			int id = columnId(table, column);
+			DB.executeUpdateEx("UPDATE AD_Column SET AD_Reference_Value_ID=?, IsUpdateable='Y' WHERE AD_Column_ID=?",
+					new Object[] { references.get("HSE_JsaRisk"), id }, get_TrxName());
+			DB.executeUpdateEx("UPDATE AD_Field SET IsReadOnly='N' WHERE AD_Column_ID=?",
+					new Object[] { id }, get_TrxName());
+		}
+		columnRule(table, "ResidualRisk", "HSE_JSA_ResidualRisk",
+				"(AD_Ref_List.Value='L' OR (AD_Ref_List.Value='M' AND '@InitialRisk@'='H'))");
 	}
 
 	/** Incident hanya boleh merujuk permit yang sudah disetujui. */
@@ -259,18 +295,20 @@ public class HSESetup extends SvrProcess {
 				+ " AND (@HSE_WorkReference_ID:0@=0 OR HSE_JSA.HSE_WorkReference_ID=@HSE_WorkReference_ID:0@)"
 				+ " AND EXISTS (SELECT 1 FROM HSE_WorkReference w"
 				+ " WHERE w.HSE_WorkReference_ID=HSE_JSA.HSE_WorkReference_ID AND w.HSEStatus='AP')");
+		configureJsaRisk(tables.get("HSE_JSALine"));
+		columnRule(tables.get("HSE_SEO"), "PIC_Role_ID", "HSE_Role_Tenant",
+				"AD_Role.IsActive='Y' AND AD_Role.AD_Client_ID=@#AD_Client_ID@");
 		placeField("HSE Permit to Work", permit, "HSE_JSA_ID", 135, 4);
 		placeField("HSE Incident", tables.get("HSE_Incident"), "HSE_JSA_ID", 75, 4);
 		arrange(tables.get("HSE_JSA"), "AD_Client_ID:1:2", "AD_Org_ID:4:2", "DocumentNo:1:2", "DateDoc:4:2",
-				"Name:1:5", "HSE_WorkReference_ID:1:2", "WorkSupervisor_ID:4:2", "WorkLocation:1:5",
+				"Name:1:5", "PermitType:1:2", "HSE_WorkReference_ID:1:2", "WorkSupervisor_ID:4:2", "WorkLocation:1:5",
 				"Description:1:5", "PPE:1:5", "EmergencyPlan:1:5", "HSEStatus:1:2", "DocStatus:4:2",
 				"ApprovedBy_ID:1:2", "DateApproved:4:2", "ClosedBy_ID:1:2", "DateClosed:4:2", "StatusNote:1:5",
 				"DocAction:1:2", "IsActive:4:2", "ApprovalStep:1:2", "IsApproved:4:2", "Processed:1:2");
 		arrange(tables.get("HSE_JSALine"), "AD_Client_ID:1:2", "AD_Org_ID:4:2", "HSE_JSA_ID:1:2", "SeqNo:4:2",
-				"WorkStep:1:5", "Hazard:1:5", "Consequence:1:5", "ExistingControl:1:5", "Likelihood:1:2",
-				"Severity:4:2", "InitialRisk:1:2", "ControlMeasure:1:5", "ControlType:1:2", "PIC_ID:4:2",
-				"DueDate:1:2", "ResidualLikelihood:1:2", "ResidualSeverity:4:2", "ResidualRisk:1:2",
-				"IsResidualAcceptable:4:2", "IsActive:1:2");
+				"WorkStep:1:5", "Hazard:1:5", "Consequence:1:5", "ExistingControl:1:5", "InitialRisk:1:2",
+				"ControlMeasure:1:5", "ControlType:1:2", "ResidualRisk:4:2", "PIC_ID:1:2", "DueDate:4:2",
+				"IsMandatory:2:2", "IsResidualAcceptable:5:2", "IsActive:2:2");
 	}
 
 	/** Tiap item "Kolom:XPosition:ColumnSpan", urutan item = urutan field di window JSA. */

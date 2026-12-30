@@ -798,28 +798,28 @@ public class X_HSE_SEO extends PO implements I_HSE_SEO, I_Persistent
 	}
 
 	@Deprecated(since="13") // use better methods with cache
-	public org.compiere.model.I_AD_User getPIC() throws RuntimeException
+	public org.compiere.model.I_AD_Role getPIC_Role() throws RuntimeException
 	{
-		return (org.compiere.model.I_AD_User)MTable.get(getCtx(), org.compiere.model.I_AD_User.Table_ID)
-			.getPO(getPIC_ID(), get_TrxName());
+		return (org.compiere.model.I_AD_Role)MTable.get(getCtx(), org.compiere.model.I_AD_Role.Table_ID)
+			.getPO(getPIC_Role_ID(), get_TrxName());
 	}
 
-	/** Set PIC.
-		@param PIC_ID PIC
+	/** Set PIC Role.
+		@param PIC_Role_ID PIC Role
 	*/
-	public void setPIC_ID (int PIC_ID)
+	public void setPIC_Role_ID (int PIC_Role_ID)
 	{
-		if (PIC_ID < 1)
-			set_Value (COLUMNNAME_PIC_ID, null);
+		if (PIC_Role_ID < 1)
+			set_Value (COLUMNNAME_PIC_Role_ID, null);
 		else
-			set_Value (COLUMNNAME_PIC_ID, Integer.valueOf(PIC_ID));
+			set_Value (COLUMNNAME_PIC_Role_ID, Integer.valueOf(PIC_Role_ID));
 	}
 
-	/** Get PIC.
-		@return PIC	  */
-	public int getPIC_ID()
+	/** Get PIC Role.
+		@return PIC Role	  */
+	public int getPIC_Role_ID()
 	{
-		Integer ii = (Integer)get_Value(COLUMNNAME_PIC_ID);
+		Integer ii = (Integer)get_Value(COLUMNNAME_PIC_Role_ID);
 		if (ii == null)
 			 return 0;
 		return ii.intValue();

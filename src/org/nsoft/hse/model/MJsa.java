@@ -1,6 +1,7 @@
 package org.nsoft.hse.model;
 
 import java.sql.ResultSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
@@ -46,6 +47,50 @@ public class MJsa extends MHSEWorkflowDoc {
 			set("WorkLocation", data.workLocation());
 	}
 
+	@Override
+	protected boolean afterSave(boolean newRecord, boolean success) {
+		success = super.afterSave(newRecord, success);
+		if (success && status().equals("DR") && (newRecord || is_ValueChanged("PermitType")))
+			loadTemplateSteps();
+		return success;
+	}
+
+	/**
+	 * Langkah kerja diambil dari Checklist Template sesuai Permit Type. Saat Permit Type diganti,
+	 * baris yang belum dilengkapi user dibuang; baris yang sudah diisi dipertahankan.
+	 */
+	private void loadTemplateSteps() {
+		List<String> steps = new ArrayList<>();
+		int seqNo = 0;
+		for (PO po : new Query(getCtx(), "HSE_JSALine", "HSE_JSA_ID=?", get_TrxName())
+				.setParameters(get_ID()).list()) {
+			MJsaLine line = (MJsaLine) po;
+			if (line.isUntouched())
+				line.deleteEx(true);
+			else {
+				steps.add(line.str("WorkStep"));
+				seqNo = Math.max(seqNo, line.num("SeqNo"));
+			}
+		}
+		List<List<Object>> rows = DB.getSQLArrayObjectsEx(get_TrxName(),
+				"SELECT Name, IsMandatory FROM HSE_ChecklistTemplate WHERE IsActive='Y' AND AD_Client_ID=?"
+				+ " AND AD_Org_ID IN (0,?) AND PermitType=? ORDER BY SeqNo",
+				getAD_Client_ID(), getAD_Org_ID(), str("PermitType"));
+		if (rows == null)
+			return;
+		for (List<Object> row : rows) {
+			if (steps.contains(row.get(0).toString().trim()))
+				continue;
+			MJsaLine line = new MJsaLine(getCtx(), 0, get_TrxName());
+			line.setAD_Org_ID(getAD_Org_ID());
+			line.set("HSE_JSA_ID", get_ID());
+			line.set("SeqNo", seqNo += 10);
+			line.set("WorkStep", row.get(0));
+			line.set("IsMandatory", "Y".equals(row.get(1).toString()));
+			line.saveEx();
+		}
+	}
+
 	/** JSA final: samakan checklist PTW Draft yang sudah memakai JSA ini. */
 	@Override
 	protected void afterComplete() {
@@ -58,6 +103,8 @@ public class MJsa extends MHSEWorkflowDoc {
 		String from = "SELECT COUNT(*) FROM HSE_JSALine WHERE HSE_JSA_ID=? AND IsActive='Y'";
 		if (count(from, get_ID()) == 0)
 			return "JSA belum punya langkah kerja";
+		if (count(from + " AND (Hazard IS NULL OR TRIM(Hazard)='' OR InitialRisk IS NULL)", get_ID()) > 0)
+			return "Masih ada langkah tanpa Hazard atau Initial Risk";
 		if (count(from + " AND IsResidualAcceptable='N'", get_ID()) > 0)
 			return "Masih ada risiko residual yang tidak dapat diterima";
 		return count("SELECT COUNT(*) FROM HSE_WorkReference WHERE HSE_WorkReference_ID=? AND HSEStatus='AP'",

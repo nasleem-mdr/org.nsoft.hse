@@ -32,7 +32,7 @@ public interface I_HSE_CAPAAction
     /** TableName=HSE_CAPAAction */
     public static final String Table_Name = "HSE_CAPAAction";
 
-    /** AD_Table_ID=1000027 */
+    /** AD_Table_ID=1000025 */
     public static final int Table_ID = MTable.getTable_ID(Table_Name);
 
     KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);

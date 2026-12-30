@@ -42,15 +42,12 @@ public class X_HSE_JSALine extends PO implements I_HSE_JSALine, I_Persistent
         {
 			setHSE_JSALine_ID (0);
 			setHSE_JSA_ID (0);
-			setHazard (null);
+			setIsMandatory (false);
+// N
 			setIsResidualAcceptable (false);
 // N
-			setLikelihood (0);
-			setResidualLikelihood (0);
-			setResidualSeverity (0);
 			setSeqNo (0);
 // @SQL=SELECT COALESCE(MAX(SeqNo),0)+1 AS DefaultValue FROM HSE_JSALine WHERE HSE_JSA_ID=@HSE_JSA_ID@
-			setSeverity (0);
 			setWorkStep (null);
         } */
     }
@@ -63,15 +60,12 @@ public class X_HSE_JSALine extends PO implements I_HSE_JSALine, I_Persistent
         {
 			setHSE_JSALine_ID (0);
 			setHSE_JSA_ID (0);
-			setHazard (null);
+			setIsMandatory (false);
+// N
 			setIsResidualAcceptable (false);
 // N
-			setLikelihood (0);
-			setResidualLikelihood (0);
-			setResidualSeverity (0);
 			setSeqNo (0);
 // @SQL=SELECT COALESCE(MAX(SeqNo),0)+1 AS DefaultValue FROM HSE_JSALine WHERE HSE_JSA_ID=@HSE_JSA_ID@
-			setSeverity (0);
 			setWorkStep (null);
         } */
     }
@@ -84,15 +78,12 @@ public class X_HSE_JSALine extends PO implements I_HSE_JSALine, I_Persistent
         {
 			setHSE_JSALine_ID (0);
 			setHSE_JSA_ID (0);
-			setHazard (null);
+			setIsMandatory (false);
+// N
 			setIsResidualAcceptable (false);
 // N
-			setLikelihood (0);
-			setResidualLikelihood (0);
-			setResidualSeverity (0);
 			setSeqNo (0);
 // @SQL=SELECT COALESCE(MAX(SeqNo),0)+1 AS DefaultValue FROM HSE_JSALine WHERE HSE_JSA_ID=@HSE_JSA_ID@
-			setSeverity (0);
 			setWorkStep (null);
         } */
     }
@@ -105,15 +96,12 @@ public class X_HSE_JSALine extends PO implements I_HSE_JSALine, I_Persistent
         {
 			setHSE_JSALine_ID (0);
 			setHSE_JSA_ID (0);
-			setHazard (null);
+			setIsMandatory (false);
+// N
 			setIsResidualAcceptable (false);
 // N
-			setLikelihood (0);
-			setResidualLikelihood (0);
-			setResidualSeverity (0);
 			setSeqNo (0);
 // @SQL=SELECT COALESCE(MAX(SeqNo),0)+1 AS DefaultValue FROM HSE_JSALine WHERE HSE_JSA_ID=@HSE_JSA_ID@
-			setSeverity (0);
 			setWorkStep (null);
         } */
     }
@@ -312,8 +300,6 @@ public class X_HSE_JSALine extends PO implements I_HSE_JSALine, I_Persistent
 		return (String)get_Value(COLUMNNAME_Hazard);
 	}
 
-	/** Extreme = E */
-	public static final String INITIALRISK_Extreme = "E";
 	/** High = H */
 	public static final String INITIALRISK_High = "H";
 	/** Low = L */
@@ -336,6 +322,29 @@ public class X_HSE_JSALine extends PO implements I_HSE_JSALine, I_Persistent
 		return (String)get_Value(COLUMNNAME_InitialRisk);
 	}
 
+	/** Set Mandatory.
+		@param IsMandatory Data entry is required in this column
+	*/
+	public void setIsMandatory (boolean IsMandatory)
+	{
+		set_Value (COLUMNNAME_IsMandatory, Boolean.valueOf(IsMandatory));
+	}
+
+	/** Get Mandatory.
+		@return Data entry is required in this column
+	  */
+	public boolean isMandatory()
+	{
+		Object oo = get_Value(COLUMNNAME_IsMandatory);
+		if (oo != null)
+		{
+			 if (oo instanceof Boolean)
+				 return ((Boolean)oo).booleanValue();
+			return "Y".equals(oo);
+		}
+		return false;
+	}
+
 	/** Set Residual Acceptable.
 		@param IsResidualAcceptable Residual Acceptable
 	*/
@@ -356,24 +365,6 @@ public class X_HSE_JSALine extends PO implements I_HSE_JSALine, I_Persistent
 			return "Y".equals(oo);
 		}
 		return false;
-	}
-
-	/** Set Likelihood.
-		@param Likelihood Likelihood
-	*/
-	public void setLikelihood (int Likelihood)
-	{
-		set_Value (COLUMNNAME_Likelihood, Integer.valueOf(Likelihood));
-	}
-
-	/** Get Likelihood.
-		@return Likelihood	  */
-	public int getLikelihood()
-	{
-		Integer ii = (Integer)get_Value(COLUMNNAME_Likelihood);
-		if (ii == null)
-			 return 0;
-		return ii.intValue();
 	}
 
 	@Deprecated(since="13") // use better methods with cache
@@ -404,26 +395,6 @@ public class X_HSE_JSALine extends PO implements I_HSE_JSALine, I_Persistent
 		return ii.intValue();
 	}
 
-	/** Set Residual Likelihood.
-		@param ResidualLikelihood Residual Likelihood
-	*/
-	public void setResidualLikelihood (int ResidualLikelihood)
-	{
-		set_Value (COLUMNNAME_ResidualLikelihood, Integer.valueOf(ResidualLikelihood));
-	}
-
-	/** Get Residual Likelihood.
-		@return Residual Likelihood	  */
-	public int getResidualLikelihood()
-	{
-		Integer ii = (Integer)get_Value(COLUMNNAME_ResidualLikelihood);
-		if (ii == null)
-			 return 0;
-		return ii.intValue();
-	}
-
-	/** Extreme = E */
-	public static final String RESIDUALRISK_Extreme = "E";
 	/** High = H */
 	public static final String RESIDUALRISK_High = "H";
 	/** Low = L */
@@ -446,24 +417,6 @@ public class X_HSE_JSALine extends PO implements I_HSE_JSALine, I_Persistent
 		return (String)get_Value(COLUMNNAME_ResidualRisk);
 	}
 
-	/** Set Residual Severity.
-		@param ResidualSeverity Residual Severity
-	*/
-	public void setResidualSeverity (int ResidualSeverity)
-	{
-		set_Value (COLUMNNAME_ResidualSeverity, Integer.valueOf(ResidualSeverity));
-	}
-
-	/** Get Residual Severity.
-		@return Residual Severity	  */
-	public int getResidualSeverity()
-	{
-		Integer ii = (Integer)get_Value(COLUMNNAME_ResidualSeverity);
-		if (ii == null)
-			 return 0;
-		return ii.intValue();
-	}
-
 	/** Set Sequence.
 		@param SeqNo Method of ordering records; lowest number comes first
 	*/
@@ -478,24 +431,6 @@ public class X_HSE_JSALine extends PO implements I_HSE_JSALine, I_Persistent
 	public int getSeqNo()
 	{
 		Integer ii = (Integer)get_Value(COLUMNNAME_SeqNo);
-		if (ii == null)
-			 return 0;
-		return ii.intValue();
-	}
-
-	/** Set Severity.
-		@param Severity Severity
-	*/
-	public void setSeverity (int Severity)
-	{
-		set_Value (COLUMNNAME_Severity, Integer.valueOf(Severity));
-	}
-
-	/** Get Severity.
-		@return Severity	  */
-	public int getSeverity()
-	{
-		Integer ii = (Integer)get_Value(COLUMNNAME_Severity);
 		if (ii == null)
 			 return 0;
 		return ii.intValue();

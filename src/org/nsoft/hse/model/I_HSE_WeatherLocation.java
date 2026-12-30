@@ -32,7 +32,7 @@ public interface I_HSE_WeatherLocation
     /** TableName=HSE_WeatherLocation */
     public static final String Table_Name = "HSE_WeatherLocation";
 
-    /** AD_Table_ID=1000049 */
+    /** AD_Table_ID=1000047 */
     public static final int Table_ID = MTable.getTable_ID(Table_Name);
 
     KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);

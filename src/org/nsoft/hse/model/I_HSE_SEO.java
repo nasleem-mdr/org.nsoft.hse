@@ -32,7 +32,7 @@ public interface I_HSE_SEO
     /** TableName=HSE_SEO */
     public static final String Table_Name = "HSE_SEO";
 
-    /** AD_Table_ID=1000025 */
+    /** AD_Table_ID=1000023 */
     public static final int Table_ID = MTable.getTable_ID(Table_Name);
 
     KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);
@@ -389,17 +389,17 @@ public interface I_HSE_SEO
 	@Deprecated(since="13") // use better methods with cache
 	public org.compiere.model.I_AD_User getObservedPerson() throws RuntimeException;
 
-    /** Column name PIC_ID */
-    public static final String COLUMNNAME_PIC_ID = "PIC_ID";
+    /** Column name PIC_Role_ID */
+    public static final String COLUMNNAME_PIC_Role_ID = "PIC_Role_ID";
 
-	/** Set PIC	  */
-	public void setPIC_ID (int PIC_ID);
+	/** Set PIC Role	  */
+	public void setPIC_Role_ID (int PIC_Role_ID);
 
-	/** Get PIC	  */
-	public int getPIC_ID();
+	/** Get PIC Role	  */
+	public int getPIC_Role_ID();
 
 	@Deprecated(since="13") // use better methods with cache
-	public org.compiere.model.I_AD_User getPIC() throws RuntimeException;
+	public org.compiere.model.I_AD_Role getPIC_Role() throws RuntimeException;
 
     /** Column name Processed */
     public static final String COLUMNNAME_Processed = "Processed";

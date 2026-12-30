@@ -19,7 +19,7 @@ public class MSeo extends MHSEWorkflowDoc {
 	/** Review QC, lalu PIC. Positive Observation cukup QC. */
 	@Override
 	public List<Step> steps() {
-		return List.of(new Step("HSE QC Reviewer", "RV", null), new Step("HSE PIC", "AS", "PIC_ID"));
+		return List.of(new Step("HSE QC Reviewer", "RV", null), new Step("HSE PIC", "AS", "PIC_Role_ID"));
 	}
 	@Override protected int requiredSteps() { return isPositive() ? 1 : 2; }
 	@Override protected String initialStatus() { return "SB"; }
@@ -33,7 +33,7 @@ public class MSeo extends MHSEWorkflowDoc {
 	protected Set<String> editableAfterSubmit() {
 		// QC boleh memperbaiki PIC sebelum menyetujui
 		return status().equals("RV") && num("ApprovalStep") == 0
-				? Set.of("PIC_ID", "DueDate", "ObservedPerson_ID", "CreateCAPA", "CreateIncident")
+				? Set.of("PIC_Role_ID", "DueDate", "ObservedPerson_ID", "CreateCAPA", "CreateIncident")
 				: Set.of("ActionTaken", "CreateCAPA", "CreateIncident");
 	}
 
@@ -51,9 +51,11 @@ public class MSeo extends MHSEWorkflowDoc {
 	private void checkPic() {
 		if (isPositive())
 			return;
-		require("PIC_ID", "PIC");
-		check(count("SELECT COUNT(*) FROM AD_User WHERE AD_User_ID=? AND AD_Client_ID=? AND IsActive='Y'",
-				num("PIC_ID"), getAD_Client_ID()) == 1, "PIC bukan user aktif tenant ini");
+		require("PIC_Role_ID", "PIC Role");
+		check(count("SELECT COUNT(*) FROM AD_Role r WHERE r.AD_Role_ID=? AND r.AD_Client_ID=? AND r.IsActive='Y'"
+				+ " AND EXISTS (SELECT 1 FROM AD_User_Roles ur JOIN AD_User u ON (u.AD_User_ID=ur.AD_User_ID)"
+				+ " WHERE ur.AD_Role_ID=r.AD_Role_ID AND ur.IsActive='Y' AND u.IsActive='Y')",
+				num("PIC_Role_ID"), getAD_Client_ID()) == 1, "PIC Role tidak aktif atau belum punya user");
 	}
 
 	@Override
@@ -66,7 +68,7 @@ public class MSeo extends MHSEWorkflowDoc {
 
 	@Override
 	protected String approvalError(int step, int userId) {
-		return step == 0 && !isPositive() && num("PIC_ID") <= 0 ? "PIC wajib diisi" : null;
+		return step == 0 && !isPositive() && num("PIC_Role_ID") <= 0 ? "PIC Role wajib diisi" : null;
 	}
 
 	@Override

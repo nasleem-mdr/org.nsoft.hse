@@ -32,7 +32,7 @@ public interface I_HSE_JSALine
     /** TableName=HSE_JSALine */
     public static final String Table_Name = "HSE_JSALine";
 
-    /** AD_Table_ID=1000047 */
+    /** AD_Table_ID=1000046 */
     public static final int Table_ID = MTable.getTable_ID(Table_Name);
 
     KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);
@@ -190,6 +190,19 @@ public interface I_HSE_JSALine
 	  */
 	public boolean isActive();
 
+    /** Column name IsMandatory */
+    public static final String COLUMNNAME_IsMandatory = "IsMandatory";
+
+	/** Set Mandatory.
+	  * Data entry is required in this column
+	  */
+	public void setIsMandatory (boolean IsMandatory);
+
+	/** Get Mandatory.
+	  * Data entry is required in this column
+	  */
+	public boolean isMandatory();
+
     /** Column name IsResidualAcceptable */
     public static final String COLUMNNAME_IsResidualAcceptable = "IsResidualAcceptable";
 
@@ -198,15 +211,6 @@ public interface I_HSE_JSALine
 
 	/** Get Residual Acceptable	  */
 	public boolean isResidualAcceptable();
-
-    /** Column name Likelihood */
-    public static final String COLUMNNAME_Likelihood = "Likelihood";
-
-	/** Set Likelihood	  */
-	public void setLikelihood (int Likelihood);
-
-	/** Get Likelihood	  */
-	public int getLikelihood();
 
     /** Column name PIC_ID */
     public static final String COLUMNNAME_PIC_ID = "PIC_ID";
@@ -220,15 +224,6 @@ public interface I_HSE_JSALine
 	@Deprecated(since="13") // use better methods with cache
 	public org.compiere.model.I_AD_User getPIC() throws RuntimeException;
 
-    /** Column name ResidualLikelihood */
-    public static final String COLUMNNAME_ResidualLikelihood = "ResidualLikelihood";
-
-	/** Set Residual Likelihood	  */
-	public void setResidualLikelihood (int ResidualLikelihood);
-
-	/** Get Residual Likelihood	  */
-	public int getResidualLikelihood();
-
     /** Column name ResidualRisk */
     public static final String COLUMNNAME_ResidualRisk = "ResidualRisk";
 
@@ -237,15 +232,6 @@ public interface I_HSE_JSALine
 
 	/** Get Residual Risk	  */
 	public String getResidualRisk();
-
-    /** Column name ResidualSeverity */
-    public static final String COLUMNNAME_ResidualSeverity = "ResidualSeverity";
-
-	/** Set Residual Severity	  */
-	public void setResidualSeverity (int ResidualSeverity);
-
-	/** Get Residual Severity	  */
-	public int getResidualSeverity();
 
     /** Column name SeqNo */
     public static final String COLUMNNAME_SeqNo = "SeqNo";
@@ -261,15 +247,6 @@ public interface I_HSE_JSALine
  lowest number comes first
 	  */
 	public int getSeqNo();
-
-    /** Column name Severity */
-    public static final String COLUMNNAME_Severity = "Severity";
-
-	/** Set Severity	  */
-	public void setSeverity (int Severity);
-
-	/** Get Severity	  */
-	public int getSeverity();
 
     /** Column name Updated */
     public static final String COLUMNNAME_Updated = "Updated";

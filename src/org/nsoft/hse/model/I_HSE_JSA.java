@@ -32,7 +32,7 @@ public interface I_HSE_JSA
     /** TableName=HSE_JSA */
     public static final String Table_Name = "HSE_JSA";
 
-    /** AD_Table_ID=1000046 */
+    /** AD_Table_ID=1000045 */
     public static final int Table_ID = MTable.getTable_ID(Table_Name);
 
     KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);
@@ -307,6 +307,15 @@ public interface I_HSE_JSA
 
 	/** Get PPE	  */
 	public String getPPE();
+
+    /** Column name PermitType */
+    public static final String COLUMNNAME_PermitType = "PermitType";
+
+	/** Set Permit Type	  */
+	public void setPermitType (String PermitType);
+
+	/** Get Permit Type	  */
+	public String getPermitType();
 
     /** Column name Processed */
     public static final String COLUMNNAME_Processed = "Processed";

@@ -144,6 +144,8 @@ public class MPermit extends MHSEWorkflowDoc {
 	protected void validatePrepare() {
 		String error = prerequisiteError();
 		check(error == null, error);
+		if (num("HSE_JSA_ID") > 0)
+			syncTemplateChecklist(); // buang item template pada draft lama yang memakai JSA
 		syncJsaChecklist(); // isi JSA final, termasuk PTW Draft yang dibuat sebelum fitur ini
 		refreshCertificateWarnings();
 	}
@@ -213,46 +215,70 @@ public class MPermit extends MHSEWorkflowDoc {
 	@Override
 	protected boolean afterSave(boolean newRecord, boolean success) {
 		success = super.afterSave(newRecord, success);
-		if (success && newRecord) {
-			List<List<Object>> rows = org.compiere.util.DB.getSQLArrayObjectsEx(get_TrxName(),
-					"SELECT SeqNo, Name, IsMandatory FROM HSE_ChecklistTemplate WHERE IsActive='Y' AND AD_Client_ID=?"
-					+ " AND AD_Org_ID IN (0,?) AND PermitType=? ORDER BY SeqNo",
-					getAD_Client_ID(), getAD_Org_ID(), str("PermitType"));
-			if (rows != null) {
-				for (List<Object> row : rows) {
-					MPermitLine line = new MPermitLine(getCtx(), 0, get_TrxName());
-					line.setAD_Org_ID(getAD_Org_ID());
-					line.set("HSE_Permit_ID", get_ID());
-					line.set("SeqNo", ((Number) row.get(0)).intValue());
-					line.set("Name", row.get(1));
-					line.set("IsMandatory", "Y".equals(row.get(2).toString()));
-					line.set("IsChecked", false);
-					line.set("ChecklistSource", MPermitLine.TEMPLATE);
-					line.saveBySystem();
-				}
-			}
-			List<List<Object>> tools = org.compiere.util.DB.getSQLArrayObjectsEx(get_TrxName(),
-					"SELECT SeqNo, Name, IsCertificateRequired, HSE_EquipmentTemplate_ID FROM HSE_EquipmentTemplate WHERE IsActive='Y' AND AD_Client_ID=?"
-					+ " AND AD_Org_ID IN (0,?) AND PermitType=? ORDER BY SeqNo",
-					getAD_Client_ID(), getAD_Org_ID(), str("PermitType"));
-			if (tools != null) {
-				for (List<Object> row : tools) {
-					MPermitEquipment tool = new MPermitEquipment(getCtx(), 0, get_TrxName());
-					tool.setAD_Org_ID(getAD_Org_ID());
-					tool.set("HSE_Permit_ID", get_ID());
-					tool.set("SeqNo", ((Number) row.get(0)).intValue());
-					tool.set("Name", row.get(1));
-					tool.set("IsCertificateRequired", "Y".equals(row.get(2).toString()));
-					tool.set("HSE_EquipmentTemplate_ID", ((Number) row.get(3)).intValue());
-					tool.set("IsCertified", false);
-					tool.saveEx();
-				}
-			}
+		if (success && newRecord)
+			loadEquipmentTemplate();
+		if (success && status().equals("DR")) {
+			boolean jsaChanged = newRecord || is_ValueChanged("HSE_JSA_ID");
+			if (jsaChanged || is_ValueChanged("PermitType"))
+				syncTemplateChecklist();
+			// setelah template, agar nomor urut item JSA berada di belakangnya
+			if (jsaChanged)
+				syncJsaChecklist();
 		}
-		// setelah template, agar nomor urut item JSA berada di belakangnya
-		if (success && status().equals("DR") && (newRecord || is_ValueChanged("HSE_JSA_ID")))
-			syncJsaChecklist();
 		return success;
+	}
+
+	private void loadEquipmentTemplate() {
+		List<List<Object>> tools = org.compiere.util.DB.getSQLArrayObjectsEx(get_TrxName(),
+				"SELECT SeqNo, Name, IsCertificateRequired, HSE_EquipmentTemplate_ID FROM HSE_EquipmentTemplate WHERE IsActive='Y' AND AD_Client_ID=?"
+				+ " AND AD_Org_ID IN (0,?) AND PermitType=? ORDER BY SeqNo",
+				getAD_Client_ID(), getAD_Org_ID(), str("PermitType"));
+		if (tools == null)
+			return;
+		for (List<Object> row : tools) {
+			MPermitEquipment tool = new MPermitEquipment(getCtx(), 0, get_TrxName());
+			tool.setAD_Org_ID(getAD_Org_ID());
+			tool.set("HSE_Permit_ID", get_ID());
+			tool.set("SeqNo", ((Number) row.get(0)).intValue());
+			tool.set("Name", row.get(1));
+			tool.set("IsCertificateRequired", "Y".equals(row.get(2).toString()));
+			tool.set("HSE_EquipmentTemplate_ID", ((Number) row.get(3)).intValue());
+			tool.set("IsCertified", false);
+			tool.saveEx();
+		}
+	}
+
+	/**
+	 * Checklist Template hanya dipakai bila permit tanpa JSA (JSA sudah mengambil langkahnya dari
+	 * template). Item bernama sama dipertahankan agar centangnya tidak hilang.
+	 */
+	private void syncTemplateChecklist() {
+		Map<String, MPermitLine> existing = new HashMap<>();
+		for (PO po : new Query(getCtx(), "HSE_PermitLine", "HSE_Permit_ID=? AND ChecklistSource=?", get_TrxName())
+				.setParameters(get_ID(), MPermitLine.TEMPLATE).list()) {
+			MPermitLine line = (MPermitLine) po;
+			existing.put(line.str("Name"), line);
+		}
+		List<List<Object>> rows = num("HSE_JSA_ID") > 0 ? null : org.compiere.util.DB.getSQLArrayObjectsEx(
+				get_TrxName(),
+				"SELECT SeqNo, Name, IsMandatory FROM HSE_ChecklistTemplate WHERE IsActive='Y' AND AD_Client_ID=?"
+				+ " AND AD_Org_ID IN (0,?) AND PermitType=? ORDER BY SeqNo",
+				getAD_Client_ID(), getAD_Org_ID(), str("PermitType"));
+		if (rows != null)
+			for (List<Object> row : rows) {
+				if (existing.remove(row.get(1).toString().trim()) != null)
+					continue;
+				MPermitLine line = new MPermitLine(getCtx(), 0, get_TrxName());
+				line.setAD_Org_ID(getAD_Org_ID());
+				line.set("HSE_Permit_ID", get_ID());
+				line.set("SeqNo", ((Number) row.get(0)).intValue());
+				line.set("Name", row.get(1));
+				line.set("IsMandatory", "Y".equals(row.get(2).toString()));
+				line.set("IsChecked", false);
+				line.set("ChecklistSource", MPermitLine.TEMPLATE);
+				line.saveBySystem();
+			}
+		existing.values().forEach(MPermitLine::deleteBySystem);
 	}
 
 	/**
@@ -260,17 +286,23 @@ public class MPermit extends MHSEWorkflowDoc {
 	 * tidak hilang), yang tidak ada lagi dihapus, yang baru ditambahkan.
 	 */
 	void syncJsaChecklist() {
-		// teks "langkah: kontrol" -> wajib; kontrol kembar digabung
+		// teks "langkah: kontrol" (atau langkahnya saja); teks kembar digabung
 		Map<String, Boolean> wanted = new LinkedHashMap<>();
 		if (num("HSE_JSA_ID") > 0)
 			for (PO po : new Query(getCtx(), "HSE_JSALine", "HSE_JSA_ID=?", get_TrxName())
 					.setParameters(num("HSE_JSA_ID")).setOnlyActiveRecords(true)
 					.setOrderBy("SeqNo, HSE_JSALine_ID").list()) {
 				MHSE step = (MHSE) po;
-				boolean mandatory = Set.of("H", "E").contains(step.str("InitialRisk"));
+				boolean mandatory = step.yes("IsMandatory") || Set.of("H", "E").contains(step.str("InitialRisk"));
+				boolean controlled = false;
 				for (String column : new String[] { "ControlMeasure", "ExistingControl" })
-					if (!step.str(column).isEmpty())
+					if (!step.str(column).isEmpty()) {
 						wanted.merge(step.str("WorkStep") + ": " + step.str(column), mandatory, Boolean::logicalOr);
+						controlled = true;
+					}
+				// langkah tanpa kontrol tetap diperiksa; template tidak ikut ke permit
+				if (!controlled)
+					wanted.merge(step.str("WorkStep"), mandatory, Boolean::logicalOr);
 			}
 
 		Map<String, MPermitLine> existing = new HashMap<>();

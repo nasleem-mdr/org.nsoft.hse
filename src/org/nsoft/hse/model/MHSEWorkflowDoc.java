@@ -29,8 +29,8 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 			"HSE_WorkReference", "HSW", "HSE_HIRA", "HSH", "HSE_JSA", "HSJ", "HSE_Permit", "HSP", "HSE_PermitChange", "HSC",
 			"HSE_Incident", "HSI", "HSE_SEO", "HSS", "HSE_CAPA", "HSA");
 
-	/** Satu tahap approval: role (nama responsible) atau user dari kolom dokumen. */
-	public record Step(String responsible, String waitingStatus, String userColumn) {}
+	/** Satu tahap approval: role dari responsible, atau role dari kolom dokumen (roleColumn). */
+	public record Step(String responsible, String waitingStatus, String roleColumn) {}
 
 	/** true bila perubahan status berasal dari method DocAction. */
 	private boolean byEngine;
@@ -178,7 +178,7 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 		int steps = approvalSteps();
 		for (int i = 0; i < steps; i++) {
 			Step step = steps().get(i);
-			if (step.userColumn() == null)
+			if (step.roleColumn() == null)
 				check(roleOf(step.responsible()) > 0, "Role untuk '" + step.responsible()
 						+ "' belum diatur (window HSE Approval Matrix, tombol Set Role Workflow)");
 		}
@@ -205,13 +205,8 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 		Step step = steps().get(index);
 		int user = Env.getAD_User_ID(getCtx());
 		String error = null;
-		if (step.userColumn() != null) {
-			if (user != num(step.userColumn()))
-				error = "Hanya user pada " + step.userColumn() + " yang dapat menyetujui";
-		} else if (count("SELECT COUNT(*) FROM AD_User_Roles WHERE AD_User_ID=? AND AD_Role_ID=? AND IsActive='Y'",
-				user, roleOf(step.responsible())) == 0) {
+		if (!hasRole(user, step.roleColumn() != null ? num(step.roleColumn()) : roleOf(step.responsible())))
 			error = "Anda tidak memiliki role " + step.responsible();
-		}
 		if (error == null)
 			error = matrixError(step);
 		if (error == null)
@@ -228,6 +223,11 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 		if (index + 1 < requiredSteps())
 			set(STATUS, steps().get(index + 1).waitingStatus());
 		return true;
+	}
+
+	private boolean hasRole(int userId, int roleId) {
+		return count("SELECT COUNT(*) FROM AD_User_Roles WHERE AD_User_ID=? AND AD_Role_ID=? AND IsActive='Y'",
+				userId, roleId) > 0;
 	}
 
 	/** Role tenant dari Workflow Responsible override. */
@@ -256,8 +256,8 @@ public abstract class MHSEWorkflowDoc extends MHSE implements DocAction {
 		byEngine = true;
 		int index = num("ApprovalStep");
 		if (index < approvalSteps()) {
-			String column = steps().get(index).userColumn();
-			check(column == null || Env.getAD_User_ID(getCtx()) == num(column), "Anda tidak berwenang menolak");
+			String column = steps().get(index).roleColumn();
+			check(column == null || hasRole(Env.getAD_User_ID(getCtx()), num(column)), "Anda tidak berwenang menolak");
 		}
 		clearNote();
 		onRejected();

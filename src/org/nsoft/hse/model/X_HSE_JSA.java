@@ -594,6 +594,38 @@ public class X_HSE_JSA extends PO implements I_HSE_JSA, I_Persistent
 		return (String)get_Value(COLUMNNAME_PPE);
 	}
 
+	/** Confined Space = CS */
+	public static final String PERMITTYPE_ConfinedSpace = "CS";
+	/** Cold Work = CW */
+	public static final String PERMITTYPE_ColdWork = "CW";
+	/** Electrical / LOTO = EL */
+	public static final String PERMITTYPE_ElectricalLOTO = "EL";
+	/** Excavation = EX */
+	public static final String PERMITTYPE_Excavation = "EX";
+	/** General Work = GW */
+	public static final String PERMITTYPE_GeneralWork = "GW";
+	/** Hot Work = HW */
+	public static final String PERMITTYPE_HotWork = "HW";
+	/** Lifting Operation = LF */
+	public static final String PERMITTYPE_LiftingOperation = "LF";
+	/** Work at Height = WH */
+	public static final String PERMITTYPE_WorkAtHeight = "WH";
+	/** Set Permit Type.
+		@param PermitType Permit Type
+	*/
+	public void setPermitType (String PermitType)
+	{
+
+		set_Value (COLUMNNAME_PermitType, PermitType);
+	}
+
+	/** Get Permit Type.
+		@return Permit Type	  */
+	public String getPermitType()
+	{
+		return (String)get_Value(COLUMNNAME_PermitType);
+	}
+
 	/** Set Processed.
 		@param Processed The document has been processed
 	*/

@@ -32,7 +32,7 @@ public interface I_HSE_RiskMatrix
     /** TableName=HSE_RiskMatrix */
     public static final String Table_Name = "HSE_RiskMatrix";
 
-    /** AD_Table_ID=1000013 */
+    /** AD_Table_ID=1000001 */
     public static final int Table_ID = MTable.getTable_ID(Table_Name);
 
     KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);

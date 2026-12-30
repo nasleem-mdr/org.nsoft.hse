@@ -316,8 +316,142 @@ Modul untuk menindaklanjuti temuan hingga terbukti selesai. Setiap dokumen CAPA 
 > **Catatan KPI (`HSE_KPI_V`):** View ini menyajikan persentase penutupan CAPA per bulan pembuatan. Angka pada bulan terbaru wajar terlihat lebih rendah karena sebagian besar CAPA bulan tersebut belum mencapai jatuh tempo.
 
 ---
+## 9. HSE Plugin — Sample Scenario
 
-## 9. Roadmap & Batasan Saat Ini
+Dokumen ini berisi panduan fungsional penggunaan **HSE Plugin** pada sistem iDempiere melalui simulasi skenario nyata (*end-to-end*) untuk pekerjaan berisiko tinggi (*Heavy Lift*).
+
+---
+
+## 📋 Prasyarat (Master Setup)
+
+Sebelum menjalankan alur transaksi di bawah ini, pastikan seluruh konfigurasi awal berikut telah selesai dijalankan di sistem:
+- **Risk Level** (Tingkat Risiko)
+- **HIRA** (*Hazard Identification, Risk Assessment, and Determining Control*)
+- **Integrasi Cuaca BMKG** (*Fetch Weather* otomatis)
+- **Sertifikat Personnel & Equipment** (Seluruh data sertifikat personel dan alat angkat yang masih berlaku telah terdaftar)
+
+---
+
+## 🏗️ Studi Kasus (Sample Scenario)
+
+**PT. ABC** (perusahaan bongkar muat) mendapatkan pesanan untuk pengangkatan **"Offshore Platform Module"**.
+
+| Atribut | Detail |
+| :--- | :--- |
+| **Nomor Order** | `260221/SWO/ABC/12/2026` |
+| **Tanggal Order** | 08/12/2026 |
+| **Estimasi Waktu Kerja** | 10/12/2026 10:00 WIB s.d. 11/12/2026 18:00 WIB |
+| **Lokasi Kegiatan** | Pelabuhan Jetty |
+
+Atas pesanan ini, Departemen Operasional PT. ABC wajib menyiapkan seluruh dokumen **QHSE** sesuai Standar Operasional Prosedur (SOP) keselamatan kerja.
+
+---
+
+## 🔄 Alur Proses Fungsional
+
+### 1. Pembuatan & Persetujuan *Work Reference*
+**Tanggal:** 09/12/2026 | **Pelaksana:** Staff Operasional
+
+Staff Operasional membuat dokumen *Work Reference* sebagai acuan pekerjaan berdasarkan nomor order `260221/SWO/ABC/12/2026`.
+- **Nomor Dokumen:** `260125/WR/ABC/12/2026`
+- **Alur Persetujuan (*Workflow Standard iDempiere*):**
+  `Staff Operasional` → `Supervisor` → `Kepala Departemen`
+
+---
+
+### 2. Pembuatan *Job Safety Analysis* (JSA)
+**Tanggal:** 09/12/2026 | **Pelaksana:** Lifting Supervisor
+
+Setelah *Work Reference* disetujui, *Lifting Supervisor* menyusun **JSA** karena pekerjaan ini jarang dilakukan dan masuk dalam kategori ***Heavy Lift***.
+
+- **Nomor Dokumen:** `260010/JSA/ABC/12/2026`
+- **Tanggal:** 09/12/2026
+- **Nama Pekerjaan:** Pengangkatan Offshore Platform Module
+- **Work Reference:** `260125/WR/ABC/12/2026`
+- **Lokasi Kegiatan:** Pelabuhan Jetty
+- **PPE/APD:** Sepatu Safety, Helm, Sarung Tangan, Kacamata Safety, Life Vest, *Full Body Harness*
+- **Rencana Darurat:** APAR, P3K, *Ambulance* siaga di lokasi, dan *backup* komunikasi radio
+
+#### Matriks Job Safety Analysis (JSA)
+
+| No | Langkah Pekerjaan | Potensi Bahaya & Dampak | Pengendalian / Mitigasi |
+| :- | :--- | :--- | :--- |
+| 1 | **Persiapan area, cuaca & PTW** | Cuaca buruk, *swell*/ombak tinggi, miskomunikasi izin kerja → gagal angkat, benturan struktur. | Verifikasi *weather window* & batas *sea state*; *PTW* aktif; *SIMOPS check*; *TBT* menyamakan peran & komunikasi radio. |
+| 2 | **Inspeksi *crane*, *rigging* & *padeye*** | *Sling* putus, *shackle* aus, *padeye* retak → *dropped object*, kerusakan modul/cedera fatal. | Cek sertifikasi & *color coding* alat angkat; *pre-use inspection*; pastikan *SWL* & *center of gravity* sesuai *lifting plan*. |
+| 3 | **Pemasangan *sling* & *taglines*** | Terjepit *pinch point*, terjatuh ke laut/dek saat *hook-up* → luka berat/tenggelam. | Gunakan *push/pull pole* (hindari tangan di *pinch point*); pasang *tagline* panjang yang memadai; *barricade* area non-esensial. |
+| 4 | ***Trial lift* & *lifting* utama** | *Swing* tak terkendali, *overload*, *snagging* kabel/pipa → *tipping*, tabrakan modul. | Lakukan *trial lift* beberapa cm untuk cek rem & keseimbangan; satu *banksman* aktif; dilarang melintas di bawah beban (*no-go zone*). |
+| 5 | **Manuver & *landing* ke *grillages/seatings*** | *Misalignment*, *impact* keras, *stored energy* → kerusakan struktural, jari terjepit. | Gunakan *guide pins/stoppers*; *crew* menjaga jarak aman saat *touchdown*; *hold point* verifikasi elevasi & *leveling*. |
+| 6 | **Pelepasan *rigging* & *demobilisasi*** | *Hook* mengayun, *sling* jatuh dari ketinggian → benturan/jatuh ke laut. | Lepas *shackle* setelah beban stabil penuh; turunkan *hook* terkendali; *housekeeping* & *handover* ke tim *hook-up/commissioning*. |
+
+- **Alur Persetujuan JSA:**
+  `Prepared by Lifting Supervisor` → `Technical Review (Role)` → `HSE Officer/Lead (Role)` → `Approved by Operational Manager (Role)`
+
+---
+
+### 3. Pembuatan *Permit To Work* (PTW)
+**Tanggal:** 09/12/2026 | **Pelaksana:** Lifting Supervisor (*Permit Applicant*)
+
+*Lifting Supervisor* membuat dokumen PTW dengan nomor **`260115/PTW/ABC/12/2026`**.
+
+#### Informasi Wajib pada PTW:
+- **Referensi JSA:** Dipilih dari JSA yang telah disetujui; sistem akan secara otomatis menghasilkan (*generate*) tahapan/checklist pemeriksaan.
+- **Lifting Plan:** Dilampirkan sebagai *attachment*.
+- **Sertifikat Alat Angkat & Personnel Internal:** Dipilih dari master data HSE (*validasi sistem:* sertifikat yang sudah *expired* tidak dapat ditambahkan).
+- **Laporan Cuaca:** Diambil secara otomatis (*generate*) dari data **BMKG** yang tersedia di dalam aplikasi.
+
+#### Alur Persetujuan & Siklus Hidup PTW:
+Alur PTW menggabungkan *workflow* standar iDempiere dan kontrol status khusus dari plugin HSE:
+
+1. **Workflow Standar iDempiere:**
+   `Prepared by Lifting Supervisor` → `Endorsement by HSE Officer` → `Approved by Operational Manager`
+
+2. **Aksi Status Khusus (HSE Plugin):**
+   | Status / Aksi | Fungsi |
+   | :--- | :--- |
+   | **Suspend** | Digunakan pejabat berwenang untuk menghentikan sementara *permit* yang sedang aktif (*approved*), misalnya karena insiden atau cuaca buruk. |
+   | **Reactivate** | Mengaktifkan kembali PTW yang sempat di-*suspend* apabila kondisi/cuaca sudah kembali kondusif. |
+   | **Expired** | Status otomatis ketika PTW telah melewati batas waktu akhir (*end time*). |
+   | **Closure Review** | Digunakan untuk menutup *permit* dengan catatan khusus (misalnya pekerjaan selesai sebelum waktu *expired*). |
+
+---
+
+### 4. Verifikasi Lapangan & Aktivasi PTW
+**Tanggal:** 10/12/2026 | **Pelaksana:** HSE Officer & Operational Manager
+
+- Pada hari pelaksanaan, *Lifting Supervisor* melakukan *submit* PTW (status menjadi **`In Progress`**).
+- **HSE Officer** melakukan pengecekan fisik di lapangan menggunakan tablet/gadget dengan mengisi *checklist* data PTW (Alat Angkat, Personnel, *Checklist* JSA, dan Kondisi Cuaca).
+- Jika seluruh data di lapangan telah sesuai, HSE Officer melakukan *approve* dokumen untuk diteruskan ke *Operational Manager*.
+- Komunikasi radio dengan *Operational Manager* dilakukan untuk memastikan dokumen segera disetujui dan berstatus **`Active/Approved`** sebelum pekerjaan dimulai.
+
+---
+
+### 5. Pelaporan *Safety Environment Observation* (SEO)
+**Tanggal:** 10/12/2026 | **Pelaksana:** Karyawan / HSE Officer
+
+- Saat kegiatan *lifting* berlangsung, karyawan yang melintas melihat potensi bahaya (contoh: salah satu kru tidak menggunakan APD).
+- Temuan tersebut langsung dilaporkan melalui fitur **SEO (*Safety Environment Observation*)** sebagai bagian dari budaya keselamatan kerja.
+- **HSE Officer** secara aktif memantau *dashboard* selama kegiatan berlangsung agar setiap laporan SEO dapat segera ditindaklanjuti.
+
+---
+
+### 6. Penanganan Insiden (*Incident Management*)
+**Tanggal:** 11/12/2026 | **Pelaksana:** HSE Officer / Operational Manager & Tim Investigasi (QHSE)
+
+Pada hari kedua pelaksanaan terjadi sebuah insiden:
+1. **Penghentian Pekerjaan:** HSE Officer atau *Operational Manager* segera melakukan **Suspend** pada PTW nomor `260115/PTW/ABC/12/2026`.
+2. **Pembuatan Dokumen Insiden:** Tim investigasi (QHSE) membuat dokumen *Incident* dengan nomor **`260001/IN/ABC/12/2026`**.
+3. **Otomasi Data:** Seluruh data terkait dari **PTW**, **HIRA**, dan **Laporan Cuaca** secara otomatis ditarik (*generate*) ke dalam dokumen Insiden ini.
+4. **Investigasi & Review:** Tim memastikan seluruh dokumen pendukung sesuai prosedur, mengidentifikasi pihak/aset yang terlibat serta terdampak, lalu melakukan **review HIRA** apabila ditemukan potensi bahaya baru yang belum didefinisikan sebelumnya.
+
+---
+
+### 7. Tindak Lanjut melalui CAPA
+**Pelaksana:** Manajemen / QHSE
+
+Berdasarkan laporan **Incident** dan/atau **SEO**, manajemen dapat meneruskan temuan tersebut ke dokumen **CAPA (*Corrective Action & Preventive Action*)** untuk menganalisis akar permasalahan (*root cause*) dan menetapkan tindakan perbaikan maupun pencegahan agar insiden serupa tidak terulang kembali.
+---
+
+## 10. Roadmap & Batasan Saat Ini
 
 ### Belum Dikerjakan
 - PDF Berita Acara (JasperReports)
