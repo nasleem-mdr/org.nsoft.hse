@@ -32,7 +32,7 @@ public interface I_HSE_JSA
     /** TableName=HSE_JSA */
     public static final String Table_Name = "HSE_JSA";
 
-    /** AD_Table_ID=1000045 */
+    /** AD_Table_ID=1000046 */
     public static final int Table_ID = MTable.getTable_ID(Table_Name);
 
     KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);

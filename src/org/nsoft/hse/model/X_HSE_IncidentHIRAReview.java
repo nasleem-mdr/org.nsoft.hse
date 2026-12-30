@@ -31,7 +31,7 @@ public class X_HSE_IncidentHIRAReview extends PO implements I_HSE_IncidentHIRARe
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261228L;
+	private static final long serialVersionUID = 20261230L;
 
     /** Standard Constructor */
     public X_HSE_IncidentHIRAReview (Properties ctx, int HSE_IncidentHIRAReview_ID, String trxName)

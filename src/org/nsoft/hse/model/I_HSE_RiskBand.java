@@ -32,7 +32,7 @@ public interface I_HSE_RiskBand
     /** TableName=HSE_RiskBand */
     public static final String Table_Name = "HSE_RiskBand";
 
-    /** AD_Table_ID=1000043 */
+    /** AD_Table_ID=1000034 */
     public static final int Table_ID = MTable.getTable_ID(Table_Name);
 
     KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);

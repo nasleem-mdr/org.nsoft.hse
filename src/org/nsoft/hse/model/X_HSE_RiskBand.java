@@ -31,7 +31,7 @@ public class X_HSE_RiskBand extends PO implements I_HSE_RiskBand, I_Persistent
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261228L;
+	private static final long serialVersionUID = 20261230L;
 
     /** Standard Constructor */
     public X_HSE_RiskBand (Properties ctx, int HSE_RiskBand_ID, String trxName)

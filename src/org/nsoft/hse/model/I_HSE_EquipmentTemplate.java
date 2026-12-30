@@ -32,7 +32,7 @@ public interface I_HSE_EquipmentTemplate
     /** TableName=HSE_EquipmentTemplate */
     public static final String Table_Name = "HSE_EquipmentTemplate";
 
-    /** AD_Table_ID=1000004 */
+    /** AD_Table_ID=1000032 */
     public static final int Table_ID = MTable.getTable_ID(Table_Name);
 
     KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);

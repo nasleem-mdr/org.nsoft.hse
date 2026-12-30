@@ -117,6 +117,7 @@ public abstract class MHSEDoc extends MHSE {
 	@Override
 	protected boolean beforeDelete() {
 		check(initialStatus().equals(status()), "Hanya dokumen berstatus awal yang boleh dihapus");
+		MWeatherSnapshot.delete(this);
 		DB.executeUpdateEx("DELETE FROM HSE_StatusHistory WHERE AD_Table_ID=? AND Record_ID=?",
 				new Object[] { get_Table_ID(), get_ID() }, get_TrxName());
 		return true;

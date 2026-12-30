@@ -31,7 +31,7 @@ public class X_HSE_StatusHistory extends PO implements I_HSE_StatusHistory, I_Pe
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261228L;
+	private static final long serialVersionUID = 20261230L;
 
     /** Standard Constructor */
     public X_HSE_StatusHistory (Properties ctx, int HSE_StatusHistory_ID, String trxName)

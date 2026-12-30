@@ -32,7 +32,7 @@ public class X_HSE_PermitChangeLine extends PO implements I_HSE_PermitChangeLine
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261228L;
+	private static final long serialVersionUID = 20261230L;
 
     /** Standard Constructor */
     public X_HSE_PermitChangeLine (Properties ctx, int HSE_PermitChangeLine_ID, String trxName)

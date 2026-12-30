@@ -31,7 +31,7 @@ public class X_HSE_PermitLine extends PO implements I_HSE_PermitLine, I_Persiste
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261228L;
+	private static final long serialVersionUID = 20261230L;
 
     /** Standard Constructor */
     public X_HSE_PermitLine (Properties ctx, int HSE_PermitLine_ID, String trxName)
@@ -132,6 +132,44 @@ public class X_HSE_PermitLine extends PO implements I_HSE_PermitLine, I_Persiste
         .append(get_ID()).append(",Name=").append(getName()).append("]");
       return sb.toString();
     }
+
+	/** JSA = JS */
+	public static final String CHECKLISTSOURCE_JSA = "JS";
+	/** Manual = MN */
+	public static final String CHECKLISTSOURCE_Manual = "MN";
+	/** Template = TP */
+	public static final String CHECKLISTSOURCE_Template = "TP";
+	/** Set Source.
+		@param ChecklistSource Source
+	*/
+	public void setChecklistSource (String ChecklistSource)
+	{
+
+		set_Value (COLUMNNAME_ChecklistSource, ChecklistSource);
+	}
+
+	/** Get Source.
+		@return Source	  */
+	public String getChecklistSource()
+	{
+		return (String)get_Value(COLUMNNAME_ChecklistSource);
+	}
+
+	/** Set Description.
+		@param Description Optional short description of the record
+	*/
+	public void setDescription (String Description)
+	{
+		set_Value (COLUMNNAME_Description, Description);
+	}
+
+	/** Get Description.
+		@return Optional short description of the record
+	  */
+	public String getDescription()
+	{
+		return (String)get_Value(COLUMNNAME_Description);
+	}
 
 	/** Set Permit Checklist.
 		@param HSE_PermitLine_ID Permit Checklist

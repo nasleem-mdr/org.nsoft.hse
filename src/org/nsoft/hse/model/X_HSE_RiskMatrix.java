@@ -31,7 +31,7 @@ public class X_HSE_RiskMatrix extends PO implements I_HSE_RiskMatrix, I_Persiste
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261228L;
+	private static final long serialVersionUID = 20261230L;
 
     /** Standard Constructor */
     public X_HSE_RiskMatrix (Properties ctx, int HSE_RiskMatrix_ID, String trxName)

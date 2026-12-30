@@ -36,7 +36,7 @@ public class HSESetup extends SvrProcess {
 	private static final List<String> EVENT_WINDOWS = List.of("HSE SEO", "HSE Incident", "HSE CAPA");
 	private static final Set<String> REPORT_WINDOWS = Set.of(
 			"HSE KPI", "HSE CAPA Overdue", "HSE Active Permit", "HSE Status History",
-			"HSE Certificate Expiry");
+			"HSE Certificate Expiry", "HSE Weather Report");
 
 	private final Map<String, Integer> references = new HashMap<>();
 	private final Map<String, Integer> processes = new HashMap<>();
@@ -82,6 +82,9 @@ public class HSESetup extends SvrProcess {
 		createWorkflows(tables);
 		createRoleProcess();
 		removeRoleProcessMenu();
+		configureWeatherTab(tables, "HSE Weather Location", "HSE_WeatherLocation", "HSE_WeatherLocationDetail");
+		configureWeatherTab(tables, "HSE Permit to Work", "HSE_Permit", "HSE_WeatherSnapshot");
+		configureWeatherTab(tables, "HSE Incident", "HSE_Incident", "HSE_WeatherSnapshot");
 		configureApprovalWindow(tables.get("HSE_WorkflowRole_V"), tables.get("HSE_ApprovalMatrix"));
 		createDocBaseTypes();
 		createNumbering();
@@ -573,6 +576,7 @@ public class HSESetup extends SvrProcess {
 		DB.executeUpdateEx("UPDATE AD_Process_Para SET DefaultValue='5' WHERE AD_Process_ID=? AND DefaultValue IS NULL",
 				new Object[] { matrix.getAD_Process_ID() }, get_TrxName());
 		process("HSE_CheckExpiry", "HSE - Check Expired Permits and Overdue CAPA", org.nsoft.hse.process.CheckExpiry.class);
+		process("HSE_FetchWeather", "HSE - Fetch BMKG Weather", org.nsoft.hse.process.FetchWeather.class);
 		MProcess mh = process("HSE_GenerateManHours", "HSE - Generate Daily Man Hours",
 				org.nsoft.hse.process.GenerateManHours.class);
 		parameter(mh, 10, "DateFrom", "Date From", DisplayType.Date, 0, false);
@@ -741,6 +745,16 @@ public class HSESetup extends SvrProcess {
 		if (def.name().equals("HSE_HIRA"))
 			column(table, "DocumentNo|Document No|s30|IR", false);
 		return table;
+	}
+
+	/** Tab Weather: hanya baca, ditautkan lewat kolom ID dokumen induk. */
+	private void configureWeatherTab(Map<String, MTable> tables, String window, String parent, String child) {
+		MTable snapshot = tables.get(child);
+		DB.executeUpdateEx("UPDATE AD_Tab SET AD_Column_ID=?, Parent_Column_ID=?, TabLevel=1, IsSingleRow='N',"
+				+ " IsReadOnly='Y', IsInsertRecord='N' WHERE AD_Window_ID=? AND AD_Table_ID=?",
+				new Object[] { columnId(snapshot, parent + "_ID"), columnId(tables.get(parent), parent + "_ID"),
+						find("AD_Window", "Name=?", window), snapshot.getAD_Table_ID() },
+				get_TrxName());
 	}
 
 	private void createColumns(Dictionary.Table def, MTable table) {
@@ -965,7 +979,7 @@ public class HSESetup extends SvrProcess {
 			seq += 10;
 		}
 		for (String value : new String[] { "HSE_CreateWorkReference", "HSE_CheckExpiry",
-				"HSE_GenerateManHours" }) {
+				"HSE_GenerateManHours", "HSE_FetchWeather" }) {
 			MProcess p = new MProcess(getCtx(), processes.get(value), get_TrxName());
 			int parent = value.equals("HSE_CreateWorkReference") ? workControl
 					: value.equals("HSE_CheckExpiry") ? events : master;

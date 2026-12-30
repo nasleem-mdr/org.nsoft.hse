@@ -32,7 +32,7 @@ public interface I_HSE_SEO
     /** TableName=HSE_SEO */
     public static final String Table_Name = "HSE_SEO";
 
-    /** AD_Table_ID=1000023 */
+    /** AD_Table_ID=1000025 */
     public static final int Table_ID = MTable.getTable_ID(Table_Name);
 
     KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);

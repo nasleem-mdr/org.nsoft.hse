@@ -32,7 +32,7 @@ public class X_HSE_PersonnelDetail extends PO implements I_HSE_PersonnelDetail, 
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261228L;
+	private static final long serialVersionUID = 20261230L;
 
     /** Standard Constructor */
     public X_HSE_PersonnelDetail (Properties ctx, int HSE_PersonnelDetail_ID, String trxName)

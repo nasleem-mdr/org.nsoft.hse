@@ -32,7 +32,7 @@ public interface I_HSE_IncidentChecklist
     /** TableName=HSE_IncidentChecklist */
     public static final String Table_Name = "HSE_IncidentChecklist";
 
-    /** AD_Table_ID=1000020 */
+    /** AD_Table_ID=1000043 */
     public static final int Table_ID = MTable.getTable_ID(Table_Name);
 
     KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);

@@ -24,6 +24,7 @@ public class MStatusHistory extends MHSE {
 		h.set("ToStatus", to);
 		h.set("StatusNote", note);
 		h.saveEx();
+		MWeatherSnapshot.capture(doc, to);
 	}
 
 	@Override

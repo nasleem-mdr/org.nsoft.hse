@@ -32,7 +32,7 @@ public class X_HSE_JSALine extends PO implements I_HSE_JSALine, I_Persistent
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261228L;
+	private static final long serialVersionUID = 20261230L;
 
     /** Standard Constructor */
     public X_HSE_JSALine (Properties ctx, int HSE_JSALine_ID, String trxName)

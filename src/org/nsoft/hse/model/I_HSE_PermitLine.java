@@ -32,7 +32,7 @@ public interface I_HSE_PermitLine
     /** TableName=HSE_PermitLine */
     public static final String Table_Name = "HSE_PermitLine";
 
-    /** AD_Table_ID=1000011 */
+    /** AD_Table_ID=1000020 */
     public static final int Table_ID = MTable.getTable_ID(Table_Name);
 
     KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);
@@ -64,6 +64,15 @@ public interface I_HSE_PermitLine
 	  */
 	public int getAD_Org_ID();
 
+    /** Column name ChecklistSource */
+    public static final String COLUMNNAME_ChecklistSource = "ChecklistSource";
+
+	/** Set Source	  */
+	public void setChecklistSource (String ChecklistSource);
+
+	/** Get Source	  */
+	public String getChecklistSource();
+
     /** Column name Created */
     public static final String COLUMNNAME_Created = "Created";
 
@@ -79,6 +88,19 @@ public interface I_HSE_PermitLine
 	  * User who created this records
 	  */
 	public int getCreatedBy();
+
+    /** Column name Description */
+    public static final String COLUMNNAME_Description = "Description";
+
+	/** Set Description.
+	  * Optional short description of the record
+	  */
+	public void setDescription (String Description);
+
+	/** Get Description.
+	  * Optional short description of the record
+	  */
+	public String getDescription();
 
     /** Column name HSE_PermitLine_ID */
     public static final String COLUMNNAME_HSE_PermitLine_ID = "HSE_PermitLine_ID";

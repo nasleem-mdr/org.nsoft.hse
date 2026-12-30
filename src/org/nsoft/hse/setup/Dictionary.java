@@ -61,6 +61,7 @@ final class Dictionary {
 		{ "HSE_JsaStatus", "DR=Draft", "RV=Awaiting HSE Review", "AP=Approved", "CL=Closed" },
 		{ "HSE_PermitStatus", "DR=Draft", "SB=Awaiting HSE Review", "RV=Awaiting Authorized Person", "AC=Active",
 				"SP=Suspended", "EX=Expired", "CR=Closure Review", "CL=Closed", "VO=Void" },
+		{ "HSE_WeatherStatus", "WR=Early Warning", "UK=Unknown / Outdated", "NW=No Active Warning" },
 		{ "HSE_IncidentStatus", "RP=Reported", "AS=Initial Assessment", "IN=Investigation", "AO=Action Open", "VF=Verification",
 				"PA=Awaiting Approval", "CL=Closed" },
 		{ "HSE_SeoStatus", "SB=Draft", "RV=Awaiting QC Review", "AS=Awaiting PIC", "IP=Follow Up", "CL=Closed" },
@@ -139,6 +140,27 @@ final class Dictionary {
 		table("HSE_ApprovalMatrix", "HSE Approval Matrix",
 			"HSETable|HSE Document|l:HSE_TableList|MI", "ToStatus|To Status|l:HSE_AllStatus|MI",
 			"PermitType|Permit Type|l:HSE_PermitType", "AD_Role_ID|Role|ref:HSE_Role|MI"),
+		// Cuaca terkini per lokasi (sumber: BMKG), ditimpa tiap pengambilan
+		table("HSE_WeatherLocation", "HSE Weather Location",
+			"Name|Name|s60|MI", "AreaCode|BMKG Area Code|s20|M", "HSE_WorkReference_ID|Work Reference|fk",
+			"Latitude|Latitude|n", "Longitude|Longitude|n", "WeatherDesc|Weather|s255|R",
+			"Temperature|Temperature|n|R", "WindSpeed|Wind Speed km/h|n|R", "ForecastTime|Forecast Time|dt|R",
+			"Forecast|Next 24 Hours|t|R", "WarningText|Early Warning|t|R", "WarningExpires|Warning Expires|dt|R",
+			"FetchedAt|Forecast Fetched At|dt|R", "WarningCheckedAt|Warning Checked At|dt|R",
+			"FetchError|Fetch Error|t|R"),
+		// Bukti cuaca saat status transaksi berubah; diisi sistem
+		table("HSE_WeatherSnapshot", "HSE Weather Snapshot",
+			"HSE_Permit_ID|Permit|fk", "HSE_Incident_ID|Incident|fk", "SnapshotStatus|Status at Snapshot|l:HSE_AllStatus|I",
+			"LocationName|Location Name|s60|I", "WeatherStatus|Weather Status|l:HSE_WeatherStatus",
+			"WeatherDesc|Weather|s255", "Temperature|Temperature|n", "WindSpeed|Wind Speed km/h|n",
+			"ForecastTime|Forecast Time|dt", "WarningText|Early Warning|t", "WarningCheckedAt|Warning Checked At|dt",
+			"FetchedAt|Forecast Fetched At|dt", "Note|Note|t"),
+		// Riwayat cuaca: baris baru hanya bila kondisi berubah
+		table("HSE_WeatherLocationDetail", "HSE Weather History",
+			"HSE_WeatherLocation_ID|Weather Location|fk", "CheckedAt|Checked At|dt|I",
+			"WeatherStatus|Weather Status|l:HSE_WeatherStatus|I", "WeatherDesc|Weather|s255",
+			"Temperature|Temperature|n", "WindSpeed|Wind Speed km/h|n", "WarningText|Early Warning|t",
+			"FetchError|Fetch Error|t"),
 		table("HSE_ChecklistTemplate", "HSE Checklist Template",
 			"PermitType|Permit Type|l:HSE_PermitType|M", "SeqNo|Sequence|i|M", "Name|Name|s255|MI", "IsMandatory|Mandatory|y| D=Y"),
 		table("HSE_EquipmentTemplate", "HSE Equipment Template",
@@ -277,6 +299,12 @@ final class Dictionary {
 			"NearMissCount|Near Miss|n", "SeoCount|SEO|n", "SeoReporterCount|SEO Reporters|n", "SeoClosedCount|SEO Closed|n",
 			"CapaCount|CAPA|n", "CapaClosedCount|CAPA Closed|n", "ManHours|Man Hours|n", "TRIR|TRIR|n", "LTIFR|LTIFR|n",
 			"SeoClosureRate|SEO Closure %|n", "CapaClosureRate|CAPA Closure %|n"),
+		view("HSE_Weather_V", "HSE Weather Report",
+			"Name|Name|s60|I", "WeatherStatus|Weather Status|l:HSE_WeatherStatus|I", "HSE_WorkReference_ID|Work Reference|fk",
+			"WeatherDesc|Weather|s255", "Temperature|Temperature|n", "WindSpeed|Wind Speed km/h|n",
+			"ForecastTime|Forecast Time|dt", "WarningText|Early Warning|t", "WarningExpires|Warning Expires|dt",
+			"WarningCheckedAt|Warning Checked At|dt", "FetchedAt|Forecast Fetched At|dt",
+			"Forecast|Next 24 Hours|t", "AreaCode|BMKG Area Code|s20", "FetchError|Fetch Error|t"),
 		view("HSE_Overdue_V", "HSE CAPA Overdue",
 			"DocumentNo|Document No|s30|I", "Finding|Problem / Finding|t", "PIC_ID|PIC|ref:HSE_User", "DueDate|Due Date|d",
 			"DaysOverdue|Days Overdue|i", "HSEStatus|HSE Status|l:HSE_CapaStatus"),
@@ -301,18 +329,23 @@ final class Dictionary {
 		w("HSE HIRA", false, "HSE_HIRA", "HIRA", "HSE_HIRALine", "Hazard Details"),
 		w("HSE JSA", false, "HSE_JSA", "JSA", "HSE_JSALine", "Job Steps"),
 		w("HSE Permit to Work", false, "HSE_Permit", "Permit", "HSE_PermitLine", "Checklist", "HSE_PermitMonitor", "Monitoring",
-				"HSE_PermitEquipment", "Equipment", "HSE_PermitPersonnel", "Personnel"),
+				"HSE_PermitEquipment", "Equipment", "HSE_PermitPersonnel", "Personnel",
+				"HSE_WeatherSnapshot", "Weather"),
 		w("HSE Permit Change", false, "HSE_PermitChange", "Change", "HSE_PermitChangeLine", "Detail"),
 		w("HSE Incident", false, "HSE_Incident", "Incident", "HSE_IncidentPerson", "Persons", "HSE_IncidentInvestigation", "Investigation",
-			"HSE_IncidentEquipment", "Equipment", "HSE_IncidentChecklist", "Checklist PTW", "HSE_IncidentHIRAReview", "HIRA Review"),
+			"HSE_IncidentEquipment", "Equipment", "HSE_IncidentChecklist", "Checklist PTW", "HSE_IncidentHIRAReview", "HIRA Review",
+			"HSE_WeatherSnapshot", "Weather"),
 		w("HSE SEO", false, "HSE_SEO", "SEO"),
 		w("HSE CAPA", false, "HSE_CAPA", "CAPA", "HSE_CAPAAction", "Activities"),
 		w("HSE KPI", true, "HSE_KPI_V", "KPI"),
+		w("HSE Weather Report", true, "HSE_Weather_V", "Weather"),
 		w("HSE CAPA Overdue", true, "HSE_Overdue_V", "Overdue"),
 		w("HSE Active Permit", true, "HSE_ActivePermit_V", "Active Permit"),
 		w("HSE Certificate Expiry", true, "HSE_CertExpiry_V", "Certificate"),
 		w("HSE Status History", true, "HSE_StatusHistory", "History"),
 		w("HSE Risk Setup", false, "HSE_RiskBand", "Risk Level", "HSE_RiskMatrix", "Risk Matrix"),
+		w("HSE Weather Location", false, "HSE_WeatherLocation", "Location",
+			"HSE_WeatherLocationDetail", "History"),
 		w("HSE Approval Matrix", false, "HSE_ApprovalMatrix", "Approval Matrix"),
 		w("HSE Checklist Template", false, "HSE_ChecklistTemplate", "Template"),
 		w("HSE Equipment Template", false, "HSE_EquipmentTemplate", "Template", "HSE_Equipment", "Equipment"),
@@ -377,6 +410,17 @@ final class Dictionary {
 		  ROUND(seocl * 100.0 / NULLIF(seo, 0), 1) AS SeoClosureRate, ROUND(capacl * 100.0 / NULLIF(capa, 0), 1) AS CapaClosureRate,
 		  m::timestamp AS Created, 0::numeric(10) AS CreatedBy, m::timestamp AS Updated, 0::numeric(10) AS UpdatedBy
 		FROM s
+		""",
+		"""
+		CREATE OR REPLACE VIEW HSE_Weather_V AS
+		SELECT HSE_WeatherLocation_ID AS HSE_Weather_V_ID, AD_Client_ID, AD_Org_ID, IsActive,
+		  Created, CreatedBy, Updated, UpdatedBy, Name, AreaCode, HSE_WorkReference_ID,
+		  (CASE WHEN WarningText IS NOT NULL AND (WarningExpires IS NULL OR WarningExpires > localtimestamp) THEN 'WR'
+		        WHEN WarningCheckedAt IS NULL OR WarningCheckedAt < localtimestamp - interval '1 hour' THEN 'UK'
+		        ELSE 'NW' END)::varchar(2) AS WeatherStatus,
+		  WeatherDesc, Temperature, WindSpeed, ForecastTime, Forecast,
+		  WarningText, WarningExpires, WarningCheckedAt, FetchedAt, FetchError
+		FROM HSE_WeatherLocation
 		""",
 		"""
 		CREATE OR REPLACE VIEW HSE_Overdue_V AS

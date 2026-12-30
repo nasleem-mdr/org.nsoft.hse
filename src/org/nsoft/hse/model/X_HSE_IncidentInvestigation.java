@@ -31,7 +31,7 @@ public class X_HSE_IncidentInvestigation extends PO implements I_HSE_IncidentInv
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261228L;
+	private static final long serialVersionUID = 20261230L;
 
     /** Standard Constructor */
     public X_HSE_IncidentInvestigation (Properties ctx, int HSE_IncidentInvestigation_ID, String trxName)

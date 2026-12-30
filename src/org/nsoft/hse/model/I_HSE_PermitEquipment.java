@@ -32,7 +32,7 @@ public interface I_HSE_PermitEquipment
     /** TableName=HSE_PermitEquipment */
     public static final String Table_Name = "HSE_PermitEquipment";
 
-    /** AD_Table_ID=1000014 */
+    /** AD_Table_ID=1000033 */
     public static final int Table_ID = MTable.getTable_ID(Table_Name);
 
     KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);

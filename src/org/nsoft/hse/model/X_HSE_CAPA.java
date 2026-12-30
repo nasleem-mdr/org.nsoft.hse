@@ -32,7 +32,7 @@ public class X_HSE_CAPA extends PO implements I_HSE_CAPA, I_Persistent
 	/**
 	 *
 	 */
-	private static final long serialVersionUID = 20261228L;
+	private static final long serialVersionUID = 20261230L;
 
     /** Standard Constructor */
     public X_HSE_CAPA (Properties ctx, int HSE_CAPA_ID, String trxName)

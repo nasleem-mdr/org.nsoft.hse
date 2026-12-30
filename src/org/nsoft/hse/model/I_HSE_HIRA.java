@@ -32,7 +32,7 @@ public interface I_HSE_HIRA
     /** TableName=HSE_HIRA */
     public static final String Table_Name = "HSE_HIRA";
 
-    /** AD_Table_ID=1000008 */
+    /** AD_Table_ID=1000017 */
     public static final int Table_ID = MTable.getTable_ID(Table_Name);
 
     KeyNamePair Model = new KeyNamePair(Table_ID, Table_Name);
@@ -322,6 +322,15 @@ public interface I_HSE_HIRA
 	  * The document has been processed
 	  */
 	public boolean isProcessed();
+
+    /** Column name Processing */
+    public static final String COLUMNNAME_Processing = "Processing";
+
+	/** Set Process Now	  */
+	public void setProcessing (boolean Processing);
+
+	/** Get Process Now	  */
+	public boolean isProcessing();
 
     /** Column name ReviseHIRA */
     public static final String COLUMNNAME_ReviseHIRA = "ReviseHIRA";

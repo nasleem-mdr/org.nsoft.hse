@@ -20,6 +20,7 @@ public class HSEProcessFactory implements IProcessFactory {
 		if (CheckExpiry.class.getName().equals(className)) return new CheckExpiry();
 		if (LoadPermitData.class.getName().equals(className)) return new LoadPermitData();
 		if (GenerateManHours.class.getName().equals(className)) return new GenerateManHours();
+		if (FetchWeather.class.getName().equals(className)) return new FetchWeather();
 		return null;
 	}
 }
