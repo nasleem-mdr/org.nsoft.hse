@@ -804,7 +804,13 @@ SELECT (row_number() OVER (ORDER BY AD_Client_ID, AD_Org_ID, m))::numeric(10) AS
   AD_Client_ID, AD_Org_ID, 'Y'::char(1) AS IsActive, m::timestamp AS DateDoc,
   inc AS IncidentCount, rec AS RecordableCount, lti AS LostTimeCount, nm AS NearMissCount,
   seo AS SeoCount, rep AS SeoReporterCount, seocl AS SeoClosedCount, capa AS CapaCount, capacl AS CapaClosedCount,
-  mh AS ManHours, ROUND(rec * 200000.0 / NULLIF(mh, 0), 2) AS TRIR, ROUND(lti * 1000000.0 / NULLIF(mh, 0), 2) AS LTIFR,
+  mh AS ManHours, ROUND(rec * COALESCE((
+    SELECT CASE WHEN trim(sc.Value) ~ '^[1-9][0-9]*$' THEN trim(sc.Value)::numeric END
+    FROM AD_SysConfig sc
+    WHERE sc.Name='HSE_TRIR_BASE' AND sc.IsActive='Y'
+      AND sc.AD_Client_ID IN (0, s.AD_Client_ID) AND sc.AD_Org_ID IN (0, s.AD_Org_ID)
+    ORDER BY sc.AD_Client_ID DESC, sc.AD_Org_ID DESC LIMIT 1
+  ), 200000) / NULLIF(mh, 0), 2) AS TRIR, ROUND(lti * 1000000.0 / NULLIF(mh, 0), 2) AS LTIFR,
   ROUND(seocl * 100.0 / NULLIF(seo, 0), 1) AS SeoClosureRate, ROUND(capacl * 100.0 / NULLIF(capa, 0), 1) AS CapaClosureRate,
   m::timestamp AS Created, 0::numeric(10) AS CreatedBy, m::timestamp AS Updated, 0::numeric(10) AS UpdatedBy
 FROM s;

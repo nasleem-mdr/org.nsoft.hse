@@ -272,7 +272,8 @@ Reported (RP) → Initial Assessment (AS) → Investigation (IN) → Action Open
 **Efek di Sistem:**
 - Mencentang **Lost Time Injury (LTI)** akan otomatis mencentang **Recordable Case** saat disimpan (menghapus centang LTI tidak otomatis menghapus *Recordable*).
 - Seluruh Incident aktif (termasuk yang belum *Closed*) langsung dihitung pada dashboard menggunakan rumus:
-  $$\text{TRIR} = \frac{\text{Jumlah Recordable} \times 200.000}{\text{Man Hours}}$$
+  $$\text{TRIR} = \frac{\text{Jumlah Recordable} \times \text{HSE\_TRIR\_BASE}}{\text{Man Hours}}$$
+  `HSE_TRIR_BASE` diatur di window **System Configurator**: `200000` (default, OSHA) atau `1000000` (IOGP/migas). Isi angka bulat tanpa titik/koma; nilai tidak valid dianggap `200000`. Bisa dibedakan per Tenant atau Organization.
   *(Jika data man hours periode tersebut belum tersedia, nilai TRIR akan kosong).*
 
 ---

@@ -52,6 +52,7 @@ public class HSESetup extends SvrProcess {
 		localization.renameWindows(); // sebelum window dicari berdasarkan nama
 		createLists();
 		createProcesses();
+		createSysConfig();
 		Map<String, MTable> tables = new HashMap<>();
 		for (Dictionary.Table def : Dictionary.TABLES)
 			tables.put(def.name(), createTable(def));
@@ -1322,6 +1323,19 @@ public class HSESetup extends SvrProcess {
 					+ " WHERE f.AD_Column_ID IN " + columnOf,
 					new Object[] { n[0], "DocumentNo", n[0], "DocumentNo", n[0], "C_DocType_ID" }, get_TrxName());
 		}
+	}
+
+	/** Pengali TRIR untuk view HSE_KPI_V. Nilai yang sudah diubah pengguna tidak ditimpa. */
+	private void createSysConfig() {
+		if (find("AD_SysConfig", "Name=? AND AD_Client_ID=0 AND AD_Org_ID=0", "HSE_TRIR_BASE") > 0)
+			return;
+		MSysConfig config = new MSysConfig(getCtx(), 0, get_TrxName());
+		config.setName("HSE_TRIR_BASE");
+		config.setValue("200000");
+		config.setDescription("Pengali jam kerja TRIR: 200000 (OSHA) atau 1000000 (IOGP/migas). Angka tanpa titik/koma.");
+		config.setConfigurationLevel(MSysConfig.CONFIGURATIONLEVEL_Organization);
+		config.setEntityType(ENTITY);
+		config.saveEx();
 	}
 
 	private void createMessage() {
