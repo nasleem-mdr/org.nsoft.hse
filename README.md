@@ -1,10 +1,10 @@
-# org.nsoft.hse — HSE Plugin for iDempiere
+# HSE Plugin for iDempiere
 
 **Health, Safety, and Environment (HSE)** terintegrasi pada **iDempiere ERP**. Plugin ini dirancang bukan sekadar sebagai digitalisasi formulir manual, melainkan sebagai sistem pengendalian risiko keselamatan kerja, pemantauan aktivitas operasional, pelaporan kejadian, dan pengambilan keputusan manajemen berbasis data HSE secara *real-time*.
 
 Seluruh aktivitas HSE saling terhubung dan memiliki referensi langsung ke transaksi bisnis atau operasional perusahaan (Order, Project, Request).
 
-Plugin juga dirancang untuk partisipasi seluruh karyawan untuk lingkungan kerja yang lebih aman melalui SEO(Safety Environment Observation) atau Safety Card, 
+Plugin ini juga dirancang untuk partisipasi seluruh karyawan demi lingkungan kerja yang lebih aman melalui SEO (*Safety Environment Observation*) atau *Safety Card*.
 
 ---
 
@@ -22,7 +22,11 @@ Plugin juga dirancang untuk partisipasi seluruh karyawan untuk lingkungan kerja 
    - [Approval Matrix](#approval-matrix)
    - [HSE Incident & Recordable Case](#hse-incident--recordable-case)
    - [CAPA (Corrective and Preventive Action)](#capa-corrective-and-preventive-action)
-9. [Roadmap & Batasan Saat Ini](#9-roadmap--batasan-saat-ini)
+9. [HSE Plugin — Sample Scenario](#9-hse-plugin--sample-scenario)
+   - [Prasyarat (Master Setup)](#prasyarat-master-setup)
+   - [Studi Kasus (Sample Scenario)](#studi-kasus-sample-scenario)
+   - [Alur Proses Fungsional](#alur-proses-fungsional)
+10. [Roadmap & Batasan Saat Ini](#10-roadmap--batasan-saat-ini)
 
 ---
 
@@ -134,13 +138,15 @@ HSE
 ├── Setup/Master
 │   ├── Risk Matrix
 │   ├── Approval Matrix
+│   ├── Weather Location
 │   ├── Checklist Template
 │   ├── Equipment Template
 │   ├── Equipment
 │   ├── Man Hours Standard
 │   ├── Man Hours
-│   ├── *Generate Daily Man Hours
+│   ├── *Generate Daily Man Hours(Proses bisa didaftarkan pada Scheduler belum terintegrasi dengan Data Absensi Karyawan)
 │   └── *Initialize Risk Matrix
+│   └── *Fetch data cuaca dari BMKG (Proses ini sebaiknya didaftarkan pada Scheduler)
 ├── Work Control          (Pengendalian Kerja)
 │   ├── Work Reference
 │   ├── HIRA
@@ -176,7 +182,7 @@ Window **HSE Approval Matrix** memuat tab utama **Workflow Role** dan tab detail
 **Tab Workflow Role** (hanya baca) menampilkan siapa yang berwenang menyetujui dokumen:
 
 | Kolom | Isi |
-|---|---|
+| :--- | :--- |
 | Name | Responsible: HSE Officer, HSE Manager, HSE Authorized Person, HSE QC Reviewer |
 | Role | Role tenant yang dipetakan (kosong = belum diatur) |
 | Authorized Users | User aktif yang memiliki role tersebut |
@@ -184,7 +190,7 @@ Window **HSE Approval Matrix** memuat tab utama **Workflow Role** dan tab detail
 #### Peran pada Set Role Workflow
 
 | Peran | Fungsi | Contoh jabatan |
-|---|---|---|
+| :--- | :--- | :--- |
 | **HSE Officer** | Pemeriksa teknis pertama atas dokumen HSE | Safety Officer, HSE Staff |
 | **HSE Manager** | Persetujuan tingkat manajemen untuk HIRA dan penutupan Incident | Manajer HSE |
 | **HSE Authorized Person** | Pemberi izin kerja: persetujuan akhir Permit to Work dan Permit Change | Area Owner, Site Manager, Supervisor berwenang |
@@ -193,7 +199,7 @@ Window **HSE Approval Matrix** memuat tab utama **Workflow Role** dan tab detail
 Kolom *Contoh jabatan* hanya saran; pemetaan role mengikuti struktur organisasi tenant.
 
 | Dokumen | Tahap 1 | Tahap 2 |
-|---|---|---|
+| :--- | :--- | :--- |
 | Work Reference | HSE Officer | – |
 | HIRA | HSE Officer | HSE Manager |
 | JSA | HSE Officer | – |
@@ -208,7 +214,6 @@ Selain approval workflow, hanya **HSE Officer** yang dapat mereview Man Hours, t
 **PIC** pada SEO bukan role yang dipetakan di sini. Approver-nya adalah user yang diisi pada dokumen.
 
 **Pemisahan tugas** yang diperiksa sistem:
-
 - Pembuat Work Reference, HIRA, JSA, atau Permit Change tidak boleh menyetujui dokumennya sendiri.
 - Pembuat atau *Requester* Permit to Work tidak boleh menyetujui permit tersebut.
 - Pelapor Incident tidak boleh menyetujui penutupannya.
@@ -232,7 +237,7 @@ Pemetaan disimpan di `AD_WF_Responsible` sebagai *override* per tenant (`Overrid
 **Tab Approval Matrix** (`HSE_ApprovalMatrix`) hanya dipakai untuk dua hal:
 
 | Kegunaan | HSE Document | To Status | Permit Type |
-|---|---|---|---|
+| :--- | :--- | :--- | :--- |
 | Membatasi approver per jenis permit (tahap HSE Review) | Permit | `SB` | wajib diisi |
 | Membatasi approver per jenis permit (tahap Authorized Person) | Permit | `RV` | wajib diisi |
 | Revalidasi permit (Suspended → Active) | Permit | `AC` | boleh kosong = semua jenis |
@@ -266,7 +271,7 @@ Reported (RP) → Initial Assessment (AS) → Investigation (IN) → Action Open
 **Recordable Case** adalah penanda klasifikasi statistik keselamatan (bukan cara membuat laporan). Plugin tidak memvalidasi kriterianya secara otomatis; penilaian mengacu pada prosedur HSE perusahaan / standar OSHA:
 - Kematian, hari tidak masuk kerja (*lost time*), atau pembatasan/pindah tugas.
 - Perawatan medis melebihi P3K.
-- Pingsan, atau diagnosis serius dari tenaga medis.
+- Pingsan, atau diagnosis serius dari tenaga medis.  
 *(Near miss, luka P3K, atau kerusakan properti tanpa korban umumnya tidak dicentang.)*
 
 **Efek di Sistem:**
@@ -317,13 +322,12 @@ Modul untuk menindaklanjuti temuan hingga terbukti selesai. Setiap dokumen CAPA 
 > **Catatan KPI (`HSE_KPI_V`):** View ini menyajikan persentase penutupan CAPA per bulan pembuatan. Angka pada bulan terbaru wajar terlihat lebih rendah karena sebagian besar CAPA bulan tersebut belum mencapai jatuh tempo.
 
 ---
+
 ## 9. HSE Plugin — Sample Scenario
 
-Dokumen ini berisi panduan fungsional penggunaan **HSE Plugin** pada sistem iDempiere melalui simulasi skenario nyata (*end-to-end*) untuk pekerjaan berisiko tinggi (*Heavy Lift*).
+Bagian ini berisi panduan fungsional penggunaan **HSE Plugin** pada sistem iDempiere melalui simulasi skenario nyata (*end-to-end*) untuk pekerjaan berisiko tinggi (*Heavy Lift*).
 
----
-
-## 📋 Prasyarat (Master Setup)
+### Prasyarat (Master Setup)
 
 Sebelum menjalankan alur transaksi di bawah ini, pastikan seluruh konfigurasi awal berikut telah selesai dijalankan di sistem:
 - **Risk Level** (Tingkat Risiko)
@@ -333,7 +337,7 @@ Sebelum menjalankan alur transaksi di bawah ini, pastikan seluruh konfigurasi aw
 
 ---
 
-## 🏗️ Studi Kasus (Sample Scenario)
+### Studi Kasus (Sample Scenario)
 
 **PT. ABC** (perusahaan bongkar muat) mendapatkan pesanan untuk pengangkatan **"Offshore Platform Module"**.
 
@@ -348,9 +352,9 @@ Atas pesanan ini, Departemen Operasional PT. ABC wajib menyiapkan seluruh dokume
 
 ---
 
-## 🔄 Alur Proses Fungsional
+### Alur Proses Fungsional
 
-### 1. Pembuatan & Persetujuan *Work Reference*
+#### 1. Pembuatan & Persetujuan *Work Reference*
 **Tanggal:** 09/12/2026 | **Pelaksana:** Staff Operasional
 
 Staff Operasional membuat dokumen *Work Reference* sebagai acuan pekerjaan berdasarkan nomor order `260221/SWO/ABC/12/2026`.
@@ -358,9 +362,7 @@ Staff Operasional membuat dokumen *Work Reference* sebagai acuan pekerjaan berda
 - **Alur Persetujuan (*Workflow Standard iDempiere*):**
   `Staff Operasional` → `Supervisor` → `Kepala Departemen`
 
----
-
-### 2. Pembuatan *Job Safety Analysis* (JSA)
+#### 2. Pembuatan *Job Safety Analysis* (JSA)
 **Tanggal:** 09/12/2026 | **Pelaksana:** Lifting Supervisor
 
 Setelah *Work Reference* disetujui, *Lifting Supervisor* menyusun **JSA** karena pekerjaan ini jarang dilakukan dan masuk dalam kategori ***Heavy Lift***.
@@ -373,7 +375,7 @@ Setelah *Work Reference* disetujui, *Lifting Supervisor* menyusun **JSA** karena
 - **PPE/APD:** Sepatu Safety, Helm, Sarung Tangan, Kacamata Safety, Life Vest, *Full Body Harness*
 - **Rencana Darurat:** APAR, P3K, *Ambulance* siaga di lokasi, dan *backup* komunikasi radio
 
-#### Matriks Job Safety Analysis (JSA)
+##### Matriks Job Safety Analysis (JSA)
 
 | No | Langkah Pekerjaan | Potensi Bahaya & Dampak | Pengendalian / Mitigasi |
 | :- | :--- | :--- | :--- |
@@ -387,26 +389,25 @@ Setelah *Work Reference* disetujui, *Lifting Supervisor* menyusun **JSA** karena
 - **Alur Persetujuan JSA:**
   `Prepared by Lifting Supervisor` → `Technical Review (Role)` → `HSE Officer/Lead (Role)` → `Approved by Operational Manager (Role)`
 
----
-
-### 3. Pembuatan *Permit To Work* (PTW)
+#### 3. Pembuatan *Permit To Work* (PTW)
 **Tanggal:** 09/12/2026 | **Pelaksana:** Lifting Supervisor (*Permit Applicant*)
 
 *Lifting Supervisor* membuat dokumen PTW dengan nomor **`260115/PTW/ABC/12/2026`**.
 
-#### Informasi Wajib pada PTW:
+##### Informasi Wajib pada PTW:
 - **Referensi JSA:** Dipilih dari JSA yang telah disetujui; sistem akan secara otomatis menghasilkan (*generate*) tahapan/checklist pemeriksaan.
 - **Lifting Plan:** Dilampirkan sebagai *attachment*.
 - **Sertifikat Alat Angkat & Personnel Internal:** Dipilih dari master data HSE (*validasi sistem:* sertifikat yang sudah *expired* tidak dapat ditambahkan).
 - **Laporan Cuaca:** Diambil secara otomatis (*generate*) dari data **BMKG** yang tersedia di dalam aplikasi.
 
-#### Alur Persetujuan & Siklus Hidup PTW:
+##### Alur Persetujuan & Siklus Hidup PTW:
 Alur PTW menggabungkan *workflow* standar iDempiere dan kontrol status khusus dari plugin HSE:
 
 1. **Workflow Standar iDempiere:**
    `Prepared by Lifting Supervisor` → `Endorsement by HSE Officer` → `Approved by Operational Manager`
 
 2. **Aksi Status Khusus (HSE Plugin):**
+
    | Status / Aksi | Fungsi |
    | :--- | :--- |
    | **Suspend** | Digunakan pejabat berwenang untuk menghentikan sementara *permit* yang sedang aktif (*approved*), misalnya karena insiden atau cuaca buruk. |
@@ -414,9 +415,7 @@ Alur PTW menggabungkan *workflow* standar iDempiere dan kontrol status khusus da
    | **Expired** | Status otomatis ketika PTW telah melewati batas waktu akhir (*end time*). |
    | **Closure Review** | Digunakan untuk menutup *permit* dengan catatan khusus (misalnya pekerjaan selesai sebelum waktu *expired*). |
 
----
-
-### 4. Verifikasi Lapangan & Aktivasi PTW
+#### 4. Verifikasi Lapangan & Aktivasi PTW
 **Tanggal:** 10/12/2026 | **Pelaksana:** HSE Officer & Operational Manager
 
 - Pada hari pelaksanaan, *Lifting Supervisor* melakukan *submit* PTW (status menjadi **`In Progress`**).
@@ -424,18 +423,14 @@ Alur PTW menggabungkan *workflow* standar iDempiere dan kontrol status khusus da
 - Jika seluruh data di lapangan telah sesuai, HSE Officer melakukan *approve* dokumen untuk diteruskan ke *Operational Manager*.
 - Komunikasi radio dengan *Operational Manager* dilakukan untuk memastikan dokumen segera disetujui dan berstatus **`Active/Approved`** sebelum pekerjaan dimulai.
 
----
-
-### 5. Pelaporan *Safety Environment Observation* (SEO)
+#### 5. Pelaporan *Safety Environment Observation* (SEO)
 **Tanggal:** 10/12/2026 | **Pelaksana:** Karyawan / HSE Officer
 
 - Saat kegiatan *lifting* berlangsung, karyawan yang melintas melihat potensi bahaya (contoh: salah satu kru tidak menggunakan APD).
 - Temuan tersebut langsung dilaporkan melalui fitur **SEO (*Safety Environment Observation*)** sebagai bagian dari budaya keselamatan kerja.
 - **HSE Officer** secara aktif memantau *dashboard* selama kegiatan berlangsung agar setiap laporan SEO dapat segera ditindaklanjuti.
 
----
-
-### 6. Penanganan Insiden (*Incident Management*)
+#### 6. Penanganan Insiden (*Incident Management*)
 **Tanggal:** 11/12/2026 | **Pelaksana:** HSE Officer / Operational Manager & Tim Investigasi (QHSE)
 
 Pada hari kedua pelaksanaan terjadi sebuah insiden:
@@ -444,12 +439,11 @@ Pada hari kedua pelaksanaan terjadi sebuah insiden:
 3. **Otomasi Data:** Seluruh data terkait dari **PTW**, **HIRA**, dan **Laporan Cuaca** secara otomatis ditarik (*generate*) ke dalam dokumen Insiden ini.
 4. **Investigasi & Review:** Tim memastikan seluruh dokumen pendukung sesuai prosedur, mengidentifikasi pihak/aset yang terlibat serta terdampak, lalu melakukan **review HIRA** apabila ditemukan potensi bahaya baru yang belum didefinisikan sebelumnya.
 
----
-
-### 7. Tindak Lanjut melalui CAPA
+#### 7. Tindak Lanjut melalui CAPA
 **Pelaksana:** Manajemen / QHSE
 
 Berdasarkan laporan **Incident** dan/atau **SEO**, manajemen dapat meneruskan temuan tersebut ke dokumen **CAPA (*Corrective Action & Preventive Action*)** untuk menganalisis akar permasalahan (*root cause*) dan menetapkan tindakan perbaikan maupun pencegahan agar insiden serupa tidak terulang kembali.
+
 ---
 
 ## 10. Roadmap & Batasan Saat Ini
