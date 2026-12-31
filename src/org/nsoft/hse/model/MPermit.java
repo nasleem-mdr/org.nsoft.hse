@@ -261,8 +261,8 @@ public class MPermit extends MHSEWorkflowDoc {
 		}
 		List<List<Object>> rows = num("HSE_JSA_ID") > 0 ? null : org.compiere.util.DB.getSQLArrayObjectsEx(
 				get_TrxName(),
-				"SELECT SeqNo, Name, IsMandatory FROM HSE_ChecklistTemplate WHERE IsActive='Y' AND AD_Client_ID=?"
-				+ " AND AD_Org_ID IN (0,?) AND PermitType=? ORDER BY SeqNo",
+				"SELECT MIN(SeqNo), TRIM(Name), MAX(IsMandatory) FROM HSE_ChecklistTemplate WHERE IsActive='Y'"
+				+ " AND AD_Client_ID=? AND AD_Org_ID IN (0,?) AND PermitType=? GROUP BY TRIM(Name) ORDER BY 1",
 				getAD_Client_ID(), getAD_Org_ID(), str("PermitType"));
 		if (rows != null)
 			for (List<Object> row : rows) {

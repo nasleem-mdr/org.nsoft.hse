@@ -1,9 +1,10 @@
 package org.nsoft.hse.model;
 
 import java.sql.ResultSet;
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Properties;
+import java.util.Set;
 
 import org.compiere.model.PO;
 import org.compiere.model.Query;
@@ -55,40 +56,66 @@ public class MJsa extends MHSEWorkflowDoc {
 		return success;
 	}
 
+	/** Kolom langkah JSA yang diisi dari Checklist Template. */
+	private static final String[] FROM_TEMPLATE = { "Hazard", "Consequence", "ExistingControl", "InitialRisk",
+			"ControlMeasure", "ControlType", "ResidualRisk" };
+
 	/**
-	 * Langkah kerja diambil dari Checklist Template sesuai Permit Type. Saat Permit Type diganti,
-	 * baris yang belum dilengkapi user dibuang; baris yang sudah diisi dipertahankan.
+	 * Langkah kerja beserta bahaya dan risikonya diambil dari Checklist Template sesuai Permit Type.
+	 * Saat Permit Type diganti, baris yang belum diubah user dibuang; baris yang sudah diubah dipertahankan.
 	 */
 	private void loadTemplateSteps() {
-		List<String> steps = new ArrayList<>();
+		List<MChecklistTemplate> templates = new Query(getCtx(), "HSE_ChecklistTemplate",
+				"AD_Client_ID=? AND AD_Org_ID IN (0,?)", get_TrxName())
+				.setParameters(getAD_Client_ID(), getAD_Org_ID()).setOnlyActiveRecords(true)
+				.setOrderBy("SeqNo, HSE_ChecklistTemplate_ID").list();
+		Set<String> keptSteps = new HashSet<>();
+		Set<String> keptHazards = new HashSet<>();
 		int seqNo = 0;
 		for (PO po : new Query(getCtx(), "HSE_JSALine", "HSE_JSA_ID=?", get_TrxName())
 				.setParameters(get_ID()).list()) {
 			MJsaLine line = (MJsaLine) po;
-			if (line.isUntouched())
+			if (line.isUntouched() || templates.stream().anyMatch(t -> isCopyOf(line, t)))
 				line.deleteEx(true);
 			else {
-				steps.add(line.str("WorkStep"));
+				keptSteps.add(line.str("WorkStep"));
+				keptHazards.add(line.str("WorkStep") + "\n" + line.str("Hazard"));
 				seqNo = Math.max(seqNo, line.num("SeqNo"));
 			}
 		}
-		List<List<Object>> rows = DB.getSQLArrayObjectsEx(get_TrxName(),
-				"SELECT Name, IsMandatory FROM HSE_ChecklistTemplate WHERE IsActive='Y' AND AD_Client_ID=?"
-				+ " AND AD_Org_ID IN (0,?) AND PermitType=? ORDER BY SeqNo",
-				getAD_Client_ID(), getAD_Org_ID(), str("PermitType"));
-		if (rows == null)
-			return;
-		for (List<Object> row : rows) {
-			if (steps.contains(row.get(0).toString().trim()))
+		for (MChecklistTemplate template : templates) {
+			if (!template.str("PermitType").equals(str("PermitType")))
+				continue;
+			// satu langkah boleh punya beberapa bahaya (beberapa baris template bernama sama)
+			String step = template.str("Name");
+			String hazard = template.str("Hazard");
+			if (hazard.isEmpty() ? keptSteps.contains(step) : keptHazards.contains(step + "\n" + hazard))
 				continue;
 			MJsaLine line = new MJsaLine(getCtx(), 0, get_TrxName());
 			line.setAD_Org_ID(getAD_Org_ID());
 			line.set("HSE_JSA_ID", get_ID());
 			line.set("SeqNo", seqNo += 10);
-			line.set("WorkStep", row.get(0));
-			line.set("IsMandatory", "Y".equals(row.get(1).toString()));
+			line.set("WorkStep", step);
+			for (String column : FROM_TEMPLATE)
+				line.set(column, template.str(column).isEmpty() ? null : template.str(column));
+			line.set("IsMandatory", template.yes("IsMandatory"));
 			line.saveEx();
 		}
+	}
+
+	/** Baris masih sama persis dengan isian template (belum diubah user). */
+	private static boolean isCopyOf(MJsaLine line, MChecklistTemplate template) {
+		if (!line.str("WorkStep").equals(template.str("Name")) || line.num("PIC_ID") > 0
+				|| line.get_Value("DueDate") != null || line.yes("IsMandatory") != template.yes("IsMandatory"))
+			return false;
+		for (String column : FROM_TEMPLATE) {
+			// tanpa pilihan di template, Residual Risk diisi sistem saat baris disimpan
+			if (column.equals("ResidualRisk") && template.str(column).isEmpty())
+				continue;
+			if (!line.str(column).equals(template.str(column)))
+				return false;
+		}
+		return true;
 	}
 
 	/** JSA final: samakan checklist PTW Draft yang sudah memakai JSA ini. */

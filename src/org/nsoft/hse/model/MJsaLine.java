@@ -29,24 +29,24 @@ public class MJsaLine extends MHSEChild {
 	@Override
 	protected boolean beforeSave(boolean newRecord) {
 		super.beforeSave(newRecord);
-		String initial = str("InitialRisk");
-		if (initial.isEmpty()) {
-			set("ResidualRisk", null);
-			set("IsResidualAcceptable", false);
-			return true;
-		}
-		check(isLevel(initial), "Initial Risk harus Low, Medium, atau High");
-		String residual = str("ResidualRisk");
-		if (str("ControlMeasure").isEmpty())
-			residual = initial; // tanpa kontrol tambahan level tidak turun
-		else if (!initial.equals("H"))
-			residual = "L"; // dari Medium atau Low hanya ada satu pilihan
-		else
-			check(residual.equals("M") || residual.equals("L"),
-					"Dengan Control Measure, pilih Residual Risk Medium atau Low");
+		String residual = residualFor(str("InitialRisk"), str("ControlMeasure"), str("ResidualRisk"));
 		set("ResidualRisk", residual);
-		set("IsResidualAcceptable", isAcceptable(residual));
+		set("IsResidualAcceptable", residual != null && isAcceptable(residual));
 		return true;
+	}
+
+	/** Aturan level residual, dipakai juga oleh Checklist Template. null bila Initial Risk kosong. */
+	static String residualFor(String initial, String control, String residual) {
+		if (initial.isEmpty())
+			return null;
+		check(isLevel(initial), "Initial Risk harus Low, Medium, atau High");
+		if (control.isEmpty())
+			return initial; // tanpa kontrol tambahan level tidak turun
+		if (!initial.equals("H"))
+			return "L"; // dari Medium atau Low hanya ada satu pilihan
+		check(residual.equals("M") || residual.equals("L"),
+				"Dengan Control Measure, pilih Residual Risk Medium atau Low");
+		return residual;
 	}
 
 	private static boolean isLevel(String value) {

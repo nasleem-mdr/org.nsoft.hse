@@ -163,7 +163,12 @@ final class Dictionary {
 			"Temperature|Temperature|n", "WindSpeed|Wind Speed km/h|n", "WarningText|Early Warning|t",
 			"FetchError|Fetch Error|t"),
 		table("HSE_ChecklistTemplate", "HSE Checklist Template",
-			"PermitType|Permit Type|l:HSE_PermitType|M", "SeqNo|Sequence|i|M", "Name|Name|s255|MI", "IsMandatory|Mandatory|y| D=Y"),
+			"PermitType|Permit Type|l:HSE_PermitType|M", "SeqNo|Sequence|i|M", "Name|Name|s255|MI",
+			// isian awal langkah JSA; kosong = dilengkapi user di JSA
+			"Hazard|Hazard|t", "Consequence|Consequence|t", "ExistingControl|Existing Control|t",
+			"InitialRisk|Initial Risk|l:HSE_JsaRisk", "ControlMeasure|Control Measure|t",
+			"ControlType|Hierarchy of Control|l:HSE_ControlType", "ResidualRisk|Residual Risk|l:HSE_JsaRisk",
+			"IsMandatory|Mandatory|y| D=Y"),
 		table("HSE_EquipmentTemplate", "HSE Equipment Template",
 			"PermitType|Permit Type|l:HSE_PermitType|M", "SeqNo|Sequence|i|M", "Name|Name|s255|MI",
 			"IsCertificateRequired|Certificate Required|y| D=Y"),

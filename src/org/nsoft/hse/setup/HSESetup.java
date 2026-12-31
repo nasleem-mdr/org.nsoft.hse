@@ -301,27 +301,33 @@ public class HSESetup extends SvrProcess {
 				"AD_Role.IsActive='Y' AND AD_Role.AD_Client_ID=@#AD_Client_ID@");
 		placeField("HSE Permit to Work", permit, "HSE_JSA_ID", 135, 4);
 		placeField("HSE Incident", tables.get("HSE_Incident"), "HSE_JSA_ID", 75, 4);
-		arrange(tables.get("HSE_JSA"), "AD_Client_ID:1:2", "AD_Org_ID:4:2", "DocumentNo:1:2", "DateDoc:4:2",
+		MTable template = tables.get("HSE_ChecklistTemplate");
+		configureJsaRisk(template);
+		arrange("HSE Checklist Template", template, "AD_Client_ID:1:2", "AD_Org_ID:4:2", "PermitType:1:2",
+				"SeqNo:4:2", "Name:1:5", "Hazard:1:5", "Consequence:1:5", "ExistingControl:1:5", "InitialRisk:1:2",
+				"ControlMeasure:1:5", "ControlType:1:2", "ResidualRisk:4:2", "IsMandatory:2:2", "IsActive:5:2");
+		arrange("HSE JSA", tables.get("HSE_JSA"), "AD_Client_ID:1:2", "AD_Org_ID:4:2", "DocumentNo:1:2", "DateDoc:4:2",
 				"Name:1:5", "PermitType:1:2", "HSE_WorkReference_ID:1:2", "WorkSupervisor_ID:4:2", "WorkLocation:1:5",
 				"Description:1:5", "PPE:1:5", "EmergencyPlan:1:5", "HSEStatus:1:2", "DocStatus:4:2",
 				"ApprovedBy_ID:1:2", "DateApproved:4:2", "ClosedBy_ID:1:2", "DateClosed:4:2", "StatusNote:1:5",
 				"DocAction:1:2", "IsActive:4:2", "ApprovalStep:1:2", "IsApproved:4:2", "Processed:1:2");
-		arrange(tables.get("HSE_JSALine"), "AD_Client_ID:1:2", "AD_Org_ID:4:2", "HSE_JSA_ID:1:2", "SeqNo:4:2",
+		arrange("HSE JSA", tables.get("HSE_JSALine"), "AD_Client_ID:1:2", "AD_Org_ID:4:2", "HSE_JSA_ID:1:2", "SeqNo:4:2",
 				"WorkStep:1:5", "Hazard:1:5", "Consequence:1:5", "ExistingControl:1:5", "InitialRisk:1:2",
 				"ControlMeasure:1:5", "ControlType:1:2", "ResidualRisk:4:2", "PIC_ID:1:2", "DueDate:4:2",
 				"IsMandatory:2:2", "IsResidualAcceptable:5:2", "IsActive:2:2");
 	}
 
-	/** Tiap item "Kolom:XPosition:ColumnSpan", urutan item = urutan field di window JSA. */
-	private void arrange(MTable table, String... items) {
+	/** Tiap item "Kolom:XPosition:ColumnSpan", urutan item = urutan field di window. */
+	private void arrange(String windowName, MTable table, String... items) {
 		int seqNo = 0;
 		for (String item : items) {
 			String[] p = item.split(":");
 			seqNo += 10;
-			DB.executeUpdateEx("UPDATE AD_Field SET SeqNo=?, XPosition=?, ColumnSpan=? WHERE AD_Column_ID=?"
+			DB.executeUpdateEx("UPDATE AD_Field SET SeqNo=?, SeqNoGrid=?, XPosition=?, ColumnSpan=? WHERE AD_Column_ID=?"
 					+ " AND AD_Tab_ID IN (SELECT t.AD_Tab_ID FROM AD_Tab t JOIN AD_Window w"
-					+ " ON (w.AD_Window_ID=t.AD_Window_ID) WHERE w.Name='HSE JSA')",
-					new Object[] { seqNo, Integer.parseInt(p[1]), Integer.parseInt(p[2]), columnId(table, p[0]) },
+					+ " ON (w.AD_Window_ID=t.AD_Window_ID) WHERE w.Name=?)",
+					new Object[] { seqNo, seqNo, Integer.parseInt(p[1]), Integer.parseInt(p[2]), columnId(table, p[0]),
+							windowName },
 					get_TrxName());
 		}
 	}
